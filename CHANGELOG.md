@@ -6,6 +6,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ### Changed
 - Listener page: it fits the screen without scrolling. Swipe, or use the tabs at the bottom, to go between Player, Playlist (up next, recently played, requests) and Chat (chat, nickname, reactions); the play button stays in view on all three. A dot on the Chat tab marks new messages.
+- Listener page: a new look for the Playlist screen. The song on now stands at the top, up next and recently played show cover, title and artist, and long titles get a second line.
 - Listener page: the progress of the song is a ring around the play button, with the times on either side.
 - Listener page: the song title is shown once, between artist and date, and the moving bars are gone.
 - Download page: with a container you now choose how to download, Run here or Copy to my terminal, and only the chosen one is shown (the command box or the run panel). The choice is remembered in the browser; Run here is the default. Without a container the page still just shows the command.

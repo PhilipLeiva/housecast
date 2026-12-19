@@ -71,19 +71,42 @@ body:not(.timed) :is(#pos,#rem,#ring){display:none}
 #countdown i{font-style:normal}
 #countdown b{display:block;font-size:34px;font-variant-numeric:tabular-nums;color:#fff}
 #countdown span{font-size:13px;color:var(--t2,#a78bfa)}
-.lists{flex:1 1 0;min-height:0;overflow:auto;text-align:left}
-.songs+.songs{margin-top:16px}
+/* The playlist. The fade at the lower edge says that there is more; a scroll bar would push the rows out of line. */
+.lists::-webkit-scrollbar{display:none}
+.lists{flex:1 1 0;min-height:0;overflow:auto;margin:0 -24px;padding:4px 24px 28px;text-align:left;scrollbar-width:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
+.lists:focus-visible{outline:3px solid #fff;outline-offset:-3px;border-radius:12px}
+.songs+.songs{margin-top:28px}
 .quiet{margin:0;font-size:14px;color:var(--t1,#c4b5fd)}
-.songs h2{margin:0 0 6px;font-size:15px}
-.songs ol{margin:0;padding:0;list-style:none;font-size:14px;color:#ddd6fe}
-.songs li{display:flex;justify-content:space-between;gap:12px;margin:4px 0}
-.songs li span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.songs li span:last-child{flex:none;font-size:13px;color:var(--t2,#a78bfa)}
+.songs h2{margin:0 0 4px;font-size:20px;font-weight:700;line-height:1.25;letter-spacing:-.015em;color:#fff}
+.songs ol{margin:0;padding:0;list-style:none}
+.songs li{display:flex;align-items:center;gap:14px;animation:arrive .4s ease-out}
+.songs .cover{position:relative;flex:none;display:grid;place-items:center;width:48px;height:48px;overflow:hidden;border-radius:8px;background:#ffffff1a;color:#ffffff8c}
+.cover::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff1a}
+.cover svg{width:44%;height:44%;fill:currentColor}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* The line between two songs starts at the text, so the covers form one column. */
+.songs .line{flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 0}
+.songs li+li .line{box-shadow:inset 0 1px #ffffff1a}
+.words{flex:1;min-width:0}
+.words span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere;text-align:left;font-size:14px;line-height:1.35;color:var(--t1,#c4b5fd)}
+.words .title{-webkit-line-clamp:2;font-size:16px;font-weight:500;line-height:1.3;color:#fff}
+.side{flex:none;font-size:13px;font-variant-numeric:tabular-nums;color:var(--t1,#c4b5fd)}
+.side:empty{display:none}
+/* The song on now: the one raised surface of the screen. */
+#now{padding:12px;border-radius:20px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff14}
+#now h2{margin:0 0 10px;font-size:13px;font-weight:600;letter-spacing:0;color:var(--t1,#c4b5fd)}
+#now .cover{width:72px;height:72px;border-radius:12px;box-shadow:0 4px 14px #0005}
+#now .line{min-height:72px;padding:0}
+#now .title{font-size:18px;font-weight:600;letter-spacing:-.01em}
+#no-songs{display:grid;place-content:center;justify-items:center;gap:4px;min-height:100%;padding:0 16px;text-align:center}
+#no-songs[hidden]{display:none}
+#no-songs svg{width:44px;height:44px;margin-bottom:10px;fill:#ffffff66}
+#no-songs b{font-size:20px;font-weight:700;letter-spacing:-.015em;color:#fff}
 #party{flex:1 1 0;min-height:0;display:flex;flex-direction:column;text-align:left}
 #party>*{flex:none}
-#ask-part{flex:none;padding-top:12px;text-align:left}
+#ask-part{flex:none;padding-top:4px;text-align:left}
 #party[hidden],#party [hidden]{display:none}
-#party h2,#ask-part h2{margin:0 0 6px;font-size:15px}
+#party h2{margin:0 0 6px;font-size:15px}
 #party #chat-part{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:10px}
 #chat-part>*{flex:none}
 #here{max-height:4.2em;overflow:auto;margin:0 0 2px;font-size:14px;overflow-wrap:anywhere}
@@ -94,6 +117,7 @@ body:not(.timed) :is(#pos,#rem,#ring){display:none}
 #party form button:focus-visible,#ask-form button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #party #rename{border:0;padding:4px 8px;background:none;font-size:13px;text-decoration:underline}
 #party form,#ask-form{display:flex;gap:8px;margin:8px 0 0}
+#ask-form{margin:0}
 #party form input,#ask-form input{flex:1;min-width:0;padding:8px 14px;border:1px solid #ffffff33;border-radius:99px;background:#00000040;color:#fff;font:inherit}
 ::placeholder{color:#e9e5ffa6}
 #chat-part #chat{flex:1 1 0;min-height:0}
@@ -102,10 +126,10 @@ body:not(.timed) :is(#pos,#rem,#ring){display:none}
 #chat b{color:#fff}
 #chat .host b{color:#fcd34d}
 #chat .note{font-style:italic;opacity:.85}
-#mine{max-height:5.2em;overflow:auto;margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:#ddd6fe}
+#mine{max-height:60px;overflow:auto;margin:8px 0 0;padding:0 14px;list-style:none;font-size:13px;color:#fff}
 #mine li{display:flex;justify-content:space-between;gap:12px;margin:4px 0}
-#mine span:first-child{min-width:0;overflow-wrap:anywhere}
-#mine span:last-child{flex:none;opacity:.85}
+#mine span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mine span:last-child{flex:none;color:var(--t1,#c4b5fd)}
 .problem:empty{display:none}
 .problem{margin:4px 0 0;font-size:13px;color:#fecaca}
 footer{display:none;margin-top:14px;font-size:12px;color:var(--t2,#a78bfa)}
@@ -145,11 +169,12 @@ footer a{color:inherit}
 #forget{margin-top:8px;padding:8px 16px;border:1px solid #ffffff33;border-radius:99px;background:#ffffff14;color:#e9e5ff;font:inherit;font-size:13px;cursor:pointer}
 #forget:hover{background:#ffffff24}
 .calm,.calm *{animation:none!important;transition:none!important}
+@keyframes arrive{from{opacity:0;transform:translateY(6px)}}
 @keyframes sheet{from{transform:translateY(24px);opacity:0}}
 @keyframes pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){body:not(.motion),body:not(.motion) *{animation:none!important;transition:none!important}body:not(.motion) #screens{scroll-behavior:auto}}
 @media (min-height:740px){footer{display:block}}
-@media (max-height:600px){.songs li{margin:1px 0}.songs+.songs{margin-top:8px}.songs h2{margin-bottom:3px}}
+@media (max-height:600px){.songs+.songs{margin-top:18px}.songs h2{font-size:18px}.songs .cover{width:40px;height:40px}.songs .line{min-height:52px;padding:6px 0}#now{padding:10px}#now h2{margin-bottom:6px}#now .cover{width:52px;height:52px}#now .line{min-height:52px}#now .title{font-size:16px}}
 /* Short: smaller buttons. A phone on its side (next block): tabs beside the status, two columns, the play button at the left. */
 @media (max-height:560px){
 main{padding-top:6px}
@@ -177,6 +202,7 @@ h1{font-size:20px}
 #countdown b{font-size:24px;line-height:1.2}
 .vol{margin-top:8px}
 #s-list{flex-direction:row;gap:24px}
+.lists{margin-right:0;padding-right:4px}
 #ask-part{flex:0 1 42%;min-width:0;padding:0;overflow:auto}
 #s-chat{display:grid;grid-template:auto auto auto auto minmax(0,1fr)/2fr 3fr;column-gap:24px}
 #party{display:contents}
@@ -546,14 +572,31 @@ const countdown = () => {
   text('left', left > 0 ? countText(left) : 'Starting...');
   if (left <= 0 && !asked) { asked = true; setTimeout(refresh, 1000); }
 };
-const songLine = (song, side) => {
-  const li = document.createElement('li');
-  for (const part of [song.artist ? song.artist + ' \u2013 ' + song.title : song.title, side]) {
+const songLine = (song) => {
+  const li = document.createElement('li'), cover = document.createElement('div'), line = document.createElement('div'), words = document.createElement('div');
+  cover.className = 'cover'; line.className = 'line'; words.className = 'words';
+  // The note lies under the picture, so it shows where there is none or it does not load.
+  cover.append($('i-note').cloneNode(true));
+  cover.firstChild.removeAttribute('id');
+  if (song.src) {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.addEventListener('error', () => img.remove());
+    img.src = song.src;
+    cover.append(img);
+  }
+  for (const [part, cls] of [[song.title, 'title'], [song.artist, 'artist']]) {
+    if (!part) continue;
     const span = document.createElement('span');
+    span.className = cls;
     span.dir = 'auto';
     span.textContent = part;
-    li.append(span);
+    words.append(span);
   }
+  const side = document.createElement('span');
+  side.className = 'side';
+  line.append(words, side);
+  li.append(cover, line);
   return li;
 };
 const agoText = (seconds) => {
@@ -570,10 +613,22 @@ const showMeta = (parts) => {
     return i ? [' \u00b7 ', one] : [one];
   }));
 };
+// A song that is already listed keeps its row: its picture is not loaded again, and only new rows fade in.
 const showSongs = (box, list, side) => {
+  const ol = $(box).querySelector('ol'), before = [...ol.children];
   $(box).hidden = !list.length;
-  $(box).querySelector('ol').replaceChildren(...list.map((song) => songLine(song, side(song))));
+  const rows = list.map((song) => {
+    const key = JSON.stringify([song.title, song.artist, song.src]);
+    const at = before.findIndex((li) => li.dataset.key === key);
+    const li = at < 0 ? songLine(song) : before.splice(at, 1)[0];
+    li.dataset.key = key;
+    const when = side(song), where = li.querySelector('.side');
+    if (where.textContent !== when) where.textContent = when;
+    return li;
+  });
+  if (rows.length !== ol.children.length || rows.some((li, i) => li !== ol.children[i])) ol.replaceChildren(...rows);
 };
+const withCover = (song) => ({ ...song, src: song.cover ? base + '.cover?c=' + encodeURIComponent(song.cover) : '' });
 const tick = () => {
   countdown();
   const has = live && clock.length > 0;
@@ -608,9 +663,10 @@ const refresh = async () => {
       asked = false;
       if (startsAt) text('when', new Date(Date.now() + s.startsIn * 1000).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' }));
     }
-    showSongs('up-next', live ? s.next || [] : [], () => '');
-    showSongs('played', (s.recent || []).slice(0, 5), (song) => agoText(song.ago));
-    $('no-songs').hidden = !($('up-next').hidden && $('played').hidden);
+    showSongs('now', live && s.title ? [{ title: s.title, artist: s.artist, src: s.art ? base + '.art?t=' + encodeURIComponent(String(s.track)) : '' }] : [], () => '');
+    showSongs('up-next', live ? (s.next || []).map(withCover) : [], () => '');
+    showSongs('played', (s.recent || []).slice(0, 5).map(withCover), (song) => agoText(song.ago));
+    $('no-songs').hidden = !['now', 'up-next', 'played'].every((id) => $(id).hidden);
     text('name', 'Live Radio');
     text('sub', s.name && s.name.toLowerCase() !== 'radio' ? s.name : '');
     const key = s.live && s.art ? String(s.track) : '';
@@ -929,14 +985,14 @@ export const LISTENER_PAGE = `<!doctype html>
       </div>
     </section>
     <section id="s-list" class="screen" aria-label="Playlist">
-      <div class="lists">
-        <section id="up-next" class="songs" aria-label="Up next" hidden><h2>Up next</h2><ol></ol></section>
-        <section id="played" class="songs" aria-label="Recently played" hidden><h2>Recently played</h2><ol></ol></section>
-        <p id="no-songs" class="quiet">No songs to show yet.</p>
+      <div class="lists" role="group" aria-label="Songs" tabindex="0">
+        <section id="now" class="songs" aria-label="Now playing" hidden><h2>Now playing</h2><ol role="list"></ol></section>
+        <section id="up-next" class="songs" aria-label="Up next" hidden><h2>Up next</h2><ol role="list"></ol></section>
+        <section id="played" class="songs" aria-label="Recently played" hidden><h2>Recently played</h2><ol role="list"></ol></section>
+        <p id="no-songs" class="quiet"><svg id="i-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3v12.5a3.5 3.5 0 1 1-2-3.16V7.4L10 9v9.5a3.5 3.5 0 1 1-2-3.16V5.4z"/></svg><b>No songs yet</b>Songs appear here once the music starts.</p>
       </div>
-      <div id="ask-part" hidden>
-        <h2>Request a song</h2>
-        <form id="ask-form"><input id="song" aria-label="Song title or link" placeholder="Artist and title, or a link" maxlength="200" autocomplete="off"><button>Request</button></form>
+      <div id="ask-part" role="group" aria-label="Request a song" hidden>
+        <form id="ask-form"><input id="song" aria-label="Song title or link" placeholder="Song title or link" maxlength="200" autocomplete="off"><button>Request</button></form>
         <p id="ask-problem" class="problem" role="alert"></p>
         <ul id="mine" aria-label="Your requests"></ul>
       </div>

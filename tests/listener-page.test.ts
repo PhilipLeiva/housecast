@@ -270,11 +270,35 @@ describe('listener page, songs and countdown', () => {
 
   it('lists what was played and what is next', async () => {
     await open({ live: true, name: 'Radio', title: 'Song', track: 1, listeners: 1, ...songs });
-    expect(document.querySelector('#played li')!.textContent).toBe('Ann \u2013 Old <i>one</i>2 min ago');
+    expect(document.querySelector('#played li')!.textContent).toBe('Old <i>one</i>Ann2 min ago');
     expect(document.querySelector('#up-next li')!.textContent).toBe('Coming');
+    expect(document.querySelector('#now li')!.textContent).toBe('Song');
     expect(document.getElementById('countdown')!.hidden).toBe(true);
     await open({ live: true, name: 'Radio', title: 'Song', track: 1, listeners: 1, recent: [], next: [] });
     expect([document.getElementById('played')!.hidden, document.getElementById('up-next')!.hidden]).toEqual([true, true]);
+  });
+
+  it('shows covers where there are some, a note where not, and keeps the row of a song that stays', async () => {
+    const status = { live: true, name: 'Radio', title: 'Song', track: 1, listeners: 1, ...songs };
+    status.next = [{ title: 'Coming', artist: '', cover: 'a&b' }] as never;
+    await open(status);
+    const row = document.querySelector('#up-next li')!;
+    expect(row.querySelector('img')!.getAttribute('src')).toMatch(/\.cover\?c=a%26b$/);
+    const old = document.querySelector('#played li')!;
+    expect([old.querySelector('img'), old.querySelectorAll('.cover svg').length]).toEqual([null, 1]);
+    expect(document.querySelectorAll('#i-note')).toHaveLength(1); // the copies in the rows have no id
+
+    status.recent = [
+      { title: 'Newer', artist: '', ago: 5 },
+      { ...songs.recent[0], ago: 300 },
+    ];
+    window.dispatchEvent(new Event('online')); // looks again
+    await vi.waitFor(() => expect(document.querySelectorAll('#played li')).toHaveLength(2));
+    expect(document.querySelectorAll('#played li')[1]).toBe(old);
+    expect(old.querySelector('.side')!.textContent).toBe('5 min ago');
+    expect(document.querySelector('#up-next li')).toBe(row);
+    row.querySelector('img')!.dispatchEvent(new Event('error'));
+    expect(row.querySelector('img')).toBeNull();
   });
 
   it('counts down to a planned start, and back to plain off air without one', async () => {
