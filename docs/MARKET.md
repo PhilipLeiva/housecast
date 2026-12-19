@@ -34,6 +34,28 @@ Streams: donations (inside policy), paid support for teams (services only), Pro 
 - Plex Pass: $69.99 a year. Navidrome's Open Collective shows $2.88 raised in total; under 40% of GitHub Sponsors profiles had received any gift.
 - Not found: unique yt-dlp users, install counts for self-hosted media servers, Docker pulls for MeTube.
 
+## Competitor research (2026-12-19)
+Sources are third-party guides and forums; confirm against each project before any public claim.
+
+| Group | Rival | Finding | What it means for Housecast |
+|---|---|---|---|
+| Radio | AzuraCast | Ships listener requests (public page and API); staff approve, delay or clear them. About 0.5 to 1 GB RAM idle. Listener voting is only a suggestion. | Do not claim song requests as a first. Pitch the light, five-minute, invite-only version. |
+| Radio | Icecast + Liquidsoap | Light (30 to 80 MB idle), no interface, all by hand. | Housecast is the friendly front end for this stack. |
+| Library | Navidrome | 0.61 added per-disc covers and artist image uploads; 0.64 added an experimental Jellyfin Music API. No radio. | Strong, light and funded by almost nothing; compete on radio plus tag editing, not on playback. |
+| Library | Jellyfin | Lyrics built in since 10.10; SyncPlay group playback for music since 10.7. Users report it is unreliable with larger groups and needs listeners signed in. | Closest to shared listening. The no-account link is the difference. |
+| Library | Plex / Plexamp | Plexamp needs Plex Pass; no music listen-together found. | Price pressure on the Plex side helps self-hosted pitches. |
+| Library | Funkwhale | Federated, heavy (Django, PostgreSQL, Redis), no Subsonic API. | Different goal (sharing publicly). Low overlap. |
+| Download UI | MeTube | One-off links; subscriptions added in 2026; no NFO metadata. | Still the main rival for the command-builder story, and it runs yt-dlp too. |
+| Download UI | Pinchflat | About 5.0k stars; maintenance-only since Sept 2025. | A gap for subscription users, but Housecast does not do subscriptions. |
+| Download UI | Tube Archivist | About 8.1k stars; three containers, 2 to 4 GB RAM. | Heavy; Housecast wins on weight only. |
+| Download UI | Youtarr | Channel watching, Plex integration, no built-in player, basic auth only. | Another subscription tool, not a direct rival. |
+
+Takeaways:
+- No rival bundles a command builder, a tag-aware player and a no-account radio link. That bundle is the claim to test, not any single feature.
+- The command builder is the least contested piece; every other download UI runs yt-dlp for you.
+- Subscriptions are the most common feature in the download tools and Housecast has none. Decide if that gap matters before launch (#86).
+- Not found: Koito, Airsonic 2026 releases, Plex music listen-together, official AzuraCast 2026 notes.
+
 ## Weekly demand log (#86)
 | Week of | Stars | Clones | Outside issues or discussions |
 |---------|-------|--------|-------------------------------|
