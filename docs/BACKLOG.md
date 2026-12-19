@@ -229,3 +229,9 @@ From the market review of 2026-12-15 (see [MARKET.md](MARKET.md)). The build is 
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
 | 116 | ✅ Listener page: fit one screen, with swipeable Player, Playlist and Chat | M | — | Done 2026-12-19: no page scrolling at any size checked (320x568 to 1280x720, phones on their side, long and right-to-left titles); title shown once; fake spectrum removed. Not yet tried on a real iPhone: the swipe, and typing in the chat with the keyboard open. Layout notes in [ARCHITECTURE.md](ARCHITECTURE.md). |
+
+## P2: subscriptions
+
+| # | Item | Size | Model | Notes |
+|---|------|------|-------|-------|
+| 117 | Subscriptions: check a channel or playlist on a schedule and download new items | L | opus | Added 2026-12-19 after the competitor research ([MARKET.md](MARKET.md)): MeTube (2026), Pinchflat, Youtarr and Tube Archivist all watch channels; Housecast only downloads links you paste. Open design questions first: scope (playlists and channels, audio only?), schedule and rate limits (be gentle, avoid bot checks), where new files land and how they reach the library, and a stop switch. Check [POSITIONING.md](POSITIONING.md): it must stay a self-hosted convenience for the owner's own container, with the responsible-use notice shown where a subscription is created, no hosted service and no bundled yt-dlp image. Switch to sonnet for the build once the design is written. |

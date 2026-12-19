@@ -56,6 +56,24 @@ Takeaways:
 - Subscriptions are the most common feature in the download tools and Housecast has none. Decide if that gap matters before launch (#86).
 - Not found: Koito, Airsonic 2026 releases, Plex music listen-together, official AzuraCast 2026 notes.
 
+## Legal landscape and how rivals handle it (2026-12-19)
+Research notes, not legal advice. Sources are news and commentary; the primary documents were not read.
+
+| Pressure | What is known | How rivals respond |
+|---|---|---|
+| US anti-circumvention (DMCA 1201) | In 2020 the RIAA claimed youtube-dl breaks YouTube's rolling cipher; GitHub restored it and said such claims get case-by-case expert review. Yout v. RIAA (D. Conn.) and a Feb 2026 California ruling (Cordova v. Huneault, reported as reaction-video ripping) let 1201 claims proceed. Early-stage rulings; not final. | The download UIs (MeTube, Pinchflat, Tube Archivist, Youtarr) wrap yt-dlp and ship as source or images. None found with a hosted service. Their disclaimers were not found in this search. |
+| EU | IFPI asked (Sept 2026) for yt-dlp to go on the EU Counterfeit and Piracy Watch List, naming four maintainers. No decision; list due Q2 2027. A German appeals court has held that pointing to stream-ripping tools can be unlawful (commentary only, not read). | yt-dlp stays open source and public domain; the watch list targets services, which a self-hosted container is not. |
+| Platform terms | YouTube's terms limit downloading to what the service allows. | Everyone relies on "your own use, your own risk". |
+| Music licensing for radio | The station operator needs the licences (in the US a PRO licence plus SoundExchange for commercial music). Talk-only needs none. AzuraCast offers SoundExchange-style reports but grants no licence. | AzuraCast and Icecast leave licensing to the operator. Public stations buy it from vendors (Live365, Zeno). |
+| Media server misuse | Plex uses DMCA notices on GitHub for code that shares or hacks libraries and has a copyright policy; Jellyfin's community rules ban piracy talk. | Mainly policy and moderation, not product limits. |
+
+What it means for Housecast:
+- The posture in POSITIONING.md (self-hosted only, no bundled yt-dlp or ffmpeg image, no hosted service, no charging for downloading, responsible-use notice) is stricter than the rivals' and fits the pattern that tools escape trouble by not being services.
+- The IFPI move is the risk to watch: the maintainers of yt-dlp are named, so a project that bundles it is closer to the line than one that only calls it. Check how the container fetches yt-dlp (backlog #87 gates).
+- The radio is the new exposure: a private link for invited friends is closer to private sharing than public broadcast, but licensing is the operator's job and a public listing would change the position. Keep the invite-only design and get advice before any directory announcement.
+- Subscriptions (#117) are repeated automated downloading and will draw the same attention as MeTube and Pinchflat; show the notice where one is created.
+- Not found: any rival's own legal disclaimer text, German section 95a enforcement detail, and the primary court opinions.
+
 ## Weekly demand log (#86)
 | Week of | Stars | Clones | Outside issues or discussions |
 |---------|-------|--------|-------------------------------|
