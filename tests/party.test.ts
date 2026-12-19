@@ -142,6 +142,10 @@ describe('listeners together', () => {
     await ann.say('chat', '<b>hi</b>');
     await until(() => bob.seen.chat?.length === 1);
     expect(bob.seen.chat[0]).toMatchObject({ from: 'Guest 1', text: '<b>hi</b>', kind: 'person' });
+    // Only the writer is told which are theirs, and nobody gets to see a key.
+    await until(() => ann.seen.chat?.length === 1);
+    expect([ann.seen.chat[0].mine, 'mine' in bob.seen.chat[0]]).toEqual([true, false]);
+    for (const m of [ann.seen.chat[0], bob.seen.chat[0], (await api('party')).data.messages[0]]) expect(m).not.toHaveProperty('key');
     const codes = [];
     for (let i = 0; i < 6; i++) codes.push((await ann.say('chat', `${i}`)).status);
     expect(codes).toEqual([200, 200, 200, 200, 429, 429]);

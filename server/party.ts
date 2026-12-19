@@ -66,6 +66,11 @@ interface Asked extends SongRequest {
   key: string;
 }
 
+interface Written extends PartyMessage {
+  /** Who wrote it, empty for the host and notes; never sent to anyone. */
+  key: string;
+}
+
 /** A refusal to tell the listener about. */
 class Refused extends Error {
   code: number;
@@ -91,7 +96,7 @@ const readSettings = (file: string): PartySettings => {
 /** `settingsFile` empty keeps the switches in memory. */
 export const createParty = (settingsFile: string) => {
   const people = new Map<string, Person>();
-  let messages: PartyMessage[] = [];
+  let messages: Written[] = [];
   let requests: Asked[] = [];
   let settings = readSettings(settingsFile);
   let lastId = 0;
@@ -123,9 +128,11 @@ export const createParty = (settingsFile: string) => {
   const tellRoom = () => {
     for (const [key, p] of people) for (const page of p.pages) write(page, 'room', room(key, p));
   };
-  const chat = () => (settings.chat ? recent() : []);
+  const plain = ({ id, at, from, text, kind }: Written): PartyMessage => ({ id, at, from, text, kind });
+  /** For one person: their own messages are marked, so the page can set them apart. */
+  const chat = (key: string) => (settings.chat ? recent().map((m) => ({ ...plain(m), ...(m.key === key && { mine: true }) })) : []);
   const tellChat = () => {
-    for (const p of people.values()) for (const page of p.pages) write(page, 'chat', chat());
+    for (const [key, p] of people) for (const page of p.pages) write(page, 'chat', chat(key));
   };
 
   const forget = () => {
@@ -140,8 +147,8 @@ export const createParty = (settingsFile: string) => {
   }, PING_MS);
   ping.unref();
 
-  const add = (from: string, text: string, kind: PartyMessage['kind']) => {
-    messages = [...recent(), { id: ++lastId, at: Date.now(), from, text, kind }].slice(-MESSAGES_KEPT);
+  const add = (from: string, text: string, kind: PartyMessage['kind'], key = '') => {
+    messages = [...recent(), { id: ++lastId, at: Date.now(), from, text, kind, key }].slice(-MESSAGES_KEPT);
     tellChat();
   };
 
@@ -179,7 +186,7 @@ export const createParty = (settingsFile: string) => {
       p.seen = Date.now();
       if (p.pages.size === 0) tellRoom();
     });
-    write(res, 'chat', chat());
+    write(res, 'chat', chat(key));
     tellRoom();
   };
 
@@ -196,12 +203,12 @@ export const createParty = (settingsFile: string) => {
     tellRoom();
   };
 
-  const talk = (p: Person, raw: unknown) => {
+  const talk = (key: string, p: Person, raw: unknown) => {
     if (!settings.chat) throw new Refused(403, 'The host has turned the chat off');
     const text = cleanLine(raw, MESSAGE_MAX);
     if (!text) throw new Refused(400, 'Write something first');
     if (!p.mayTalk() || !everyoneTalks()) throw new Refused(429, 'Slow down a little');
-    add(nameOf(p), text, 'person');
+    add(nameOf(p), text, 'person', key);
   };
 
   const react = (p: Person, e: unknown) => {
@@ -244,7 +251,7 @@ export const createParty = (settingsFile: string) => {
       const person = typeof body?.k === 'string' ? people.get(body.k) : undefined;
       if (!person || person.pages.size === 0) throw new Refused(403, 'Not connected. Try again in a moment.');
       if (body?.type === 'name') rename(person, body.text);
-      else if (body?.type === 'chat') talk(person, body.text);
+      else if (body?.type === 'chat') talk(body.k as string, person, body.text);
       else if (body?.type === 'request') ask(body.k as string, person, body.text);
       else if (body?.type === 'react') react(person, body.text);
       else throw new Refused(400, 'Bad request');
@@ -260,7 +267,7 @@ export const createParty = (settingsFile: string) => {
     return {
       people: now.filter((p) => p.name).map((p) => p.name),
       guests: now.filter((p) => !p.name).length,
-      messages: recent(),
+      messages: recent().map(plain),
       requests: requests.map(({ id, at, from, text, state }) => ({ id, at, from, text, state })),
       settings,
     };
