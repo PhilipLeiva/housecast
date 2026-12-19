@@ -235,10 +235,20 @@ describe('listener page, screens', () => {
     expect([screens().children.length, tabs().length, current()]).toEqual([3, 3, 0]);
     expect(screens().contains(document.getElementById('play'))).toBe(false);
     tabs()[1].click();
-    expect([screens().scrollLeft, current()]).toEqual([300, 1]);
-    screens().scrollLeft = 590;
-    screens().dispatchEvent(new Event('scroll'));
-    expect(current()).toBe(2);
+    const small = () => document.body.classList.contains('small');
+    const scrollTo = (left: number) => {
+      screens().scrollLeft = left;
+      screens().dispatchEvent(new Event('scroll'));
+    };
+    expect([screens().scrollLeft, current(), small()]).toEqual([300, 1, true]);
+    scrollTo(20); // the first steps of the smooth scroll: no jump back to the player
+    expect([current(), small()]).toEqual([1, true]);
+    scrollTo(300);
+    screens().dispatchEvent(new Event('pointerdown'));
+    scrollTo(590);
+    expect([current(), small()]).toEqual([2, true]);
+    scrollTo(0);
+    expect([current(), small()]).toEqual([0, false]);
     vi.restoreAllMocks();
   });
 

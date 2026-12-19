@@ -49,21 +49,21 @@ h1{-webkit-line-clamp:3;margin:0;padding:0 4px;font-size:22px;font-weight:600;li
 #lyrics{flex:1 1 0;min-height:0;overflow:auto;margin:0 0 12px;padding:14px 16px;border-radius:12px;background:#00000040;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.6;color:#ddd6fe}
 #note{margin:10px 0 0;color:var(--t1,#c4b5fd)}
 #note:empty,#sub:empty,#by:empty,#meta:empty{display:none}
-#play{position:relative;grid-column:2;display:grid;place-items:center;width:76px;height:76px;padding:0;border:0;border-radius:50%;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--a1,#a855f7),var(--a2,#6366f1));box-shadow:0 6px 20px color-mix(in srgb,var(--a1,#7c3aed) 40%,transparent);transition:transform .15s,box-shadow .2s}
+#play{position:relative;grid-column:2;display:grid;place-items:center;width:76px;height:76px;padding:0;border:0;border-radius:50%;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--a1,#a855f7),var(--a2,#6366f1));box-shadow:0 6px 20px color-mix(in srgb,var(--a1,#7c3aed) 40%,transparent);transition:transform .15s,box-shadow .2s,width .25s,height .25s}
 #play:hover{transform:scale(1.05)}
 #play:active{transform:scale(.96)}
 #play:focus-visible{outline:3px solid #fff;outline-offset:11px}
 input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#play svg{width:36px;height:36px;fill:currentColor}
-#play #ring{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);fill:none;stroke:#ffffff30;stroke-width:4;transform:rotate(-90deg)}
+#play svg{width:36px;height:36px;fill:currentColor;transition:width .25s,height .25s}
+#play #ring{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);transition:none;fill:none;stroke:#ffffff30;stroke-width:4;transform:rotate(-90deg)}
 #play #done{stroke:var(--t1,#c4b5fd);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .5s linear}
 #pause,.playing #go{display:none}
 .playing #pause{display:inline}
-#time{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:22px;padding:8px 0;font-size:13px;font-variant-numeric:tabular-nums;color:var(--t1,#c4b5fd)}
+#time{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:22px;padding:8px 0;font-size:13px;font-variant-numeric:tabular-nums;color:var(--t1,#c4b5fd);transition:padding .25s}
 #pos{grid-column:1;text-align:right}
 #rem{grid-column:3;text-align:left}
 body:not(.timed) :is(#pos,#rem,#ring){display:none}
-#msg{min-height:1.4em;margin:0;font-size:14px;color:#ddd6fe}
+#msg{min-height:1.4em;margin:0;font-size:14px;color:#ddd6fe;transition:min-height .25s}
 .vol{display:flex;align-items:center;gap:10px;margin:12px auto 0;max-width:260px;font-size:13px;color:var(--t1,#c4b5fd)}
 .keep{display:flex;justify-content:center;align-items:center;gap:8px;margin:16px 0 0;font-size:13px;color:var(--t1,#c4b5fd);cursor:pointer}
 .keep[hidden]{display:none}
@@ -216,6 +216,12 @@ footer a{color:inherit}
 @media (prefers-reduced-motion:reduce){body:not(.motion),body:not(.motion) *{animation:none!important;transition:none!important}body:not(.motion) #screens{scroll-behavior:auto}}
 @media (min-height:740px){footer{display:block}}
 @media (max-height:600px){.songs+.songs{margin-top:18px}.songs h2{font-size:18px}.songs .cover{width:40px;height:40px}.songs .line{min-height:52px;padding:6px 0}#now{padding:10px}#now h2{margin-bottom:6px}#now .cover{width:52px;height:52px}#now .line{min-height:52px}#now .title{font-size:16px}}
+/* Playlist and Chat: a small play button, and no empty line under it, leave the height to the lists. 44px is the least that is easy to tap. */
+.small #play{width:44px;height:44px}
+.small #play svg{width:22px;height:22px}
+.small #play #ring{inset:-5px;width:calc(100% + 10px);height:calc(100% + 10px)}
+.small #time{gap:15px;padding:5px 0}
+.small #msg{min-height:0}
 /* Short: smaller buttons. A phone on its side (next block): tabs beside the status, two columns, the play button at the left. */
 @media (max-height:560px){
 main{padding-top:6px}
@@ -757,7 +763,7 @@ setInterval(refresh, 5000);
 // below scroll to a screen and show which one is in view. ----
 const CHAT = 2;
 const screens = $('screens'), tabs = [...$('tabs').children];
-let screen = 0, chatSeen = false;
+let screen = 0, aim = -1, chatSeen = false;
 const markChat = (on) => {
   tabs[CHAT].classList.toggle('new', on);
   if (on) tabs[CHAT].setAttribute('aria-label', 'Chat, new messages'); else tabs[CHAT].removeAttribute('aria-label');
@@ -765,13 +771,18 @@ const markChat = (on) => {
 const showTab = (i) => {
   screen = i;
   tabs.forEach((tab, n) => { if (n === i) tab.setAttribute('aria-current', 'true'); else tab.removeAttribute('aria-current'); });
+  document.body.classList.toggle('small', i > 0);
   if (i === CHAT) markChat(false);
 };
-tabs.forEach((tab, i) => tab.addEventListener('click', () => { screens.scrollLeft = i * screens.clientWidth; showTab(i); }));
+// On the way to a tapped tab the screens passed do not count, or the tab and the play button would jump back first.
+tabs.forEach((tab, i) => tab.addEventListener('click', () => { aim = i; screens.scrollLeft = i * screens.clientWidth; showTab(i); }));
+for (const type of ['pointerdown', 'wheel', 'scrollend']) screens.addEventListener(type, () => { aim = -1; }, { passive: true });
 let width = screens.clientWidth;
 screens.addEventListener('scroll', () => {
   if (screens.clientWidth !== width) return; // turning the phone: not a swipe
   const i = Math.round(screens.scrollLeft / (width || 1));
+  if (aim >= 0 && i !== aim) return;
+  aim = -1;
   if (i !== screen && tabs[i]) showTab(i);
 });
 // Turned or resized: stay on the same screen.
