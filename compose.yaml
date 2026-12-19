@@ -6,6 +6,7 @@
 services:
   app:
     image: housecast
+    container_name: housecast-app
     build:
       context: .
       args:
@@ -58,6 +59,7 @@ services:
   # Relays the live stream. Reachable only by the app above.
   icecast:
     image: housecast-icecast
+    container_name: housecast-icecast
     build: ./icecast
     environment:
       SOURCE_PASSWORD: ${STREAM_SOURCE_PASSWORD:-internal-source}

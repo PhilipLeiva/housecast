@@ -175,7 +175,7 @@ From the market review of 2026-12-15 (see [MARKET.md](MARKET.md)). The build is 
 
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
-| 85 | Ship a first tagged release (0.2.0) | S | sonnet | Tag it from the Unreleased changelog with notes. Commit or drop the pending `compose.yaml` edit and settle the signed extension file (#64). Never publish an image that contains `yt-dlp` or `ffmpeg`. |
+| 85 | Ship a first tagged release (0.2.0) | S | sonnet | Tag it from the Unreleased changelog with notes. Settle the signed extension file (#64). Never publish an image that contains `yt-dlp` or `ffmpeg`. |
 | 86 | Go public to measure demand | M | opus | Owner's call: make the demo visible, add a short screen recording to the README, enable GitHub Discussions, post where self-hosters gather. Log stars, clones and issues weekly in MARKET.md; there is no telemetry. |
 | 87 | Set go or no-go gates for any paid layer | S | opus | Proposed, to confirm: 500 stars and 50 outside issues or discussions within 90 days of #86. Below that, stay a free project. |
 | 88 | ✅ Reorder the listener extras by word-of-mouth effect | S | — | Closed 2026-12-18: overtaken. All listener extras (#73 to #82) were built before launch, so the lead pitch now rests on #83. #54 and #55 are done as well. |
