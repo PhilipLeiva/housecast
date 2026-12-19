@@ -10,6 +10,7 @@ input[type=range]{touch-action:pan-y}
 @property --c1{syntax:'<color>';inherits:true;initial-value:#1b1033}
 @property --c2{syntax:'<color>';inherits:true;initial-value:#2a1458}
 @property --c3{syntax:'<color>';inherits:true;initial-value:#4c1d95}
+@property --v{syntax:'<percentage>';inherits:true;initial-value:100%}
 @property --t1{syntax:'<color>';inherits:true;initial-value:#c4b5fd}
 @property --t2{syntax:'<color>';inherits:true;initial-value:#a78bfa}
 @property --a1{syntax:'<color>';inherits:true;initial-value:#a855f7}
@@ -64,11 +65,35 @@ input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #rem{grid-column:3;text-align:left}
 body:not(.timed) :is(#pos,#rem,#ring){display:none}
 #msg{min-height:1.4em;margin:0;font-size:14px;color:#ddd6fe;transition:min-height .25s}
-.vol{display:flex;align-items:center;gap:10px;margin:12px auto 0;max-width:260px;font-size:13px;color:var(--t1,#c4b5fd)}
+/* Volume: a bar without a knob that fills up and grows under the finger or the mouse. The whole 44px height can be dragged. */
+.vol{display:flex;align-items:center;max-width:320px;margin:4px auto 0;color:var(--t1,#c4b5fd)}
+.vol[hidden]{display:none}
+.vol svg{display:block;width:22px;height:22px;fill:currentColor}
+.vol .wave{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#mute,.vol .loud{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:inherit}
+#mute{cursor:pointer}
+#mute:focus-visible{outline:3px solid #fff;outline-offset:-5px}
+#mute .wave{visibility:hidden}
+#mute:not(.off) svg{transform:translateX(5px)}
+#mute.off .wave{visibility:visible}
+#volume{--full:#ffffffd9;flex:1;min-width:0;height:44px;margin:0;border-radius:99px;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;forced-color-adjust:none}
+#volume:focus-visible{outline:none}
+#volume:focus-visible::-webkit-slider-runnable-track{outline:3px solid #fff;outline-offset:4px}
+#volume:focus-visible::-moz-range-track{outline:3px solid #fff;outline-offset:4px}
+#volume::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,var(--full) var(--v),#ffffff33 var(--v))}
+#volume::-moz-range-track{height:6px;border-radius:99px;background:linear-gradient(to right,var(--full) var(--v),#ffffff33 var(--v))}
+#volume::-webkit-slider-thumb{-webkit-appearance:none;width:1px;height:100%;opacity:0}
+#volume::-moz-range-thumb{width:1px;height:100%;border:0;opacity:0}
+body:not(.calm) #volume::-webkit-slider-runnable-track{transition:height .2s}
+body:not(.calm) #volume::-moz-range-track{transition:height .2s}
+body:not(.calm) .vol.glide #volume{transition:--v .25s}
+@media (hover:hover){#mute:hover{color:#fff}#volume:hover{--full:#fff}#volume:hover::-webkit-slider-runnable-track{height:10px}#volume:hover::-moz-range-track{height:10px}}
+#volume:active{--full:#fff}
+#volume:active::-webkit-slider-runnable-track{height:14px}
+#volume:active::-moz-range-track{height:14px}
 .keep{display:flex;justify-content:center;align-items:center;gap:8px;margin:16px 0 0;font-size:13px;color:var(--t1,#c4b5fd);cursor:pointer}
 .keep[hidden]{display:none}
 .keep input{accent-color:#a855f7}
-.vol input{flex:1;min-width:0;accent-color:#a855f7}
 #countdown{margin:10px 0 0}
 #countdown[hidden],.songs[hidden],.quiet[hidden],#ask-part[hidden],#ask-part [hidden]{display:none}
 #countdown i{font-style:normal}
@@ -173,7 +198,7 @@ body:not(.timed) :is(#pos,#rem,#ring){display:none}
 #mine span:last-child{flex:none;color:var(--t1,#c4b5fd)}
 .problem:empty{display:none}
 .problem{margin:4px 0 0;font-size:13px;color:#fecaca}
-footer{display:none;margin-top:14px;font-size:12px;color:var(--t2,#a78bfa)}
+footer{display:none;margin-top:4px;font-size:12px;color:var(--t2,#a78bfa)}
 footer a{color:inherit}
 .react{flex:none;align-self:center;display:flex;justify-content:center;gap:4px;max-width:100%;margin:10px 0 0;padding:3px 8px;border-radius:99px;background:#ffffff12}
 .react button{flex:0 1 46px;min-width:0;height:42px;padding:0;border:0;border-radius:50%;background:none;color:#fff;font-size:24px;line-height:1;cursor:pointer;transition:transform .12s,background .2s}
@@ -247,7 +272,7 @@ h1{font-size:20px}
 #by{font-size:16px}
 #countdown{margin-top:4px}
 #countdown b{font-size:24px;line-height:1.2}
-.vol{margin-top:8px}
+.vol{margin-top:2px}
 #s-list{flex-direction:row;gap:24px}
 .lists{margin-right:0;padding-right:4px}
 #ask-part{flex:0 1 42%;min-width:0;padding:0;overflow:auto}
@@ -598,7 +623,6 @@ setInterval(() => {
   if (!wanted || !live || timer || !audio.getAttribute('src') || audio.currentTime !== lastAt) { lastAt = audio.currentTime; movingAt = now; return; }
   if (now - movingAt > 15000) { movingAt = now; retry(); }
 }, 1000);
-$('volume').addEventListener('input', (e) => { audio.volume = Number(e.target.value); });
 
 const clockText = (seconds) => {
   const s = Math.max(0, Math.floor(seconds));
@@ -790,6 +814,43 @@ addEventListener('resize', () => { width = screens.clientWidth; screens.scrollTo
 
 // ---- together: nickname, who is here, reactions, chat and requests. One event stream in, one address to send to. ----
 const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+// Volume. On an iPhone or iPad a page cannot set it (only the buttons of the device can), so there is no bar there.
+const bar = $('volume'), mute = $('mute');
+let loud = Number(store.get('volume'));
+if (!(loud > 0 && loud <= 1)) loud = 1;
+const settable = () => {
+  if (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) return false;
+  audio.volume = 0.5;
+  return audio.volume === 0.5;
+};
+// The ear hears steps, not amplitude: squared, the middle of the bar sounds about half as loud.
+const setVolume = (v) => {
+  bar.value = String(v);
+  audio.volume = v * v;
+  bar.style.setProperty('--v', v * 100 + '%');
+  bar.setAttribute('aria-valuetext', v ? Math.round(v * 100) + '%' : 'Muted');
+  mute.classList.toggle('off', !v);
+  mute.setAttribute('aria-label', v ? 'Mute' : 'Unmute');
+};
+// Silence is not remembered: who comes back to a silent page would think that the stream is broken.
+const pickVolume = (v) => {
+  if (v) { loud = v; store.set('volume', String(v)); }
+  setVolume(v);
+};
+// Kept on release only: dragged down to silence, the speaker button goes back to where the drag began.
+bar.addEventListener('input', () => { $('vol').classList.remove('glide'); setVolume(Number(bar.value)); });
+bar.addEventListener('change', () => pickVolume(Number(bar.value)));
+// Dragging is fine-grained; the arrow keys take steps you can hear.
+bar.addEventListener('keydown', (e) => {
+  const way = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+  if (!way) return;
+  e.preventDefault();
+  pickVolume(Math.min(1, Math.max(0, Math.round((Number(bar.value) + way * 0.05) * 100) / 100)));
+});
+mute.addEventListener('click', () => { $('vol').classList.add('glide'); setVolume(Number(bar.value) ? 0 : loud); });
+$('vol').hidden = !settable();
+if (!$('vol').hidden) setVolume(loud);
+
 let me = store.get('listenerKey');
 if (!/^[0-9a-f]{32}$/.test(me)) {
   me = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -942,7 +1003,7 @@ else text('no-party', 'Chat and reactions do not work in this browser.');
 
 // ---- settings: options kept on this device only ----
 const panel = $('settings'), gear = $('settings-btn');
-const SAVED = ['keepAwake', 'nickname', 'pref-quality', 'pref-colours', 'pref-calm', 'listenerKey'];
+const SAVED = ['volume', 'keepAwake', 'nickname', 'pref-quality', 'pref-colours', 'pref-calm', 'listenerKey'];
 let returnTo = null;
 const openSettings = () => {
   returnTo = document.activeElement;
@@ -1065,7 +1126,11 @@ export const LISTENER_PAGE = `<!doctype html>
         <p id="note"></p>
         <div id="countdown" hidden><i id="soon">Starts in</i> <b id="left" role="timer"></b><span id="when"></span></div>
         <button id="lyrics-btn" type="button" aria-expanded="false" hidden>Lyrics</button>
-        <label class="vol">Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="1"></label>
+        <div id="vol" class="vol" role="group" aria-label="Volume" hidden>
+          <button id="mute" type="button" aria-label="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5a1 1 0 0 0 1 1h3l4.300 3.800a.7.7 0 0 0 1.200-.5V5.200a.7.7 0 0 0-1.200-.5L8 8.500H5a1 1 0 0 0-1 1z"/><path class="wave" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button>
+          <input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume">
+          <span class="loud" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 9.500v5a1 1 0 0 0 1 1h3l4.300 3.800a.7.7 0 0 0 1.200-.5V5.200a.7.7 0 0 0-1.200-.5L6 8.500H3a1 1 0 0 0-1 1z"/><path class="wave" d="M15 9.200a4 4 0 0 1 0 5.600M18 6.500a8 8 0 0 1 0 11"/></svg></span>
+        </div>
         <footer>Plays in this page. No app or player needed.</footer>
       </div>
     </section>

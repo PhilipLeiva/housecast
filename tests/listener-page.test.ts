@@ -146,7 +146,7 @@ describe('listener page script', () => {
 
     const release = vi.fn(async () => undefined);
     const request = vi.fn(async () => ({ release, addEventListener: () => undefined }));
-    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { wakeLock: { request } }));
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator, { userAgent: { value: 'test' } }), { wakeLock: { request } }));
     localStorage.setItem('keepAwake', '1');
     HTMLMediaElement.prototype.play = vi.fn(async () => undefined);
     HTMLMediaElement.prototype.pause = vi.fn();
@@ -221,6 +221,56 @@ describe('listener page, together', () => {
     expect([floaters[0].querySelector('small')!.textContent, floaters[0].querySelector('b')]).toEqual(['<b>Ann</b>', null]);
     tell('error', {}); // the line dropped
     expect(buttons.every((b) => b.disabled)).toBe(true);
+  });
+});
+
+describe('listener page, volume', () => {
+  const bar = () => document.getElementById('volume') as HTMLInputElement;
+  const mute = () => document.getElementById('mute')!;
+  const sound = () => (document.getElementById('audio') as HTMLAudioElement).volume;
+  const drag = (...values: number[]) => {
+    for (const v of values) {
+      bar().value = String(v);
+      bar().dispatchEvent(new Event('input'));
+    }
+    bar().dispatchEvent(new Event('change'));
+  };
+  const status = { live: true, name: 'Radio', title: 'Song', track: 1, listeners: 1 };
+
+  it('follows the bar, mutes and comes back, and remembers the level but not the silence', async () => {
+    await open(status);
+    expect([document.getElementById('vol')!.hidden, sound(), bar().value]).toEqual([false, 1, '1']);
+    drag(0.8, 0.5);
+    expect([sound(), bar().getAttribute('aria-valuetext'), localStorage.getItem('volume')]).toEqual([0.25, '50%', '0.5']);
+    mute().click();
+    expect([sound(), bar().value, mute().getAttribute('aria-label')]).toEqual([0, '0', 'Unmute']);
+    mute().click();
+    expect([sound(), bar().value, mute().getAttribute('aria-label')]).toEqual([0.25, '0.5', 'Mute']);
+    drag(0.2, 0.01, 0); // down to silence: back to where the drag began
+    expect([sound(), localStorage.getItem('volume')]).toEqual([0, '0.5']);
+    await open(status);
+    expect([sound(), bar().value]).toEqual([0.25, '0.5']);
+  });
+
+  it('takes steps you can hear with the arrow keys', async () => {
+    await open(status);
+    const press = (key: string) => bar().dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+    press('ArrowRight');
+    expect(bar().value).toBe('1');
+    press('ArrowLeft');
+    press('ArrowDown');
+    expect(bar().value).toBe('0.9');
+  });
+
+  it('has no bar on an iPhone or iPad, where a page cannot set the volume', async () => {
+    for (const [agent, touch] of [
+      ['Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)', 5],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5],
+    ] as const) {
+      vi.stubGlobal('navigator', { userAgent: agent, maxTouchPoints: touch, onLine: true });
+      await open(status);
+      expect([document.getElementById('vol')!.hidden, sound()]).toEqual([true, 1]);
+    }
   });
 });
 
@@ -686,7 +736,7 @@ describe('listener page, quality', () => {
     expect(playing()).toBe('.mp3');
   });
 
-  const browserBy = (vendor: string) => Object.create(navigator, { vendor: { value: vendor } });
+  const browserBy = (vendor: string) => Object.create(navigator, { vendor: { value: vendor }, userAgent: { value: 'test' } });
 
   it('plays Opus at the lower levels where the browser can, and MP3 where it cannot or will not start', async () => {
     const can = vi.fn((type: string): CanPlayTypeResult => (type.includes('opus') ? 'probably' : ''));
