@@ -105,27 +105,65 @@ body:not(.timed) :is(#pos,#rem,#ring){display:none}
 #party{flex:1 1 0;min-height:0;display:flex;flex-direction:column;text-align:left}
 #party>*{flex:none}
 #ask-part{flex:none;padding-top:4px;text-align:left}
-#party[hidden],#party [hidden]{display:none}
-#party h2{margin:0 0 6px;font-size:15px}
-#party #chat-part{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:10px}
+#party[hidden],#party [hidden],#party #chat-part[hidden]{display:none}
+#party #chat-part{flex:1 1 0;min-height:0;display:flex;flex-direction:column;position:relative}
 #chat-part>*{flex:none}
-#here{max-height:4.2em;overflow:auto;margin:0 0 2px;font-size:14px;overflow-wrap:anywhere}
-#you-line{margin:0}
-#you{font-size:13px;color:var(--t1,#c4b5fd)}
-#party form button,#ask-form button,#party #rename{border:1px solid #ffffff33;border-radius:99px;padding:8px 16px;background:#ffffff14;color:#e9e5ff;font:inherit;font-size:14px;cursor:pointer}
+/* Who is here at the left, your own name at the right. The names are one line until tapped. */
+#who{display:flex;align-items:center;gap:12px;padding-bottom:10px;box-shadow:0 1px #ffffff1a}
+#here{flex:1;min-width:0;padding:2px 0;border:0;background:none;color:#fff;font:inherit;font-size:15px;line-height:1.35;text-align:left;cursor:pointer}
+#here small{display:block;font-size:13px;color:var(--t1,#c4b5fd)}
+#names{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#here[aria-expanded=true] #names{max-height:7em;overflow:auto;white-space:normal;overflow-wrap:anywhere}
+#here:focus-visible,#rename:focus-visible,#newer:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:12px}
+#party form button,#ask-form button,#rename{border:1px solid #ffffff33;border-radius:99px;padding:8px 16px;background:#ffffff14;color:#e9e5ff;font:inherit;font-size:14px;cursor:pointer}
 #party form button:hover,#ask-form button:hover{background:#ffffff24}
 #party form button:focus-visible,#ask-form button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#party #rename{border:0;padding:4px 8px;background:none;font-size:13px;text-decoration:underline}
+#rename{flex:none;display:flex;align-items:center;gap:6px;max-width:50%;min-height:36px;padding:0 14px}
+#rename:hover{background:#ffffff24}
+#rename:focus-visible{border-radius:99px}
+#you{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rename svg{flex:none;width:14px;height:14px;fill:currentColor;opacity:.7}
+#party #name-form{margin-top:12px}
 #party form,#ask-form{display:flex;gap:8px;margin:8px 0 0}
 #ask-form{margin:0}
 #party form input,#ask-form input{flex:1;min-width:0;padding:8px 14px;border:1px solid #ffffff33;border-radius:99px;background:#00000040;color:#fff;font:inherit}
 ::placeholder{color:#e9e5ffa6}
 #chat-part #chat{flex:1 1 0;min-height:0}
-#chat{overflow:auto;margin:0;padding:10px 14px;border-radius:12px;background:#00000040;list-style:none;font-size:14px;color:#ddd6fe}
-#chat li{margin:4px 0;text-align:start;overflow-wrap:anywhere}
-#chat b{color:#fff}
+/* A conversation: it grows from the bottom, fades out at the top, and yours stand at the right. */
+#chat{display:flex;flex-direction:column;overflow-y:auto;margin:0 -24px;padding:28px 24px 6px;list-style:none;font-size:16px;line-height:1.35;color:#fff;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 28px);mask-image:linear-gradient(transparent,#000 28px)}
+#chat::-webkit-scrollbar{display:none}
+#chat:focus-visible{outline:3px solid #fff;outline-offset:-3px;border-radius:12px}
+#chat li{position:relative;flex:none;align-self:flex-start;max-width:84%;margin-top:14px;padding-left:38px;overflow-wrap:anywhere;animation:arrive .25s ease-out}
+#chat li.joined{margin-top:2px}
+#chat li:first-child{margin-top:auto}
+#chat b{display:block;overflow:hidden;margin:0 0 3px 13px;font-size:12px;font-weight:600;text-align:left;text-overflow:ellipsis;white-space:nowrap;color:var(--t1,#c4b5fd)}
+#chat span{display:block;width:fit-content;max-width:100%;padding:8px 13px;border-radius:19px;background:#ffffff1f;text-align:start}
+/* The name is still there for a screen reader where the eye does not need it. */
+#chat :is(.joined,.mine) b{position:absolute;width:1px;height:1px;margin:0;clip-path:inset(50%)}
+#chat li.joined span{border-top-left-radius:6px}
+#chat li:not(.ends) span{border-bottom-left-radius:6px}
+#chat li.ends:not(.mine,.note)::before{content:attr(data-initial);content:attr(data-initial) / '';position:absolute;left:0;bottom:3px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#ffffff2e;font-size:13px;font-weight:600}
 #chat .host b{color:#fcd34d}
-#chat .note{font-style:italic;opacity:.85}
+#chat li.host.ends::before{background:#fcd34d;color:#3b2a00}
+#chat .mine{align-self:flex-end;padding-left:0}
+#chat .mine span{margin-left:auto;background:var(--a2,#6366f1);background:color-mix(in srgb,var(--a2,#6366f1) 88%,#000)}
+#chat li.mine span{border-radius:19px}
+#chat li.mine.joined span{border-top-right-radius:6px}
+#chat li.mine:not(.ends) span{border-bottom-right-radius:6px}
+#chat li.big span{padding:0 4px;background:none;font-size:36px;line-height:1.2}
+#chat li.note{align-self:center;max-width:100%;padding:0;text-align:center;font-size:13px;color:var(--t1,#c4b5fd)}
+#newer{position:absolute;bottom:64px;left:50%;transform:translateX(-50%);padding:8px 16px;border:0;border-radius:99px;background:#fff;color:#1b1033;font:inherit;font-size:13px;font-weight:600;box-shadow:0 4px 16px #0006;cursor:pointer}
+/* Writing: the send button sits in the field, and lights up once there is something to send. */
+#party #chat-form{position:relative}
+#party #chat-form input{min-height:44px;padding-right:50px;text-overflow:ellipsis}
+#party #chat-form button{position:absolute;right:5px;top:5px;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--a1,#a855f7);color:#fff;transition:background .2s,opacity .2s}
+#party #chat-form input:placeholder-shown+button{background:#ffffff1f;opacity:.6}
+#chat-form svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.blank{flex:1 1 0;min-height:0;display:grid;place-content:center;justify-items:center;gap:4px;margin:0;padding:0 16px;text-align:center;font-size:14px;color:var(--t1,#c4b5fd)}
+#party .blank{flex:1 1 0}
+.blank[hidden]{display:none}
+.blank svg{width:44px;height:44px;margin-bottom:10px;fill:#ffffff66}
+.blank b{font-size:20px;font-weight:700;letter-spacing:-.015em;color:#fff}
 #mine{max-height:60px;overflow:auto;margin:8px 0 0;padding:0 14px;list-style:none;font-size:13px;color:#fff}
 #mine li{display:flex;justify-content:space-between;gap:12px;margin:4px 0}
 #mine span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -134,10 +172,10 @@ body:not(.timed) :is(#pos,#rem,#ring){display:none}
 .problem{margin:4px 0 0;font-size:13px;color:#fecaca}
 footer{display:none;margin-top:14px;font-size:12px;color:var(--t2,#a78bfa)}
 footer a{color:inherit}
-.react{flex:none;display:flex;justify-content:center;gap:8px;margin:10px 0 0}
-.react button{flex:0 1 46px;min-width:0;height:46px;padding:0;border:1px solid #ffffff22;border-radius:50%;background:#ffffff12;color:#fff;font-size:22px;line-height:1;cursor:pointer;transition:transform .12s,background .2s}
-.react button:hover:not(:disabled){background:#ffffff24;transform:scale(1.1)}
-.react button:active:not(:disabled){transform:scale(.9)}
+.react{flex:none;align-self:center;display:flex;justify-content:center;gap:4px;max-width:100%;margin:10px 0 0;padding:3px 8px;border-radius:99px;background:#ffffff12}
+.react button{flex:0 1 46px;min-width:0;height:42px;padding:0;border:0;border-radius:50%;background:none;color:#fff;font-size:24px;line-height:1;cursor:pointer;transition:transform .12s,background .2s}
+.react button:hover:not(:disabled){background:#ffffff1f;transform:scale(1.12)}
+.react button:active:not(:disabled){transform:scale(.88)}
 .react button:disabled{opacity:.35;cursor:default}
 .react button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #floaters{position:fixed;inset:0;overflow:hidden;pointer-events:none}
@@ -206,11 +244,10 @@ h1{font-size:20px}
 #ask-part{flex:0 1 42%;min-width:0;padding:0;overflow:auto}
 #s-chat{display:grid;grid-template:auto auto auto auto minmax(0,1fr)/2fr 3fr;column-gap:24px}
 #party{display:contents}
-#here,#you-line,#name-form,#name-problem,#s-chat .react{grid-column:1;min-width:0}
+#who,#name-form,#name-problem,#s-chat .react{grid-column:1;min-width:0}
 #party #chat-part{grid-column:2;grid-row:1/6;margin:0}
-#chat-part h2{display:none}
-#s-chat .react{grid-row:5;align-self:end;flex-wrap:wrap}
-#no-party{grid-column:2;grid-row:1}
+#s-chat .react{grid-row:5;align-self:end;justify-self:start}
+#no-party,#chat-off{grid-column:2;grid-row:1/6}
 }
 /* Typing on a phone: the keyboard leaves so little room that only the screen being typed in is shown. */
 @media (max-height:480px) and (pointer:coarse){main:has(form input:focus) :is(#dock,#tabs,#react){display:none}}
@@ -773,6 +810,7 @@ const showNaming = (on) => {
   if (on) $('nick').focus();
 };
 $('rename').addEventListener('click', () => showNaming(!naming));
+$('here').addEventListener('click', () => $('here').setAttribute('aria-expanded', String($('here').getAttribute('aria-expanded') !== 'true')));
 sendForm('name-form', 'nick', 'name-problem', 'name', (value) => { store.set('nickname', value); showNaming(false); $('rename').focus(); });
 sendForm('chat-form', 'line', 'chat-problem', 'chat', () => { $('line').value = ''; });
 sendForm('ask-form', 'song', 'ask-problem', 'request', () => { $('song').value = ''; });
@@ -781,11 +819,16 @@ const showRoom = (s) => {
   $('party').hidden = false;
   $('no-party').hidden = true;
   buttons.forEach((b) => { b.disabled = false; });
-  const count = s.guests ? s.guests + (s.guests === 1 ? ' guest' : ' guests') : '';
-  text('here', 'Here now: ' + s.people.concat(count || []).join(', '));
-  text('you', 'You are ' + s.you.name);
-  text('rename', s.you.named ? 'Change' : 'Choose a nickname');
+  const total = s.people.length + s.guests, guests = Math.max(0, s.guests - (s.you.named ? 0 : 1));
+  const names = s.people.filter((name) => name !== s.you.name).concat(guests ? guests + (guests === 1 ? ' guest' : ' guests') : []);
+  text('count', total > 1 ? total + ' here now' : 'Here now');
+  // Each name on its own, so that a right-to-left one does not change the order of the others.
+  $('names').replaceChildren(names.length ? 'You' : 'Just you so far', ...names.flatMap((name) => [', ', el('bdi', name)]));
+  text('you', s.you.named ? s.you.name : 'Add name');
+  $('rename').setAttribute('aria-label', 'You are ' + s.you.name + '. ' + (s.you.named ? 'Change your nickname' : 'Add name'));
+  $('line').placeholder = 'Message as ' + s.you.name;
   $('chat-part').hidden = !s.chat;
+  $('chat-off').hidden = s.chat;
   $('ask-part').hidden = !s.requests && !s.mine.length;
   $('ask-form').hidden = !s.requests;
   $('mine').replaceChildren(...s.mine.slice(-5).reverse().map((m) => {
@@ -798,29 +841,55 @@ const showRoom = (s) => {
   if (!s.you.named && before && !restored) { restored = true; say('name', before); }
   if (!naming && !$('nick').value) $('nick').value = before;
 };
+const ONLY_EMOJI = /^[\\p{Extended_Pictographic}\\p{Emoji_Modifier}\\p{Regional_Indicator}\\u200d\\ufe0f ]+$/u;
 const showChat = (list) => {
-  const box = $('chat'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  const box = $('chat');
   const ids = new Set(list.map((m) => String(m.id)));
   for (const li of [...box.children]) if (!ids.has(li.dataset.id)) li.remove();
   const have = new Set([...box.children].map((li) => li.dataset.id));
   // Only new lines are added, so a screen reader does not read the whole chat again.
-  let fresh = false;
+  let fresh = false, own = false;
   for (const m of list) {
     if (have.has(String(m.id))) continue;
     const li = document.createElement('li');
     li.dataset.id = m.id;
+    li.dataset.by = [m.kind, Boolean(m.mine), m.from].join();
     if (m.kind !== 'person') li.className = m.kind;
-    if (m.from) li.append(el('b', m.from), ' ');
-    li.append(m.text);
-    li.dir = 'auto';
+    if (m.mine) { li.classList.add('mine'); own = true; }
+    if (m.kind === 'note') { li.append(m.text); li.dir = 'auto'; }
+    else {
+      const name = el('b', m.mine ? 'You' : m.from), words = el('span', m.text);
+      name.dir = words.dir = 'auto';
+      li.dataset.initial = [...m.from][0].toUpperCase();
+      li.classList.toggle('big', m.text.length < 13 && ONLY_EMOJI.test(m.text));
+      li.append(name, ' ', words);
+    }
     box.append(li);
     fresh = true;
   }
+  // Messages in a row from one person are one group: the name above the first, the picture beside the last.
+  const all = [...box.children], joined = (i) => Boolean(all[i] && all[i - 1]) && !all[i].classList.contains('note') && all[i].dataset.by === all[i - 1].dataset.by;
+  all.forEach((li, i) => { li.classList.toggle('joined', joined(i)); li.classList.toggle('ends', !joined(i + 1)); });
   if (fresh && chatSeen && screen !== CHAT) markChat(true);
+  const first = !chatSeen;
   chatSeen = true;
   box.hidden = !list.length;
-  if (atEnd) box.scrollTop = box.scrollHeight;
+  $('no-chat').hidden = !box.hidden;
+  if (atEnd || own) toEnd();
+  else if (fresh && !first) $('newer').hidden = false;
 };
+// Who reads at the end stays there, also when the keyboard opens; who reads further up is not moved, only told.
+let atEnd = true;
+const toEnd = () => { $('chat').scrollTop = $('chat').scrollHeight; atEnd = true; $('newer').hidden = true; };
+$('chat').addEventListener('scroll', () => {
+  const box = $('chat');
+  atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  if (atEnd) $('newer').hidden = true;
+});
+$('newer').addEventListener('click', () => { toEnd(); $('chat').focus(); });
+if (window.ResizeObserver) new ResizeObserver(() => { if (atEnd) toEnd(); }).observe($('chat'));
+// Pressing send keeps the field, and with it the keyboard, for the next message.
+$('chat-form').querySelector('button').addEventListener('mousedown', (e) => e.preventDefault());
 const EMOJI = ['\u{1F525}', '❤️', '\u{1F64C}', '\u{1F60D}', '\u{1F389}', '\u{1F44F}'];
 const buttons = EMOJI.map((e, i) => {
   const b = document.createElement('button');
@@ -998,18 +1067,22 @@ export const LISTENER_PAGE = `<!doctype html>
       </div>
     </section>
     <section id="s-chat" class="screen" aria-label="Chat">
-      <p id="no-party" class="quiet">Connecting to the chat...</p>
+      <p id="no-party" class="blank">Connecting to the chat...</p>
       <div id="party" hidden>
-        <p id="here" dir="auto"></p>
-        <p id="you-line"><span id="you"></span> <button id="rename" type="button" aria-expanded="false" aria-controls="name-form">Choose a nickname</button></p>
+        <div id="who">
+          <button id="here" type="button" aria-expanded="false"><small id="count"></small><span id="names"></span></button>
+          <button id="rename" type="button" aria-expanded="false" aria-controls="name-form"><span id="you" dir="auto"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.2V21h3.8L17.9 9.9l-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/></svg></button>
+        </div>
         <form id="name-form" hidden><input id="nick" aria-label="Nickname" placeholder="Nickname" maxlength="24" autocomplete="nickname"><button>Save</button></form>
         <p id="name-problem" class="problem" role="alert"></p>
         <div id="chat-part">
-          <h2>Chat</h2>
+          <p id="no-chat" class="blank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.5 3 2 6.8 2 11.5c0 2.3 1.1 4.4 2.9 5.9-.1 1.2-.6 2.4-1.5 3.4 1.900 0 3.700-.6 5.100-1.600 1.100.3 2.300.5 3.500.5 5.500 0 10-3.800 10-8.500S17.500 3 12 3z"/></svg><b>Say hello</b>Everyone on this page sees what you write.</p>
           <ul id="chat" role="log" aria-label="Chat messages" tabindex="0" hidden></ul>
-          <form id="chat-form"><input id="line" aria-label="Message" placeholder="Say something" maxlength="280" autocomplete="off"><button>Send</button></form>
+          <form id="chat-form"><input id="line" aria-label="Message" placeholder="Message" maxlength="280" autocomplete="off" enterkeyhint="send"><button aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
+          <button id="newer" type="button" hidden>New messages</button>
           <p id="chat-problem" class="problem" role="alert"></p>
         </div>
+        <p id="chat-off" class="blank" hidden><b>The chat is off</b>You can still send reactions.</p>
       </div>
       <div id="react" class="react" role="group" aria-label="Reactions"></div>
     </section>

@@ -229,7 +229,8 @@ From the market review of 2026-12-15 (see [MARKET.md](MARKET.md)). The build is 
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
 | 116 | ✅ Listener page: fit one screen, with swipeable Player, Playlist and Chat | M | — | Done 2026-12-19: no page scrolling at any size checked (320x568 to 1280x720, phones on their side, long and right-to-left titles); title shown once; fake spectrum removed. Not yet tried on a real iPhone: the swipe, and typing in the chat with the keyboard open. Layout notes in [ARCHITECTURE.md](ARCHITECTURE.md). |
-| 122 | ✅ Listener page: redesign the Playlist screen | M | opus | Done 2026-12-19: now playing card, covers in up next and recently played, clear levels of text, an empty state, and a fade instead of a hard edge. Small covers come from a new listener address. Checked from 320x568 to 1280x720, on its side, with long and right-to-left titles and without covers. Not yet tried on a real iPhone. Layout notes in [ARCHITECTURE.md](ARCHITECTURE.md). |
+| 122 | ✅ Listener page: redesign the Playlist screen | M | opus | Done 2026-12-19: now playing card, covers in up next and recently played, clear levels of text, an empty state, and a fade instead of a hard edge. Small covers come from a new listener address. Checked from 320x568 to 1280x720, on its side, with long and right-to-left titles and without covers. Works well on a real iPhone. Layout notes in [ARCHITECTURE.md](ARCHITECTURE.md). |
+| 123 | ✅ Listener page: redesign the Chat screen | M | opus | Done 2026-12-19: bubbles grouped by person, your own at the right, the host marked, large emoji, one line for who is here and your name, a "New messages" button, and proper empty and chat-off screens. Checked from 320x568 to 1280x720, on its side, with long and right-to-left messages. Not yet tried on a real iPhone, above all typing with the keyboard open. Layout notes in [ARCHITECTURE.md](ARCHITECTURE.md). |
 
 ## P2: subscriptions
 

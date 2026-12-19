@@ -185,7 +185,8 @@ describe('listener page, together', () => {
     const tell = (type: string, data: unknown) => on[type]({ data: JSON.stringify(data) });
     tell('room', room);
     tell('room', room);
-    expect(text('here')).toBe('Here now: Bob, 2 guests');
+    expect([text('count'), text('names')]).toEqual(['3 here now', 'You, Bob, 1 guest']);
+    expect([text('you'), document.getElementById('rename')!.getAttribute('aria-label')]).toEqual(['Add name', 'You are Guest 1. Add name']);
     expect(sent()).toEqual([{ k: expect.stringMatching(/^[0-9a-f]{32}$/), type: 'name', text: 'Ann' }]); // once
 
     tell('chat', [{ id: 1, from: 'Bob', text: '<img src=x>', kind: 'person' }]);
@@ -238,6 +239,42 @@ describe('listener page, screens', () => {
     screens().dispatchEvent(new Event('scroll'));
     expect(current()).toBe(2);
     vi.restoreAllMocks();
+  });
+
+  it('groups messages by person, sets your own apart, and shows emoji large', async () => {
+    const on: Record<string, (e: { data: string }) => void> = {};
+    vi.stubGlobal(
+      'EventSource',
+      class {
+        addEventListener(type: string, f: (e: { data: string }) => void) {
+          on[type] = f;
+        }
+      },
+    );
+    await open({ live: true, name: 'Radio', title: 'Song', track: 1, listeners: 1 });
+    const chat = (list: unknown[]) => on.chat({ data: JSON.stringify(list) });
+    chat([]);
+    expect(document.getElementById('no-chat')!.hidden).toBe(false);
+    const list = [
+      { id: 1, from: 'Bob', text: 'one', kind: 'person' },
+      { id: 2, from: 'Bob', text: 'two', kind: 'person' },
+      { id: 3, from: 'Bob', text: '\u{1F525}\u{1F525}', kind: 'person', mine: true },
+      { id: 4, from: '', text: 'Added: x', kind: 'note' },
+      { id: 5, from: 'Bob', text: '2024', kind: 'person' },
+    ];
+    chat(list);
+    expect(document.getElementById('no-chat')!.hidden).toBe(true);
+    const classes = () => [...document.querySelectorAll('#chat li')].map((li) => li.className.split(' ').sort().join(' ').trim());
+    expect(classes()).toEqual(['', 'ends joined', 'big ends mine', 'ends note', 'ends']);
+    expect(document.querySelectorAll('#chat li')[2].textContent).toMatch(/^You /);
+    chat(list.slice(1)); // the host removed the first: the next one now begins the group
+    expect(classes()[0]).toBe('ends');
+
+    const room = { you: { name: 'Bob', named: true }, people: ['Bob'], guests: 0, chat: false, requests: true, mine: [] };
+    on.room({ data: JSON.stringify(room) });
+    expect([text('names'), text('you'), document.getElementById('chat-off')!.hidden]).toEqual(['Just you so far', 'Bob', false]);
+    // Told by the style too: a rule with two ids would win over the general one for [hidden].
+    expect(getComputedStyle(document.getElementById('chat-part')!).display).toBe('none');
   });
 
   it('marks the chat tab for new messages only, until the chat is opened', async () => {
