@@ -70,7 +70,9 @@ describe('listener page script', () => {
     expect(text('status')).toBe('2 listening');
     expect(text('meta')).toMatch(/^Ann · Song · LP · .*2020/);
     expect(text('note')).toBe('');
-    expect(document.getElementById('time')!.hidden).toBe(false);
+    expect(document.body.classList.contains('timed')).toBe(true);
+    expect(Number(document.getElementById('done')!.getAttribute('stroke-dashoffset'))).toBeCloseTo(95, 0); // 5 of 100 s
+    expect([text('pos'), text('rem')]).toEqual(['0:05', expect.stringMatching(/^-1:3[45]$/)]);
     const button = document.getElementById('lyrics-btn') as HTMLButtonElement;
     expect(button.hidden).toBe(false);
     button.click();
@@ -87,6 +89,7 @@ describe('listener page script', () => {
     expect(text('status')).toBe('Off air');
     expect(text('meta')).toBe('');
     expect(text('note')).toContain('off right now');
+    expect(document.body.classList.contains('timed')).toBe(false); // no ring and no times
   });
 
   it('names the song once, also when the album carries the same name', async () => {

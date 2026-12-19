@@ -46,16 +46,20 @@ h1{margin:0 0 2px;font-size:24px;line-height:1.2;overflow-wrap:anywhere}
 #lyrics{flex:1 1 0;min-height:0;overflow:auto;margin:0 0 12px;padding:14px 16px;border-radius:12px;background:#00000040;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.6;color:#ddd6fe}
 #note{margin:10px 0 0;color:var(--t1,#c4b5fd)}
 #note:empty,#sub:empty{display:none}
-#play{display:inline-grid;place-items:center;width:76px;height:76px;padding:0;border:0;border-radius:50%;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--a1,#a855f7),var(--a2,#6366f1));box-shadow:0 6px 20px color-mix(in srgb,var(--a1,#7c3aed) 40%,transparent);transition:transform .15s,box-shadow .2s}
+#play{position:relative;grid-column:2;display:grid;place-items:center;width:76px;height:76px;padding:0;border:0;border-radius:50%;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--a1,#a855f7),var(--a2,#6366f1));box-shadow:0 6px 20px color-mix(in srgb,var(--a1,#7c3aed) 40%,transparent);transition:transform .15s,box-shadow .2s}
 #play:hover{transform:scale(1.05)}
 #play:active{transform:scale(.96)}
-#play:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#play:focus-visible{outline:3px solid #fff;outline-offset:11px}
+input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #play svg{width:36px;height:36px;fill:currentColor}
+#play #ring{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);fill:none;stroke:#ffffff30;stroke-width:4;transform:rotate(-90deg)}
+#play #done{stroke:var(--t1,#c4b5fd);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .5s linear}
 #pause,.playing #go{display:none}
 .playing #pause{display:inline}
-#time{display:flex;align-items:center;gap:10px;margin:0 auto 8px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--t1,#c4b5fd)}
-#time[hidden]{display:none}
-#bar{flex:1;min-width:0;height:6px;accent-color:#a855f7}
+#time{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:22px;padding:8px 0;font-size:13px;font-variant-numeric:tabular-nums;color:var(--t1,#c4b5fd)}
+#pos{grid-column:1;text-align:right}
+#rem{grid-column:3;text-align:left}
+body:not(.timed) :is(#pos,#rem,#ring){display:none}
 #msg{min-height:1.4em;margin:0;font-size:14px;color:#ddd6fe}
 .vol{display:flex;align-items:center;gap:10px;margin:12px auto 0;max-width:260px;font-size:13px;color:var(--t1,#c4b5fd)}
 .keep{display:flex;justify-content:center;align-items:center;gap:8px;margin:16px 0 0;font-size:13px;color:var(--t1,#c4b5fd);cursor:pointer}
@@ -146,13 +150,13 @@ footer a{color:inherit}
 @media (prefers-reduced-motion:reduce){body:not(.motion),body:not(.motion) *{animation:none!important;transition:none!important}body:not(.motion) #screens{scroll-behavior:auto}}
 @media (min-height:740px){footer{display:block}}
 @media (max-height:600px){.songs li{margin:1px 0}.songs+.songs{margin-top:8px}.songs h2{margin-bottom:3px}}
-/* Short: a phone on its side, or with the keyboard open. The tabs move up beside the status, the player becomes one row. */
+/* Short: smaller buttons. A phone on its side (next block): tabs beside the status, two columns, the play button at the left. */
 @media (max-height:560px){
 main{padding-top:6px}
-#dock{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding-bottom:4px;text-align:left}
-#play{grid-row:1/3;width:52px;height:52px}
-#play svg{width:26px;height:26px}
-#time{margin:0;width:100%}
+#play{width:48px;height:48px}
+#play svg{width:24px;height:24px}
+#play #ring{inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px)}
+#time{gap:16px;padding:6px 0}
 .react button{flex-basis:40px;height:40px;font-size:19px}
 }
 @media (max-height:480px) and (min-width:500px){
@@ -161,6 +165,7 @@ header{justify-content:flex-start;padding:0 0 0 24px}
 #tabs{margin:0 68px 0 12px}
 #tabs button{min-height:36px;padding:0 14px;white-space:nowrap}
 #screens,#dock{grid-column:1/3}
+#dock{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding-bottom:4px;text-align:left}
 #screens{grid-row:2}
 #tabs{grid-row:1;grid-column:2}
 #s-player{flex-direction:row;align-items:center;gap:24px}
@@ -572,10 +577,10 @@ const showSongs = (box, list, side) => {
 const tick = () => {
   countdown();
   const has = live && clock.length > 0;
-  $('time').hidden = !has;
+  root.classList.toggle('timed', has);
   if (!has) return;
   const at = Math.min(clock.length, clock.elapsed + (performance.now() - clock.at) / 1000);
-  $('bar').value = at / clock.length;
+  $('done').setAttribute('stroke-dashoffset', String(100 - (at / clock.length) * 100));
   text('pos', clockText(at));
   text('rem', '-' + clockText(clock.length - at));
 };
@@ -954,11 +959,15 @@ export const LISTENER_PAGE = `<!doctype html>
     </section>
   </div>
   <div id="dock">
-    <div id="time" hidden><span id="pos">0:00</span><progress id="bar" max="1" value="0" aria-hidden="true"></progress><span id="rem">-0:00</span></div>
-    <button id="play" type="button" aria-label="Play">
-      <svg id="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-      <svg id="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
-    </button>
+    <div id="time">
+      <span id="pos">0:00</span>
+      <button id="play" type="button" aria-label="Play">
+        <svg id="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/><circle id="done" cx="50" cy="50" r="47" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>
+        <svg id="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+      </button>
+      <span id="rem">-0:00</span>
+    </div>
     <p id="msg" role="status" aria-live="polite"></p>
   </div>
   <nav id="tabs" aria-label="Screens"><button type="button" aria-current="true">Player</button><button type="button">Playlist</button><button type="button">Chat</button></nav>
