@@ -68,7 +68,8 @@ describe('listener page script', () => {
       listeners: 2,
     });
     expect(text('status')).toBe('2 listening');
-    expect(text('meta')).toMatch(/^Ann · Song · LP · .*2020/);
+    expect([text('name'), text('by')]).toEqual(['Song', 'Ann']);
+    expect(text('meta')).toMatch(/^LP · .*2020/);
     expect(text('note')).toBe('');
     expect(document.body.classList.contains('timed')).toBe(true);
     expect(Number(document.getElementById('done')!.getAttribute('stroke-dashoffset'))).toBeCloseTo(95, 0); // 5 of 100 s
@@ -84,17 +85,17 @@ describe('listener page script', () => {
   it('hides the lyrics button when there are none and shows the off-air state', async () => {
     await open({ live: true, name: 'Radio', title: 'Song', artist: '', album: '', date: '', lyrics: false, listeners: 1 });
     expect((document.getElementById('lyrics-btn') as HTMLButtonElement).hidden).toBe(true);
-    expect(text('meta')).toBe('Song');
+    expect([text('name'), text('by'), text('meta')]).toEqual(['Song', '', '']);
     await open({ live: false, name: '', title: '', listeners: 0 });
     expect(text('status')).toBe('Off air');
-    expect(text('meta')).toBe('');
+    expect([text('name'), text('by'), text('meta')]).toEqual(['Live Radio', '', '']);
     expect(text('note')).toContain('off right now');
     expect(document.body.classList.contains('timed')).toBe(false); // no ring and no times
   });
 
   it('names the song once, also when the album carries the same name', async () => {
     await open({ live: true, name: 'Radio', title: 'Song', artist: 'Ann', album: 'song ', date: '2020', listeners: 1 });
-    expect(text('meta')).toBe('Ann · Song · 2020');
+    expect([text('name'), text('by'), text('meta')]).toEqual(['Song', 'Ann', '2020']);
     expect(document.getElementById('s-player')!.textContent!.match(/song/gi)).toHaveLength(1);
   });
 

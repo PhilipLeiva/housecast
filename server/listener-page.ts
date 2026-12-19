@@ -37,15 +37,18 @@ header{flex:none;display:flex;justify-content:center;align-items:center;min-heig
 #stage:has(#art[hidden]),.reading #stage{display:none}
 #art{display:block;width:min(260px,70vw,30vh);width:min(100cqw,100cqh,360px);aspect-ratio:1;object-fit:cover;border-radius:16px;box-shadow:0 6px 24px #0008}
 #art[hidden]{display:none}
-#sub{margin:0;font-size:14px;color:var(--t2,#a78bfa)}
-h1{margin:0 0 2px;font-size:24px;line-height:1.2;overflow-wrap:anywhere}
-#meta{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;min-height:1.2em;margin:4px 0 0;font-size:13px;color:var(--t2,#a78bfa);overflow-wrap:anywhere}
+/* The song on now, in the type of the Playlist screen (.words), one size up: white title, artist in the soft tint. */
+#sub{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--t1,#c4b5fd);overflow-wrap:anywhere}
+h1,#by,#meta{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+h1{-webkit-line-clamp:3;margin:0;padding:0 4px;font-size:22px;font-weight:600;line-height:1.25;letter-spacing:-.015em;color:#fff}
+#by{margin:2px 0 0;font-size:17px;line-height:1.35;color:var(--t1,#c4b5fd)}
+#meta{margin:4px 0 0;font-size:13px;color:var(--t1,#c4b5fd)}
 #lyrics-btn{margin:10px 0 0;padding:6px 16px;border:1px solid #ffffff33;border-radius:99px;background:#ffffff14;color:#e9e5ff;font:inherit;font-size:13px;cursor:pointer}
 #lyrics-btn:hover{background:#ffffff24}
 #lyrics-btn[hidden],#lyrics[hidden]{display:none}
 #lyrics{flex:1 1 0;min-height:0;overflow:auto;margin:0 0 12px;padding:14px 16px;border-radius:12px;background:#00000040;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.6;color:#ddd6fe}
 #note{margin:10px 0 0;color:var(--t1,#c4b5fd)}
-#note:empty,#sub:empty{display:none}
+#note:empty,#sub:empty,#by:empty,#meta:empty{display:none}
 #play{position:relative;grid-column:2;display:grid;place-items:center;width:76px;height:76px;padding:0;border:0;border-radius:50%;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--a1,#a855f7),var(--a2,#6366f1));box-shadow:0 6px 20px color-mix(in srgb,var(--a1,#7c3aed) 40%,transparent);transition:transform .15s,box-shadow .2s}
 #play:hover{transform:scale(1.05)}
 #play:active{transform:scale(.96)}
@@ -235,7 +238,7 @@ header{justify-content:flex-start;padding:0 0 0 24px}
 #s-player>*{align-self:stretch;margin-bottom:0}
 #s-player .what{flex:1 1 0;align-self:center;max-height:100%;overflow:auto}
 h1{font-size:20px}
-#meta{-webkit-line-clamp:3}
+#by{font-size:16px}
 #countdown{margin-top:4px}
 #countdown b{font-size:24px;line-height:1.2}
 .vol{margin-top:8px}
@@ -704,7 +707,8 @@ const refresh = async () => {
     showSongs('up-next', live ? (s.next || []).map(withCover) : [], () => '');
     showSongs('played', (s.recent || []).slice(0, 5).map(withCover), (song) => agoText(song.ago));
     $('no-songs').hidden = !['now', 'up-next', 'played'].every((id) => $(id).hidden);
-    text('name', 'Live Radio');
+    text('name', (live && s.title) || 'Live Radio');
+    text('by', live && s.artist ? s.artist : '');
     text('sub', s.name && s.name.toLowerCase() !== 'radio' ? s.name : '');
     const key = s.live && s.art ? String(s.track) : '';
     if (key !== shown) {
@@ -713,9 +717,9 @@ const refresh = async () => {
       else { art.removeAttribute('src'); tint(null); }
       art.hidden = !key;
     }
-    // The title stands between artist and date. Singles often carry it as the album too: not said twice.
+    // Singles often carry the title as the album too: not said twice.
     const album = s.album && s.title && s.album.trim().toLowerCase() === s.title.trim().toLowerCase() ? '' : s.album;
-    showMeta(live ? [s.artist, s.title, album, shownDate(s.date)].filter(Boolean) : []);
+    showMeta(live ? [album, shownDate(s.date)].filter(Boolean) : []);
     const newTrack = trackId !== String(s.track);
     trackId = String(s.track);
     hasLyrics = live && Boolean(s.lyrics);
@@ -1043,8 +1047,9 @@ export const LISTENER_PAGE = `<!doctype html>
       <div id="stage"><img id="art" alt="" hidden></div>
       <pre id="lyrics" dir="auto" tabindex="0" aria-label="Lyrics" hidden></pre>
       <div class="what">
-        <h1 id="name">Live Radio</h1>
         <p id="sub" dir="auto"></p>
+        <h1 id="name" dir="auto">Live Radio</h1>
+        <p id="by" dir="auto"></p>
         <p id="meta"></p>
         <p id="note"></p>
         <div id="countdown" hidden><i id="soon">Starts in</i> <b id="left" role="timer"></b><span id="when"></span></div>
