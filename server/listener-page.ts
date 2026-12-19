@@ -6,6 +6,7 @@ import { LEVELS, OPUS_TYPE, PROBE_BYTES } from './levels.ts';
 
 const STYLE = `
 *{box-sizing:border-box;touch-action:manipulation}
+input[type=range]{touch-action:pan-y}
 @property --c1{syntax:'<color>';inherits:true;initial-value:#1b1033}
 @property --c2{syntax:'<color>';inherits:true;initial-value:#2a1458}
 @property --c3{syntax:'<color>';inherits:true;initial-value:#4c1d95}
@@ -13,80 +14,100 @@ const STYLE = `
 @property --t2{syntax:'<color>';inherits:true;initial-value:#a78bfa}
 @property --a1{syntax:'<color>';inherits:true;initial-value:#a855f7}
 @property --a2{syntax:'<color>';inherits:true;initial-value:#6366f1}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e9e5ff;background:linear-gradient(135deg,var(--c1,#1b1033),var(--c2,#2a1458) 55%,var(--c3,#4c1d95));transition:--c1 1.6s,--c2 1.6s,--c3 1.6s,--t1 1.6s,--t2 1.6s,--a1 1.6s,--a2 1.6s}
-main{width:100%;max-width:420px;text-align:center}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e9e5ff;background:linear-gradient(135deg,var(--c1,#1b1033),var(--c2,#2a1458) 55%,var(--c3,#4c1d95));transition:--c1 1.6s,--c2 1.6s,--c3 1.6s,--t1 1.6s,--t2 1.6s,--a1 1.6s,--a2 1.6s}
+main{display:flex;flex-direction:column;width:100%;max-width:480px;height:100%;max-height:880px;padding:12px 0 6px;text-align:center}
+header{flex:none;display:flex;justify-content:center;align-items:center;min-height:44px;padding:0 64px}
+#screens{flex:1 1 0;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-width:none}
+#screens::-webkit-scrollbar{display:none}
+.calm #screens{scroll-behavior:auto}
+.screen{flex:0 0 100%;min-width:0;display:flex;flex-direction:column;padding:8px 24px;overflow-x:hidden;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always}
+#s-player{justify-content:center}
+.what{flex:none;min-width:0}
+#dock{flex:none;padding:6px 24px 0}
+#tabs{flex:none;display:flex;gap:4px;margin:4px 24px 0;padding:4px;border-radius:99px;background:#ffffff0f}
+#tabs button{flex:1;min-width:0;min-height:40px;padding:0 8px;border:0;border-radius:99px;background:none;color:var(--t1,#c4b5fd);font:inherit;font-size:14px;cursor:pointer;transition:background .2s}
+#tabs button:hover{background:#ffffff14}
+#tabs button[aria-current]{background:#ffffff24;color:#fff;font-weight:600}
+#tabs button:focus-visible,#lyrics-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#tabs .new::after{content:'';display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:#f87171;vertical-align:middle}
 .badge{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:99px;background:#ffffff14;font-size:13px;color:var(--t1,#c4b5fd)}
 .dot{width:8px;height:8px;border-radius:50%;background:#64748b}
 .on .dot{background:#f87171;animation:pulse 1.6s ease-in-out infinite}
-#art{display:block;width:min(260px,70vw);aspect-ratio:1;object-fit:cover;margin:20px auto 0;border-radius:16px;box-shadow:0 10px 40px #0008}
+#stage{flex:1 1 0;min-height:0;max-height:376px;display:grid;place-items:center;container-type:size;margin-bottom:16px}
+#stage:has(#art[hidden]),.reading #stage{display:none}
+#art{display:block;width:min(260px,70vw,30vh);width:min(100cqw,100cqh,360px);aspect-ratio:1;object-fit:cover;border-radius:16px;box-shadow:0 6px 24px #0008}
 #art[hidden]{display:none}
 #sub{margin:0;font-size:14px;color:var(--t2,#a78bfa)}
-h1{margin:20px 0 4px;font-size:28px;overflow-wrap:anywhere}
-#meta{min-height:1.2em;margin:-22px 0 20px;font-size:13px;color:var(--t2,#a78bfa);overflow-wrap:anywhere}
-#lyrics-btn{margin:-8px 0 20px;padding:6px 16px;border:1px solid #ffffff33;border-radius:99px;background:#ffffff14;color:#e9e5ff;font:inherit;font-size:13px;cursor:pointer}
+h1{margin:0 0 2px;font-size:24px;line-height:1.2;overflow-wrap:anywhere}
+#meta{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;min-height:1.2em;margin:4px 0 0;font-size:13px;color:var(--t2,#a78bfa);overflow-wrap:anywhere}
+#lyrics-btn{margin:10px 0 0;padding:6px 16px;border:1px solid #ffffff33;border-radius:99px;background:#ffffff14;color:#e9e5ff;font:inherit;font-size:13px;cursor:pointer}
 #lyrics-btn:hover{background:#ffffff24}
 #lyrics-btn[hidden],#lyrics[hidden]{display:none}
-#lyrics{max-height:40vh;overflow:auto;margin:0 0 20px;padding:14px 16px;border-radius:12px;background:#00000040;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.6;color:#ddd6fe}
-#title{min-height:1.4em;margin:0 0 28px;color:var(--t1,#c4b5fd);overflow-wrap:anywhere}
-#play{width:112px;height:112px;border:0;border-radius:50%;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--a1,#a855f7),var(--a2,#6366f1));box-shadow:0 10px 40px color-mix(in srgb,var(--a1,#7c3aed) 40%,transparent);transition:transform .15s,box-shadow .2s}
+#lyrics{flex:1 1 0;min-height:0;overflow:auto;margin:0 0 12px;padding:14px 16px;border-radius:12px;background:#00000040;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.6;color:#ddd6fe}
+#note{margin:10px 0 0;color:var(--t1,#c4b5fd)}
+#note:empty,#sub:empty{display:none}
+#play{display:inline-grid;place-items:center;width:76px;height:76px;padding:0;border:0;border-radius:50%;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--a1,#a855f7),var(--a2,#6366f1));box-shadow:0 6px 20px color-mix(in srgb,var(--a1,#7c3aed) 40%,transparent);transition:transform .15s,box-shadow .2s}
 #play:hover{transform:scale(1.05)}
 #play:active{transform:scale(.96)}
 #play:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#play svg{width:48px;height:48px;fill:currentColor}
+#play svg{width:36px;height:36px;fill:currentColor}
 #pause,.playing #go{display:none}
 .playing #pause{display:inline}
-.bars{display:flex;justify-content:center;align-items:flex-end;gap:4px;height:28px;margin:24px 0 8px}
-.bars i{width:5px;height:6px;border-radius:3px;background:var(--t1,#c4b5fd);opacity:.4}
-.hearing .bars i{opacity:1;animation:eq 1s ease-in-out infinite}
-.bars i:nth-child(2){animation-delay:-.3s}.bars i:nth-child(3){animation-delay:-.6s}.bars i:nth-child(4){animation-delay:-.15s}.bars i:nth-child(5){animation-delay:-.45s}
-#time{display:flex;align-items:center;gap:10px;margin:0 auto 20px;max-width:300px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--t1,#c4b5fd)}
+#time{display:flex;align-items:center;gap:10px;margin:0 auto 8px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--t1,#c4b5fd)}
 #time[hidden]{display:none}
-#bar{flex:1;height:6px;accent-color:#a855f7}
+#bar{flex:1;min-width:0;height:6px;accent-color:#a855f7}
 #msg{min-height:1.4em;margin:0;font-size:14px;color:#ddd6fe}
-.vol{display:flex;align-items:center;gap:10px;margin:20px auto 0;max-width:260px;font-size:13px;color:var(--t1,#c4b5fd)}
+.vol{display:flex;align-items:center;gap:10px;margin:12px auto 0;max-width:260px;font-size:13px;color:var(--t1,#c4b5fd)}
 .keep{display:flex;justify-content:center;align-items:center;gap:8px;margin:16px 0 0;font-size:13px;color:var(--t1,#c4b5fd);cursor:pointer}
 .keep[hidden]{display:none}
 .keep input{accent-color:#a855f7}
-.vol input{flex:1;accent-color:#a855f7}
-#countdown{margin:-12px 0 24px}
-#countdown[hidden],.songs[hidden]{display:none}
+.vol input{flex:1;min-width:0;accent-color:#a855f7}
+#countdown{margin:10px 0 0}
+#countdown[hidden],.songs[hidden],.quiet[hidden],#ask-part[hidden],#ask-part [hidden]{display:none}
 #countdown i{font-style:normal}
 #countdown b{display:block;font-size:34px;font-variant-numeric:tabular-nums;color:#fff}
 #countdown span{font-size:13px;color:var(--t2,#a78bfa)}
-.songs{margin-top:24px;text-align:left}
+.lists{flex:1 1 0;min-height:0;overflow:auto;text-align:left}
+.songs+.songs{margin-top:16px}
+.quiet{margin:0;font-size:14px;color:var(--t1,#c4b5fd)}
 .songs h2{margin:0 0 6px;font-size:15px}
 .songs ol{margin:0;padding:0;list-style:none;font-size:14px;color:#ddd6fe}
 .songs li{display:flex;justify-content:space-between;gap:12px;margin:4px 0}
-.songs li span:first-child{min-width:0;overflow-wrap:anywhere}
+.songs li span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .songs li span:last-child{flex:none;font-size:13px;color:var(--t2,#a78bfa)}
-#party{margin-top:32px;padding-top:24px;border-top:1px solid #ffffff1f;text-align:left}
+#party{flex:1 1 0;min-height:0;display:flex;flex-direction:column;text-align:left}
+#party>*{flex:none}
+#ask-part{flex:none;padding-top:12px;text-align:left}
 #party[hidden],#party [hidden]{display:none}
-#party h2{margin:24px 0 8px;font-size:15px}
-#here{margin:0 0 4px;font-size:14px;overflow-wrap:anywhere}
+#party h2,#ask-part h2{margin:0 0 6px;font-size:15px}
+#party #chat-part{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:10px}
+#chat-part>*{flex:none}
+#here{max-height:4.2em;overflow:auto;margin:0 0 2px;font-size:14px;overflow-wrap:anywhere}
 #you-line{margin:0}
 #you{font-size:13px;color:var(--t1,#c4b5fd)}
-#party form button,#party #rename{border:1px solid #ffffff33;border-radius:99px;padding:8px 16px;background:#ffffff14;color:#e9e5ff;font:inherit;font-size:14px;cursor:pointer}
-#party form button:hover{background:#ffffff24}
-#party form button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#party form button,#ask-form button,#party #rename{border:1px solid #ffffff33;border-radius:99px;padding:8px 16px;background:#ffffff14;color:#e9e5ff;font:inherit;font-size:14px;cursor:pointer}
+#party form button:hover,#ask-form button:hover{background:#ffffff24}
+#party form button:focus-visible,#ask-form button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #party #rename{border:0;padding:4px 8px;background:none;font-size:13px;text-decoration:underline}
-#party form{display:flex;gap:8px;margin:8px 0 0}
-#party form input{flex:1;min-width:0;padding:8px 14px;border:1px solid #ffffff33;border-radius:99px;background:#00000040;color:#fff;font:inherit}
-#party ::placeholder{color:#e9e5ffa6}
-#chat{max-height:40vh;overflow:auto;margin:0;padding:10px 14px;border-radius:12px;background:#00000040;list-style:none;font-size:14px;color:#ddd6fe}
-#chat li{margin:4px 0;overflow-wrap:anywhere}
+#party form,#ask-form{display:flex;gap:8px;margin:8px 0 0}
+#party form input,#ask-form input{flex:1;min-width:0;padding:8px 14px;border:1px solid #ffffff33;border-radius:99px;background:#00000040;color:#fff;font:inherit}
+::placeholder{color:#e9e5ffa6}
+#chat-part #chat{flex:1 1 0;min-height:0}
+#chat{overflow:auto;margin:0;padding:10px 14px;border-radius:12px;background:#00000040;list-style:none;font-size:14px;color:#ddd6fe}
+#chat li{margin:4px 0;text-align:start;overflow-wrap:anywhere}
 #chat b{color:#fff}
 #chat .host b{color:#fcd34d}
 #chat .note{font-style:italic;opacity:.85}
-#mine{margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:#ddd6fe}
+#mine{max-height:5.2em;overflow:auto;margin:8px 0 0;padding:0;list-style:none;font-size:13px;color:#ddd6fe}
 #mine li{display:flex;justify-content:space-between;gap:12px;margin:4px 0}
 #mine span:first-child{min-width:0;overflow-wrap:anywhere}
 #mine span:last-child{flex:none;opacity:.85}
 .problem:empty{display:none}
 .problem{margin:4px 0 0;font-size:13px;color:#fecaca}
-footer{margin-top:32px;font-size:12px;color:var(--t2,#a78bfa)}
+footer{display:none;margin-top:14px;font-size:12px;color:var(--t2,#a78bfa)}
 footer a{color:inherit}
-.react{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:18px 0 0}
-.react button{width:46px;height:46px;border:1px solid #ffffff22;border-radius:50%;background:#ffffff12;font-size:22px;line-height:1;cursor:pointer;transition:transform .12s,background .2s}
+.react{flex:none;display:flex;justify-content:center;gap:8px;margin:10px 0 0}
+.react button{flex:0 1 46px;min-width:0;height:46px;padding:0;border:1px solid #ffffff22;border-radius:50%;background:#ffffff12;color:#fff;font-size:22px;line-height:1;cursor:pointer;transition:transform .12s,background .2s}
 .react button:hover:not(:disabled){background:#ffffff24;transform:scale(1.1)}
 .react button:active:not(:disabled){transform:scale(.9)}
 .react button:disabled{opacity:.35;cursor:default}
@@ -101,7 +122,6 @@ footer a{color:inherit}
 #settings-btn:focus-visible,#settings button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #settings-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 #settings-btn svg circle{fill:var(--c1,#1b1033)}
-.modal{overflow:hidden}
 #settings{position:fixed;inset:0;z-index:20;display:grid;align-items:end;justify-items:center;background:#000a}
 #settings[hidden]{display:none}
 .sheet{color-scheme:dark;width:100%;max-width:420px;max-height:88vh;overflow:auto;padding:18px 20px 26px;border:1px solid #ffffff22;border-radius:20px 20px 0 0;background:linear-gradient(160deg,var(--c2,#2a1458),var(--c1,#1b1033));box-shadow:0 -10px 50px #0008;text-align:left;animation:sheet .22s ease-out}
@@ -122,9 +142,47 @@ footer a{color:inherit}
 #forget:hover{background:#ffffff24}
 .calm,.calm *{animation:none!important;transition:none!important}
 @keyframes sheet{from{transform:translateY(24px);opacity:0}}
-@keyframes eq{0%,100%{height:6px}50%{height:28px}}
 @keyframes pulse{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){body:not(.motion),body:not(.motion) *{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){body:not(.motion),body:not(.motion) *{animation:none!important;transition:none!important}body:not(.motion) #screens{scroll-behavior:auto}}
+@media (min-height:740px){footer{display:block}}
+@media (max-height:600px){.songs li{margin:1px 0}.songs+.songs{margin-top:8px}.songs h2{margin-bottom:3px}}
+/* Short: a phone on its side, or with the keyboard open. The tabs move up beside the status, the player becomes one row. */
+@media (max-height:560px){
+main{padding-top:6px}
+#dock{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding-bottom:4px;text-align:left}
+#play{grid-row:1/3;width:52px;height:52px}
+#play svg{width:26px;height:26px}
+#time{margin:0;width:100%}
+.react button{flex-basis:40px;height:40px;font-size:19px}
+}
+@media (max-height:480px) and (min-width:500px){
+main{max-width:860px;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,auto)}
+header{justify-content:flex-start;padding:0 0 0 24px}
+#tabs{margin:0 68px 0 12px}
+#tabs button{min-height:36px;padding:0 14px;white-space:nowrap}
+#screens,#dock{grid-column:1/3}
+#screens{grid-row:2}
+#tabs{grid-row:1;grid-column:2}
+#s-player{flex-direction:row;align-items:center;gap:24px}
+#s-player>*{align-self:stretch;margin-bottom:0}
+#s-player .what{flex:1 1 0;align-self:center;max-height:100%;overflow:auto}
+h1{font-size:20px}
+#meta{-webkit-line-clamp:3}
+#countdown{margin-top:4px}
+#countdown b{font-size:24px;line-height:1.2}
+.vol{margin-top:8px}
+#s-list{flex-direction:row;gap:24px}
+#ask-part{flex:0 1 42%;min-width:0;padding:0;overflow:auto}
+#s-chat{display:grid;grid-template:auto auto auto auto minmax(0,1fr)/2fr 3fr;column-gap:24px}
+#party{display:contents}
+#here,#you-line,#name-form,#name-problem,#s-chat .react{grid-column:1;min-width:0}
+#party #chat-part{grid-column:2;grid-row:1/6;margin:0}
+#chat-part h2{display:none}
+#s-chat .react{grid-row:5;align-self:end;flex-wrap:wrap}
+#no-party{grid-column:2;grid-row:1}
+}
+/* Typing on a phone: the keyboard leaves so little room that only the screen being typed in is shown. */
+@media (max-height:480px) and (pointer:coarse){main:has(form input:focus) :is(#dock,#tabs,#react){display:none}}
 `;
 
 const SCRIPT = `
@@ -245,6 +303,7 @@ const shownDate = (d) => {
 const closeLyrics = () => {
   lyricsOpen = false; lyricsFor = '';
   $('lyrics').hidden = true;
+  root.classList.remove('reading');
   $('lyrics-btn').textContent = 'Lyrics';
   $('lyrics-btn').setAttribute('aria-expanded', 'false');
 };
@@ -261,6 +320,7 @@ $('lyrics-btn').addEventListener('click', () => {
   if (lyricsOpen) return closeLyrics();
   lyricsOpen = true;
   $('lyrics').hidden = false;
+  root.classList.add('reading');
   $('lyrics').textContent = '';
   $('lyrics-btn').textContent = 'Hide lyrics';
   $('lyrics-btn').setAttribute('aria-expanded', 'true');
@@ -297,7 +357,6 @@ const text = (id, value) => { $(id).textContent = value; };
 const sync = () => {
   root.classList.toggle('on', live);
   root.classList.toggle('playing', wanted);
-  root.classList.toggle('hearing', hearing);
   play.setAttribute('aria-label', wanted ? 'Pause' : 'Play');
   if (navigator.mediaSession) navigator.mediaSession.playbackState = wanted ? 'playing' : 'paused';
   if (wanted) wake(); else unwake();
@@ -409,7 +468,7 @@ const start = () => {
   wanted = true; tries = 0;
   sync();
   if (live) connect();
-  else { text('msg', ''); text('title', offAir()); }
+  else { text('msg', ''); text('note', offAir()); }
 };
 
 play.addEventListener('click', () => (wanted ? stop('') : start()));
@@ -486,6 +545,7 @@ const songLine = (song, side) => {
   const li = document.createElement('li');
   for (const part of [song.artist ? song.artist + ' \u2013 ' + song.title : song.title, side]) {
     const span = document.createElement('span');
+    span.dir = 'auto';
     span.textContent = part;
     li.append(span);
   }
@@ -494,6 +554,16 @@ const songLine = (song, side) => {
 const agoText = (seconds) => {
   const m = Math.round(seconds / 60);
   return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago';
+};
+// Each part on its own, so that a right-to-left name does not change the order of the others.
+const showMeta = (parts) => {
+  const line = parts.join(' \u00b7 ');
+  if ($('meta').textContent === line) return;
+  $('meta').replaceChildren(...parts.flatMap((part, i) => {
+    const one = document.createElement('bdi');
+    one.textContent = part;
+    return i ? [' \u00b7 ', one] : [one];
+  }));
 };
 const showSongs = (box, list, side) => {
   $(box).hidden = !list.length;
@@ -535,6 +605,7 @@ const refresh = async () => {
     }
     showSongs('up-next', live ? s.next || [] : [], () => '');
     showSongs('played', (s.recent || []).slice(0, 5), (song) => agoText(song.ago));
+    $('no-songs').hidden = !($('up-next').hidden && $('played').hidden);
     text('name', 'Live Radio');
     text('sub', s.name && s.name.toLowerCase() !== 'radio' ? s.name : '');
     const key = s.live && s.art ? String(s.track) : '';
@@ -544,15 +615,16 @@ const refresh = async () => {
       else { art.removeAttribute('src'); tint(null); }
       art.hidden = !key;
     }
-    const line = [s.artist, s.album, shownDate(s.date)].filter(Boolean).join(' \u00b7 ');
-    text('meta', live ? line : '');
+    // The title stands between artist and date. Singles often carry it as the album too: not said twice.
+    const album = s.album && s.title && s.album.trim().toLowerCase() === s.title.trim().toLowerCase() ? '' : s.album;
+    showMeta(live ? [s.artist, s.title, album, shownDate(s.date)].filter(Boolean) : []);
     const newTrack = trackId !== String(s.track);
     trackId = String(s.track);
     hasLyrics = live && Boolean(s.lyrics);
     $('lyrics-btn').hidden = !hasLyrics;
     if (!hasLyrics) closeLyrics();
     else if (lyricsOpen && lyricsFor !== String(s.track)) loadLyrics(String(s.track));
-    text('title', live ? s.title : offAir());
+    text('note', live ? '' : offAir());
     text('status', live ? (s.listeners === 1 ? '1 listening' : s.listeners + ' listening') : 'Off air');
     if (!live && was && wanted) { detach(); tries = 0; text('msg', 'The stream stopped. Waiting for it to start again...'); }
     // The server is back after it could not be reached: no need to sit out the rest of a long wait.
@@ -578,6 +650,30 @@ const refresh = async () => {
 };
 refresh();
 setInterval(refresh, 5000);
+
+// ---- screens: player, playlist and chat side by side. Swiping is the browser's own scrolling with snap points; the tabs
+// below scroll to a screen and show which one is in view. ----
+const CHAT = 2;
+const screens = $('screens'), tabs = [...$('tabs').children];
+let screen = 0, chatSeen = false;
+const markChat = (on) => {
+  tabs[CHAT].classList.toggle('new', on);
+  if (on) tabs[CHAT].setAttribute('aria-label', 'Chat, new messages'); else tabs[CHAT].removeAttribute('aria-label');
+};
+const showTab = (i) => {
+  screen = i;
+  tabs.forEach((tab, n) => { if (n === i) tab.setAttribute('aria-current', 'true'); else tab.removeAttribute('aria-current'); });
+  if (i === CHAT) markChat(false);
+};
+tabs.forEach((tab, i) => tab.addEventListener('click', () => { screens.scrollLeft = i * screens.clientWidth; showTab(i); }));
+let width = screens.clientWidth;
+screens.addEventListener('scroll', () => {
+  if (screens.clientWidth !== width) return; // turning the phone: not a swipe
+  const i = Math.round(screens.scrollLeft / (width || 1));
+  if (i !== screen && tabs[i]) showTab(i);
+});
+// Turned or resized: stay on the same screen.
+addEventListener('resize', () => { width = screens.clientWidth; screens.scrollTo?.({ left: screen * width, behavior: 'instant' }); });
 
 // ---- together: nickname, who is here, reactions, chat and requests. One event stream in, one address to send to. ----
 const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
@@ -622,6 +718,7 @@ sendForm('ask-form', 'song', 'ask-problem', 'request', () => { $('song').value =
 
 const showRoom = (s) => {
   $('party').hidden = false;
+  $('no-party').hidden = true;
   buttons.forEach((b) => { b.disabled = false; });
   const count = s.guests ? s.guests + (s.guests === 1 ? ' guest' : ' guests') : '';
   text('here', 'Here now: ' + s.people.concat(count || []).join(', '));
@@ -646,6 +743,7 @@ const showChat = (list) => {
   for (const li of [...box.children]) if (!ids.has(li.dataset.id)) li.remove();
   const have = new Set([...box.children].map((li) => li.dataset.id));
   // Only new lines are added, so a screen reader does not read the whole chat again.
+  let fresh = false;
   for (const m of list) {
     if (have.has(String(m.id))) continue;
     const li = document.createElement('li');
@@ -653,8 +751,12 @@ const showChat = (list) => {
     if (m.kind !== 'person') li.className = m.kind;
     if (m.from) li.append(el('b', m.from), ' ');
     li.append(m.text);
+    li.dir = 'auto';
     box.append(li);
+    fresh = true;
   }
+  if (fresh && chatSeen && screen !== CHAT) markChat(true);
+  chatSeen = true;
   box.hidden = !list.length;
   if (atEnd) box.scrollTop = box.scrollHeight;
 };
@@ -688,9 +790,10 @@ const join = () => {
   source.addEventListener('chat', (e) => showChat(JSON.parse(e.data)));
   // The browser reconnects by itself after a dropped line, but gives up after a refusal (full, or a replaced link).
   source.addEventListener('reaction', (e) => { const r = JSON.parse(e.data); rise(r.e, r.n); });
-  source.addEventListener('error', () => { buttons.forEach((b) => { b.disabled = true; }); if (source.readyState === 2) { $('party').hidden = true; setTimeout(join, 15000); } });
+  source.addEventListener('error', () => { buttons.forEach((b) => { b.disabled = true; }); if (source.readyState === 2) { $('party').hidden = $('ask-part').hidden = true; $('no-party').hidden = false; setTimeout(join, 15000); } });
 };
 if (window.EventSource) join();
+else text('no-party', 'Chat and reactions do not work in this browser.');
 
 // ---- settings: options kept on this device only ----
 const panel = $('settings'), gear = $('settings-btn');
@@ -699,13 +802,11 @@ let returnTo = null;
 const openSettings = () => {
   returnTo = document.activeElement;
   panel.hidden = false;
-  document.body.classList.add('modal');
   gear.setAttribute('aria-expanded', 'true');
   $('settings-close').focus();
 };
 const closeSettings = () => {
   panel.hidden = true;
-  document.body.classList.remove('modal');
   gear.setAttribute('aria-expanded', 'false');
   (returnTo || gear).focus();
 };
@@ -791,7 +892,7 @@ export const LISTENER_PAGE = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Live Radio</title>
@@ -806,46 +907,62 @@ export const LISTENER_PAGE = `<!doctype html>
 </head>
 <body>
 <main>
-  <span class="badge"><span class="dot"></span><span id="status">Checking...</span></span>
-  <img id="art" alt="" hidden>
-  <h1 id="name">Live Radio</h1>
-  <p id="sub"></p>
-  <p id="title"></p>
-  <p id="meta"></p>
-  <div id="countdown" hidden><i id="soon">Starts in</i> <b id="left" role="timer"></b><span id="when"></span></div>
-  <button id="lyrics-btn" type="button" aria-expanded="false" hidden>Lyrics</button>
-  <pre id="lyrics" hidden></pre>
-  <div id="time" hidden><span id="pos">0:00</span><progress id="bar" max="1" value="0" aria-hidden="true"></progress><span id="rem">-0:00</span></div>
-  <button id="play" type="button" aria-label="Play">
-    <svg id="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-    <svg id="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
-  </button>
-  <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-  <p id="msg" role="status" aria-live="polite"></p>
-  <div id="react" class="react" role="group" aria-label="Reactions"></div>
-  <label class="vol">Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="1"></label>
+  <header><span class="badge"><span class="dot"></span><span id="status">Checking...</span></span></header>
+  <div id="screens">
+    <section id="s-player" class="screen" aria-label="Player">
+      <div id="stage"><img id="art" alt="" hidden></div>
+      <pre id="lyrics" dir="auto" tabindex="0" aria-label="Lyrics" hidden></pre>
+      <div class="what">
+        <h1 id="name">Live Radio</h1>
+        <p id="sub" dir="auto"></p>
+        <p id="meta"></p>
+        <p id="note"></p>
+        <div id="countdown" hidden><i id="soon">Starts in</i> <b id="left" role="timer"></b><span id="when"></span></div>
+        <button id="lyrics-btn" type="button" aria-expanded="false" hidden>Lyrics</button>
+        <label class="vol">Volume <input id="volume" type="range" min="0" max="1" step="0.05" value="1"></label>
+        <footer>Plays in this page. No app or player needed.</footer>
+      </div>
+    </section>
+    <section id="s-list" class="screen" aria-label="Playlist">
+      <div class="lists">
+        <section id="up-next" class="songs" aria-label="Up next" hidden><h2>Up next</h2><ol></ol></section>
+        <section id="played" class="songs" aria-label="Recently played" hidden><h2>Recently played</h2><ol></ol></section>
+        <p id="no-songs" class="quiet">No songs to show yet.</p>
+      </div>
+      <div id="ask-part" hidden>
+        <h2>Request a song</h2>
+        <form id="ask-form"><input id="song" aria-label="Song title or link" placeholder="Artist and title, or a link" maxlength="200" autocomplete="off"><button>Request</button></form>
+        <p id="ask-problem" class="problem" role="alert"></p>
+        <ul id="mine" aria-label="Your requests"></ul>
+      </div>
+    </section>
+    <section id="s-chat" class="screen" aria-label="Chat">
+      <p id="no-party" class="quiet">Connecting to the chat...</p>
+      <div id="party" hidden>
+        <p id="here" dir="auto"></p>
+        <p id="you-line"><span id="you"></span> <button id="rename" type="button" aria-expanded="false" aria-controls="name-form">Choose a nickname</button></p>
+        <form id="name-form" hidden><input id="nick" aria-label="Nickname" placeholder="Nickname" maxlength="24" autocomplete="nickname"><button>Save</button></form>
+        <p id="name-problem" class="problem" role="alert"></p>
+        <div id="chat-part">
+          <h2>Chat</h2>
+          <ul id="chat" role="log" aria-label="Chat messages" tabindex="0" hidden></ul>
+          <form id="chat-form"><input id="line" aria-label="Message" placeholder="Say something" maxlength="280" autocomplete="off"><button>Send</button></form>
+          <p id="chat-problem" class="problem" role="alert"></p>
+        </div>
+      </div>
+      <div id="react" class="react" role="group" aria-label="Reactions"></div>
+    </section>
+  </div>
+  <div id="dock">
+    <div id="time" hidden><span id="pos">0:00</span><progress id="bar" max="1" value="0" aria-hidden="true"></progress><span id="rem">-0:00</span></div>
+    <button id="play" type="button" aria-label="Play">
+      <svg id="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      <svg id="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+    </button>
+    <p id="msg" role="status" aria-live="polite"></p>
+  </div>
+  <nav id="tabs" aria-label="Screens"><button type="button" aria-current="true">Player</button><button type="button">Playlist</button><button type="button">Chat</button></nav>
   <audio id="audio" preload="none"></audio>
-  <section id="up-next" class="songs" aria-label="Up next" hidden><h2>Up next</h2><ol></ol></section>
-  <section id="played" class="songs" aria-label="Recently played" hidden><h2>Recently played</h2><ol></ol></section>
-  <section id="party" aria-label="Listening together" hidden>
-    <p id="here"></p>
-    <p id="you-line"><span id="you"></span> <button id="rename" type="button" aria-expanded="false" aria-controls="name-form">Choose a nickname</button></p>
-    <form id="name-form" hidden><input id="nick" aria-label="Nickname" placeholder="Nickname" maxlength="24" autocomplete="nickname"><button>Save</button></form>
-    <p id="name-problem" class="problem" role="alert"></p>
-    <div id="chat-part">
-      <h2>Chat</h2>
-      <ul id="chat" role="log" aria-label="Chat messages" tabindex="0" hidden></ul>
-      <form id="chat-form"><input id="line" aria-label="Message" placeholder="Say something" maxlength="280" autocomplete="off"><button>Send</button></form>
-      <p id="chat-problem" class="problem" role="alert"></p>
-    </div>
-    <div id="ask-part">
-      <h2>Request a song</h2>
-      <form id="ask-form"><input id="song" aria-label="Song title or link" placeholder="Artist and title, or a link" maxlength="200" autocomplete="off"><button>Request</button></form>
-      <p id="ask-problem" class="problem" role="alert"></p>
-      <ul id="mine" aria-label="Your requests"></ul>
-    </div>
-  </section>
-  <footer>Plays in this page. No app or player needed.</footer>
 </main>
 <div id="floaters" aria-hidden="true"></div>
 <button id="settings-btn" type="button" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings">
@@ -865,7 +982,7 @@ ${LEVEL_OPTIONS}
     <p id="keep-none" class="hint" hidden>Keeping the screen on is not available in this browser.</p>
     <h3>Look</h3>
     <label class="opt"><input id="colours" type="checkbox"><span>Colours from the cover<small>The page takes its colours from the picture of the song.</small></span></label>
-    <label class="opt"><input id="calm" type="checkbox"><span>Reduce motion<small>Less moving: no bouncing bars, floating emoji or slides. Follows your phone until you choose.</small></span></label>
+    <label class="opt"><input id="calm" type="checkbox"><span>Reduce motion<small>Less moving: no floating emoji, fades or slides. Follows your phone until you choose.</small></span></label>
     <h3>This device</h3>
     <button id="forget" type="button">Forget my nickname and settings</button>
     <p id="forgot" class="hint" role="status"></p>

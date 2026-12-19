@@ -68,8 +68,8 @@ describe('listener page script', () => {
       listeners: 2,
     });
     expect(text('status')).toBe('2 listening');
-    expect(text('title')).toBe('Song');
-    expect(text('meta')).toMatch(/^Ann · LP · .*2020/);
+    expect(text('meta')).toMatch(/^Ann · Song · LP · .*2020/);
+    expect(text('note')).toBe('');
     expect(document.getElementById('time')!.hidden).toBe(false);
     const button = document.getElementById('lyrics-btn') as HTMLButtonElement;
     expect(button.hidden).toBe(false);
@@ -82,9 +82,17 @@ describe('listener page script', () => {
   it('hides the lyrics button when there are none and shows the off-air state', async () => {
     await open({ live: true, name: 'Radio', title: 'Song', artist: '', album: '', date: '', lyrics: false, listeners: 1 });
     expect((document.getElementById('lyrics-btn') as HTMLButtonElement).hidden).toBe(true);
-    expect(text('meta')).toBe('');
+    expect(text('meta')).toBe('Song');
     await open({ live: false, name: '', title: '', listeners: 0 });
     expect(text('status')).toBe('Off air');
+    expect(text('meta')).toBe('');
+    expect(text('note')).toContain('off right now');
+  });
+
+  it('names the song once, also when the album carries the same name', async () => {
+    await open({ live: true, name: 'Radio', title: 'Song', artist: 'Ann', album: 'song ', date: '2020', listeners: 1 });
+    expect(text('meta')).toBe('Ann · Song · 2020');
+    expect(document.getElementById('s-player')!.textContent!.match(/song/gi)).toHaveLength(1);
   });
 
   it('takes the colours of the cover, greys included, and goes back to the default when there is no picture', async () => {
@@ -211,6 +219,49 @@ describe('listener page, together', () => {
   });
 });
 
+describe('listener page, screens', () => {
+  const tabs = () => [...document.querySelectorAll<HTMLButtonElement>('#tabs button')];
+  const current = () => tabs().findIndex((tab) => tab.getAttribute('aria-current') === 'true');
+  const screens = () => document.getElementById('screens')!;
+
+  it('goes to a screen from its tab, follows a swipe, and keeps the play button outside them', async () => {
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(300);
+    await open({ live: true, name: 'Radio', title: 'Song', track: 1, listeners: 1 });
+    expect([screens().children.length, tabs().length, current()]).toEqual([3, 3, 0]);
+    expect(screens().contains(document.getElementById('play'))).toBe(false);
+    tabs()[1].click();
+    expect([screens().scrollLeft, current()]).toEqual([300, 1]);
+    screens().scrollLeft = 590;
+    screens().dispatchEvent(new Event('scroll'));
+    expect(current()).toBe(2);
+    vi.restoreAllMocks();
+  });
+
+  it('marks the chat tab for new messages only, until the chat is opened', async () => {
+    const on: Record<string, (e: { data: string }) => void> = {};
+    vi.stubGlobal(
+      'EventSource',
+      class {
+        addEventListener(type: string, f: (e: { data: string }) => void) {
+          on[type] = f;
+        }
+      },
+    );
+    await open({ live: true, name: 'Radio', title: 'Song', track: 1, listeners: 1 });
+    const chat = (...ids: number[]) =>
+      on.chat({ data: JSON.stringify(ids.map((id) => ({ id, from: 'Bob', text: 'hi', kind: 'person' }))) });
+    const marked = () => tabs()[2].classList.contains('new');
+    chat(1, 2); // what was said before this page was opened
+    expect(marked()).toBe(false);
+    chat(1, 2, 3);
+    expect([marked(), tabs()[2].getAttribute('aria-label')]).toEqual([true, 'Chat, new messages']);
+    tabs()[2].click();
+    expect([marked(), tabs()[2].getAttribute('aria-label')]).toEqual([false, null]);
+    chat(1, 2, 3, 4);
+    expect(marked()).toBe(false);
+  });
+});
+
 describe('listener page, songs and countdown', () => {
   const songs = { recent: [{ title: 'Old <i>one</i>', artist: 'Ann', ago: 130 }], next: [{ title: 'Coming', artist: '' }] };
 
@@ -228,13 +279,13 @@ describe('listener page, songs and countdown', () => {
     expect(document.getElementById('countdown')!.hidden).toBe(false);
     expect(text('left')).toBe('3:01:05');
     expect(text('when')).not.toBe('');
-    expect(text('title')).toContain('starts by itself');
+    expect(text('note')).toContain('starts by itself');
     expect(document.getElementById('played')!.hidden).toBe(false); // still there after the show
     await open({ live: false, name: '', title: '', listeners: 0, startsIn: 2 * 86400 + 9 });
     expect(text('left')).toBe('2 days 0:00:09');
     await open({ live: false, name: '', title: '', listeners: 0, startsIn: null });
     expect(document.getElementById('countdown')!.hidden).toBe(true);
-    expect(text('title')).toContain('The stream is off');
+    expect(text('note')).toContain('The stream is off');
   });
 });
 

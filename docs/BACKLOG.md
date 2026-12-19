@@ -223,3 +223,9 @@ From the market review of 2026-12-15 (see [MARKET.md](MARKET.md)). The build is 
 |---|------|------|-------|-------|
 | 114 | ✅ Download page: choose Run here or Copy to my terminal | S | - | Done: with a container the page asks how to download and shows only that way (the run panel, or the command box); the choice is kept in the browser (`downloadMode`, default Run here). Without a container only the command shows. Checked at 320 px and after a reload. |
 | 115 | Purge the old screenshot from GitHub's cache | S | haiku | History rewritten 2026-12-19: the old `docs/screenshot.png` (it showed a personal file path) is gone from every branch, replaced in its one commit by the current image; `master` and 7 Dependabot branches were force-pushed, trees unchanged. Still open: GitHub serves the old blob `5174f0f` and commit `291c58c` by hash (pull-request refs and caches), so ask GitHub Support to run a garbage collection and clear cached views; delete the local `backup-pre-rewrite` and `v1-root` branches (they still hold the old image); check the 7 Dependabot PRs rebased. Details in [ARCHITECTURE.md](ARCHITECTURE.md#history-rewrite-2026-12-19). |
+
+## P2: listener page layout
+
+| # | Item | Size | Model | Notes |
+|---|------|------|-------|-------|
+| 116 | ✅ Listener page: fit one screen, with swipeable Player, Playlist and Chat | M | — | Done 2026-12-19: no page scrolling at any size checked (320x568 to 1280x720, phones on their side, long and right-to-left titles); title shown once; fake spectrum removed. Not yet tried on a real iPhone: the swipe, and typing in the chat with the keyboard open. Layout notes in [ARCHITECTURE.md](ARCHITECTURE.md). |
