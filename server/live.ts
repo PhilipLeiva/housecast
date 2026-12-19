@@ -5,6 +5,7 @@ import { mediaType } from '../lib/media.ts';
 import { isLink, isPublicLink, cleanLine, REQUEST_MAX } from '../lib/party.ts';
 import { addToPlaylist } from '../lib/playlists.ts';
 import { readArtwork, readDuration, readInfo } from './tags.ts';
+import { drawThumb } from './thumbs.ts';
 import { readJson } from './json.ts';
 import { createParty } from './party.ts';
 import { createSchedule, MAX_AHEAD_MS } from './schedule.ts';
@@ -35,6 +36,10 @@ export const createLive = (
           showFile: cfg.dataDir ? join(cfg.dataDir, 'onair.json') : '',
           resolve: async (item) => (mediaType(item) ? (await resolveInside(item))?.real : undefined),
           artwork: (file) => readArtwork(tools, file),
+          thumb: async (file) => {
+            const art = await readArtwork(tools, file);
+            return art && drawThumb(cfg.ffmpegBin, art.data);
+          },
           duration: (file) => readDuration(tools, file),
           tags: async (file) => (await readInfo(tools, file)).tags,
         })

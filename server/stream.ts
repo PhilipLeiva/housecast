@@ -77,6 +77,8 @@ export interface StationOptions {
   duration?: (file: string) => Promise<number | undefined>;
   /** The cover picture inside a resolved file, if it has one. */
   artwork?: (file: string) => Promise<{ type: string; data: Buffer } | undefined>;
+  /** The same picture as a small JPEG, for the lists of songs. */
+  thumb?: (file: string) => Promise<Buffer | undefined>;
   /** Chat, nicknames and requests of the listeners; without it the page only plays. */
   party?: Party;
   /** When the stream is planned to start (ms since epoch), if it is. */
@@ -89,6 +91,11 @@ export interface Song {
   artist: string;
 }
 
+/** A song in a list of the listener page. Its small cover is drawn after its name is known. */
+interface Listed extends Song {
+  thumb?: { id: string; data: Buffer };
+}
+
 const RECENT_KEPT = 10;
 const NEXT_SHOWN = 3;
 
@@ -96,6 +103,8 @@ const songOf = (item: string, tags: Tags | undefined): Song => ({
   title: tags?.title?.trim() || basename(item, extname(item)),
   artist: tags?.artist?.trim() ?? '',
 });
+/** As sent to a page: the picture by its number, to be asked for at `<token>.cover?c=`. */
+const shown = ({ title, artist, thumb }: Listed) => ({ title, artist, ...(thumb && { cover: thumb.id }) });
 
 export interface StationStatus {
   live: boolean;
@@ -120,6 +129,7 @@ export interface StationStatus {
 interface Track {
   title: string;
   tags: Tags;
+  song: Listed;
   /** Cover picture. */
   art?: { type: string; data: Buffer };
   /** When listeners hear it begin (ms since epoch) and its length in seconds, if known. */
@@ -172,11 +182,11 @@ interface Show {
   savedAt: number;
   /** Ended by the host: does not count as a file that failed, or a few quick skips would end the show. */
   skipped: boolean;
-  next: Song[];
+  next: Listed[];
   /** Counts the look-ups for `next`, so that only the latest one is used. */
   look: number;
   /** Names already looked up for `next`; undefined for a file that is gone. */
-  songs: Map<string, Song | undefined>;
+  songs: Map<string, Listed | undefined>;
 }
 
 /** What listeners hear now. */
@@ -196,7 +206,7 @@ export const createStation = (opts: StationOptions) => {
   let show: Show | undefined;
   let error = '';
   /** Newest first. Outlives a show, so the last song can still be looked up after it. */
-  let recent: (Song & { endedAt: number })[] = [];
+  let recent: { song: Listed; endedAt: number }[] = [];
   let token = (opts.tokenFile && readToken(opts.tokenFile)) || '';
   const listeners = new Map<ServerResponse, Level>();
   const showFile = createShowFile(opts.showFile ?? '');
@@ -265,10 +275,24 @@ export const createStation = (opts: StationOptions) => {
   const remember = (current: Show) => {
     if (!current.heard) return;
     current.heard = false;
-    const { title, tags } = current.tracks.at(-1)!;
+    const { song } = current.tracks.at(-1)!;
     const endedAt = Date.now() + current.pacer.ahead() * 1000;
-    recent = [{ title, artist: tags.artist ?? '', endedAt }, ...recent].slice(0, RECENT_KEPT);
+    recent = [{ song, endedAt }, ...recent].slice(0, RECENT_KEPT);
   };
+
+  const drawCover = async (song: Listed, file: string) => {
+    const data = await opts.thumb?.(file).catch(() => undefined);
+    if (data) song.thumb = { id: randomBytes(6).toString('hex'), data };
+  };
+
+  /** Songs a page may know of now: sent but not heard yet, then what follows. Empty if the host hides them. */
+  const comingUp = (): Listed[] => {
+    const on = onAir(show);
+    if (!show || opts.party?.settings().upNext === false) return [];
+    const sent = on ? show.tracks.slice(show.tracks.indexOf(on) + 1).map((t) => t.song) : [];
+    return [...sent, ...show.next].slice(0, NEXT_SHOWN);
+  };
+  const playedBefore = () => recent.filter((r) => !show || r.endedAt <= Date.now());
 
   /** Look up what comes after the file on now. */
   const lookAhead = async (current: Show) => {
@@ -276,13 +300,18 @@ export const createStation = (opts: StationOptions) => {
     const { index, items, songs } = current;
     const ahead = items.slice(index + 1, index + 1 + NEXT_SHOWN);
     ahead.push(...items.slice(0, Math.min(index, NEXT_SHOWN - ahead.length)));
+    const added: [Listed, string][] = [];
     for (const item of ahead) {
       if (songs.has(item)) continue;
       const file = await opts.resolve(item);
-      songs.set(item, file ? songOf(item, await opts.tags?.(file).catch(() => undefined)) : undefined);
+      const song = file ? songOf(item, await opts.tags?.(file).catch(() => undefined)) : undefined;
+      songs.set(item, song);
+      if (song && file) added.push([song, file]);
     }
-    if (current.look !== look) return; // something was skipped or added meanwhile: a newer look is under way
-    current.next = ahead.map((item) => songs.get(item)).filter((s) => s !== undefined);
+    // Unless something was skipped or added meanwhile: then a newer look is under way.
+    if (current.look === look) current.next = ahead.map((item) => songs.get(item)).filter((s) => s !== undefined);
+    // The pictures come last and one at a time: the names do not wait for them.
+    for (const [song, file] of added) if (show === current) await drawCover(song, file);
   };
 
   /** End the file on now at once, with what was read of it but not yet sent. */
@@ -360,7 +389,13 @@ export const createStation = (opts: StationOptions) => {
     const seq = ++current.seq;
     const heardFrom = () => Date.now() + (Math.max(0, current.pacer.ahead()) - from) * 1000;
     const startedAt = heardFrom();
-    const track: Track = { title: songOf(item, tags).title, tags: tags ?? {}, startedAt, seq };
+    const known = current.songs.get(item);
+    const song: Listed = Object.assign(known ?? {}, songOf(item, tags));
+    if (!known) {
+      current.songs.set(item, song);
+      void drawCover(song, file);
+    }
+    const track: Track = { title: song.title, tags: tags ?? {}, song, startedAt, seq };
     const heard = onAir(current);
     current.tracks = [...current.tracks.slice(heard ? current.tracks.indexOf(heard) : 0), track];
     current.next = current.next.slice(1); // until the look-up is done
@@ -567,7 +602,7 @@ export const createStation = (opts: StationOptions) => {
       playlistId: show?.playlistId ?? '',
       index: show?.index ?? 0,
       count: show?.items.length ?? 0,
-      next: show?.next ?? [],
+      next: (show?.next ?? []).map(({ title, artist }) => ({ title, artist })),
       listeners: listeners.size,
       health: health(),
       path: `/listen/${token}.mp3`,
@@ -579,7 +614,7 @@ export const createStation = (opts: StationOptions) => {
       // Never cached: a CDN keeps ".mp3" addresses by default, and would go on saying "off" after the stream starts.
       const refuse = (code: number, text: string) =>
         res.writeHead(code, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end(text);
-      const path = new URL(req.url ?? '/', 'http://x').pathname;
+      const { pathname: path, searchParams } = new URL(req.url ?? '/', 'http://x');
       const noindex = {
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
@@ -603,8 +638,6 @@ export const createStation = (opts: StationOptions) => {
       if (path === `/listen/${token}.json`) {
         const startsAt = opts.startsAt?.();
         const on = onAir(show);
-        const coming = show && on ? show.tracks.slice(show.tracks.indexOf(on) + 1) : []; // sent, but not heard yet
-        const next = [...coming.map((t) => ({ title: t.title, artist: t.tags.artist ?? '' })), ...(show?.next ?? [])];
         const body = JSON.stringify({
           live: Boolean(show),
           run: RUN,
@@ -621,10 +654,8 @@ export const createStation = (opts: StationOptions) => {
           listeners: listeners.size,
           // Seconds, not times of day: the clock of the listener's device may be wrong.
           startsIn: startsAt && !show ? Math.max(0, (startsAt - Date.now()) / 1000) : null,
-          recent: recent
-            .filter((r) => !show || r.endedAt <= Date.now())
-            .map(({ title, artist, endedAt }) => ({ title, artist, ago: (Date.now() - endedAt) / 1000 })),
-          next: opts.party?.settings().upNext === false ? [] : next.slice(0, NEXT_SHOWN),
+          recent: playedBefore().map(({ song, endedAt }) => ({ ...shown(song), ago: (Date.now() - endedAt) / 1000 })),
+          next: comingUp().map(shown),
         });
         return res.writeHead(200, { ...noindex, 'Content-Type': 'application/json' }).end(req.method === 'HEAD' ? undefined : body);
       }
@@ -639,6 +670,16 @@ export const createStation = (opts: StationOptions) => {
         if (!art) return refuse(404, 'No cover art');
         const head = { ...noindex, 'Content-Type': art.type, 'Content-Length': art.data.length, 'Content-Security-Policy': 'sandbox' };
         return res.writeHead(200, head).end(req.method === 'HEAD' ? undefined : art.data);
+      }
+      if (path === `/listen/${token}.cover`) {
+        // Only songs the page lists, so hiding what is up next hides its pictures too.
+        const listed = [...comingUp(), ...playedBefore().map((r) => r.song)];
+        const data = listed.find((song) => song.thumb && song.thumb.id === searchParams.get('c'))?.thumb?.data;
+        if (!data) return refuse(404, 'No cover art');
+        // The number never stands for another picture, so the listener's own browser may keep it (a CDN may not).
+        const keep = { 'Cache-Control': 'private, max-age=3600', 'Content-Security-Policy': 'sandbox' };
+        const head = { ...noindex, ...keep, 'Content-Type': 'image/jpeg', 'Content-Length': data.length };
+        return res.writeHead(200, head).end(req.method === 'HEAD' ? undefined : data);
       }
       if (path === `/listen/${token}.probe`) {
         const head = { ...noindex, 'Content-Type': 'application/octet-stream', 'Content-Length': PROBE.length };

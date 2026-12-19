@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { get, type Server } from 'node:http';
 import { createServer, type AddressInfo, type Server as TcpServer, type Socket } from 'node:net';
@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { configFromEnv, createApp, type App } from '../server/app';
 import { HEAD_START_SECONDS, LEVELS, PROBE_BYTES, SOURCES } from '../server/levels';
+import type { Party } from '../server/party';
 import { createListenServer, createStation, type Station, type StationOptions } from '../server/stream';
 
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
@@ -182,6 +183,50 @@ describe.skipIf(!hasFfmpeg)('live stream, when something fails', () => {
     station!.stop();
     station!.resume();
     expect(station!.status().live).toBe(false);
+  }, 30_000);
+
+  it('serves small covers of the listed songs, and of no other', async () => {
+    song(2);
+    copyFileSync(join(dir, 'one.mp3'), join(dir, 'two.mp3'));
+    const hidden = { upNext: false };
+    const party = { settings: () => hidden, stationChanged: () => undefined, reset: () => undefined } as unknown as Party;
+    const thumb = async (file: string) => (file.endsWith('two.mp3') ? Buffer.from('two') : undefined);
+    await onAir({ thumb, party }, (s) => s.start('Mix', ['one.mp3', 'two.mp3'], 'p'));
+    const page = `http://127.0.0.1:${port(door!)}${station!.status().pagePath}`;
+    type Listed = { title: string; cover?: string };
+    const lists = async () => (await (await fetch(`${page}.json`)).json()) as { next: Listed[]; recent: Listed[] };
+    hidden.upNext = true;
+    const two = async () => (await lists()).next.find((s) => s.title === 'two')?.cover;
+    await until(async () => Boolean(await two()));
+    const cover = `${page}.cover?c=${await two()}`;
+    const answer = await fetch(cover);
+    expect([answer.status, answer.headers.get('content-type'), await answer.text()]).toEqual([200, 'image/jpeg', 'two']);
+    expect(answer.headers.get('cache-control')).toMatch(/^private/);
+    expect(station!.status().next.every((s) => !('thumb' in s))).toBe(true);
+    for (const wrong of ['', '?c=', '?c=nope']) expect((await fetch(`${page}.cover${wrong}`)).status).toBe(404);
+
+    // Played, it is still listed, also when the host hides what is next; a song without a picture has no number.
+    await until(async () => (await lists()).recent.some((s) => s.title === 'two'));
+    hidden.upNext = false;
+    expect((await fetch(cover)).status).toBe(200);
+    const { next, recent } = await lists();
+    expect(next).toEqual([]);
+    expect(recent.find((s) => s.title === 'one')).not.toHaveProperty('cover');
+  }, 30_000);
+
+  it('hides the cover of a song that the host does not announce', async () => {
+    song(60);
+    copyFileSync(join(dir, 'one.mp3'), join(dir, 'two.mp3'));
+    const shown = { upNext: true };
+    const party = { settings: () => shown, stationChanged: () => undefined, reset: () => undefined } as unknown as Party;
+    await onAir({ thumb: async () => Buffer.from('x'), party }, (s) => s.start('Mix', ['one.mp3', 'two.mp3'], 'p'));
+    const page = `http://127.0.0.1:${port(door!)}${station!.status().pagePath}`;
+    const id = async () => (await (await fetch(`${page}.json`)).json()).next[0]?.cover as string | undefined;
+    await until(async () => Boolean(await id()));
+    const cover = `${page}.cover?c=${await id()}`;
+    expect((await fetch(cover)).status).toBe(200);
+    shown.upNext = false;
+    expect((await fetch(cover)).status).toBe(404);
   }, 30_000);
 
   it('tells the host which file it had to skip', async () => {
