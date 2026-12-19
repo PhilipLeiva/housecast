@@ -235,3 +235,14 @@ From the market review of 2026-12-15 (see [MARKET.md](MARKET.md)). The build is 
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
 | 117 | Subscriptions: check a channel or playlist on a schedule and download new items | L | opus | Added 2026-12-19 after the competitor research ([MARKET.md](MARKET.md)): MeTube (2026), Pinchflat, Youtarr and Tube Archivist all watch channels; Housecast only downloads links you paste. Open design questions first: scope (playlists and channels, audio only?), schedule and rate limits (be gentle, avoid bot checks), where new files land and how they reach the library, and a stop switch. Check [POSITIONING.md](POSITIONING.md): it must stay a self-hosted convenience for the owner's own container, with the responsible-use notice shown where a subscription is created, no hosted service and no bundled yt-dlp image. Switch to sonnet for the build once the design is written. |
+
+## P1: legal risks
+
+From the competitor legal research in [MARKET.md](MARKET.md#legal-landscape-and-how-rivals-handle-it-2026-12-19). Not legal advice; the point is to get advice before launch.
+
+| # | Item | Size | Model | Notes |
+|---|------|------|-------|-------|
+| 118 | Get legal advice before going public (#86) | S | opus | Added 2026-12-19. Questions to take to a lawyer: yt-dlp and the US ban on breaking digital locks (the 2020 youtube-dl claim, Yout v. RIAA, Cordova v. Huneault Feb 2026); the EU watch-list request naming yt-dlp's maintainers (IFPI, Sept 2026; decision due Q2 2027); whether a self-hosted container is a service; who is liable for the radio. Do it before #86, and feed the answer into #87 and #89. |
+| 119 | Check how the container gets yt-dlp and ffmpeg | S | opus | Added 2026-12-19. IFPI names yt-dlp's maintainers, so bundling is closer to the line than calling it. Confirm the published image and repository never contain either binary (POSITIONING.md), and write down where each is fetched and by whom (the owner at build or first run). Fix anything that ships them. |
+| 120 | Radio: tell the host that licensing is theirs | S | sonnet | Added 2026-12-19. The station operator needs the music licences (in the US a songwriter-rights licence plus SoundExchange for commercial music; talk-only needs none). Add a short notice where a show is started and in the README and POSITIONING.md: invite-only links only, no public listing or directory. Not legal advice; wording to be checked under #118. |
+| 121 | Watch the legal calendar | S | haiku | Added 2026-12-19. Check about every quarter and note changes in MARKET.md: the EU watch-list decision (due Q2 2027), the Yout v. RIAA appeal, and any DMCA claim against yt-dlp or its forks. A change to any of them can reopen #87 and #89. |

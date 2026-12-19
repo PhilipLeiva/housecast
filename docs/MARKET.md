@@ -56,6 +56,9 @@ Takeaways:
 - Subscriptions are the most common feature in the download tools and Housecast has none. Decide if that gap matters before launch (#86).
 - Not found: Koito, Airsonic 2026 releases, Plex music listen-together, official AzuraCast 2026 notes.
 
+## Which rival earns the most (2026-12-19)
+Plex is the only rival with a large commercial business: Plex Pass at $6.99 a month, $69.99 a year, a 5-year pass at $249.99 and lifetime at $749.99 from 1 July 2026. No official revenue or subscriber count was found. The only figure is a Similarweb estimate of $15M to $25M a year (low confidence; treat as a rough order of magnitude and check before quoting). Emby Premiere ($4.99 a month, $54 a year, $119 lifetime in 2021) and AzuraCast's paid hosting are likely smaller; no figures found. Jellyfin's Open Collective balance is about $35.7k and its team has said donations are closed for now; Navidrome has raised $2.88 there in total. The free self-hosted tools earn close to nothing from donations, which is why the revenue model keeps donations small.
+
 ## Legal landscape and how rivals handle it (2026-12-19)
 Research notes, not legal advice. Sources are news and commentary; the primary documents were not read.
 
