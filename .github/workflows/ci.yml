@@ -5,6 +5,10 @@ on:
     branches: [master]
   pull_request:
 
+# Read only: the image contains yt-dlp and ffmpeg, so it must never be published (docs/POSITIONING.md).
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest

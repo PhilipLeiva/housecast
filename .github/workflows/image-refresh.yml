@@ -7,6 +7,10 @@ on:
     - cron: '0 6 * * 1'
   workflow_dispatch:
 
+# Read only: the image contains yt-dlp and ffmpeg, so it must never be published (docs/POSITIONING.md).
+permissions:
+  contents: read
+
 jobs:
   image:
     runs-on: ubuntu-latest
