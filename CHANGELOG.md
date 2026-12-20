@@ -4,6 +4,9 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+- Party tab: a notice where you start or plan a broadcast. Music licences are up to you as the broadcaster, and the listen link is for people you invite. The README says more.
+
 ## [0.2.0] - 2026-12-20
 
 The first tagged release. The app is now called Housecast: a self-hosted music library and private radio with a yt-dlp command builder.

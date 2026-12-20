@@ -74,6 +74,17 @@ describe('stream health', () => {
   });
 });
 
+describe('licence notice', () => {
+  it.each([false, true])('tells the host that licences are theirs and the link is for invited people (live: %s)', (live) => {
+    const status = { ...station.status!, live, name: 'Mix', title: 'Song' };
+    render(<LiveStation station={{ ...station, status }} playlists={[]} />);
+    const notice = screen.getByRole('note', { name: /music licences/i }).textContent;
+    expect(notice).toMatch(/licences are up to you/);
+    expect(notice).toMatch(/only to people you invite/);
+    expect(notice).toMatch(/do not post or list it publicly/);
+  });
+});
+
 describe('listen link', () => {
   it('opens the listener page in a new tab', () => {
     render(<LiveStation station={station} playlists={[]} />);

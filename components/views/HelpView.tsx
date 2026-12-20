@@ -87,7 +87,7 @@ const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) 
             {container && (
               <p>
                 The broadcast button on a playlist starts a live stream that repeats until you stop it. Anyone with the listen link can hear
-                it, so share only audio you have the right to share.
+                it, so send it only to people you invite. You are the broadcaster: music licences are up to you.
               </p>
             )}
             <p>
