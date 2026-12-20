@@ -34,7 +34,7 @@ const PlannedStart: React.FC<Props> = ({ planned, playlists, send }) => {
       minute: '2-digit',
     });
     return (
-      <p className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+      <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-slate-300">
         <span>
           Starts by itself on {time} with {name}.
         </span>
@@ -61,7 +61,7 @@ const PlannedStart: React.FC<Props> = ({ planned, playlists, send }) => {
   return (
     <form
       aria-label="Plan a start time"
-      className="flex flex-wrap items-center gap-2"
+      className="flex flex-wrap items-center justify-center gap-2"
       onSubmit={(e) => {
         e.preventDefault();
         setOpen(false);

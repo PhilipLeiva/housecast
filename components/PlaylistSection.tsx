@@ -238,8 +238,10 @@ const ImportButton: React.FC<Props> = ({ files, store, local }) => {
 
 /** The user's own playlists. */
 const PlaylistSection: React.FC<Props> = (props) => (
-  <section aria-label="Playlists" className="mt-4 space-y-2">
-    <h4 className="text-xs font-semibold text-slate-300">Playlists ({props.store.playlists.length})</h4>
+  <section aria-label="Playlists" className="mt-10 space-y-3 text-left">
+    <h2 className="px-1 text-lg font-semibold text-slate-100">
+      Playlists <span className="font-normal text-slate-400">{props.store.playlists.length}</span>
+    </h2>
     <PlaylistNameForm
       label="Playlist name"
       submit="Create playlist"

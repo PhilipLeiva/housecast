@@ -19,7 +19,7 @@ interface Props {
   localFiles: LocalFiles;
 }
 
-const NOTE = 'rounded-xl border border-slate-700 bg-slate-800/40 p-4 text-left text-sm text-slate-300';
+const NOTE = 'mb-6 px-1 text-left text-sm text-slate-400';
 
 /** Live radio, the link that shares it, and the playlists that feed it. */
 const Party: React.FC<{ health: Health; player: Player }> = ({ health, player }) => {
@@ -39,8 +39,10 @@ const Party: React.FC<{ health: Health; player: Player }> = ({ health, player })
   return (
     <>
       {!health.stream && <p className={NOTE}>Live radio is not set up on this server. See the README.</p>}
-      <LiveStation station={station} playlists={playlists.playlists} />
-      {health.stream && <ListenerRoom playlists={playlists.playlists} livePlaylistId={station.status?.playlistId} onAdded={onAdded} />}
+      <div className="space-y-6">
+        <LiveStation station={station} playlists={playlists.playlists} />
+        {health.stream && <ListenerRoom playlists={playlists.playlists} livePlaylistId={station.status?.playlistId} onAdded={onAdded} />}
+      </div>
       {playlists.available && (
         <PlaylistSection
           files={files}

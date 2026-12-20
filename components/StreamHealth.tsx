@@ -22,12 +22,13 @@ const StreamHealth: React.FC<{ health: StreamStatus['health'] }> = ({ health }) 
   const reduced = levels.slice(1).filter((l) => l.listeners > 0);
   return (
     <div className="space-y-1 text-xs text-slate-400">
-      <p className="flex flex-wrap items-center gap-x-2">
-        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dot}`} />
+      <p>
+        <span aria-hidden="true" className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${dot}`} />
         {/* Only the state is announced: the seconds change all the time. */}
         <span role="status">{label}</span>
         {ahead !== null && (
           <span title="Music already sent ahead. It covers for short trouble; about 8 seconds is normal.">
+            {' '}
             · {Math.round(ahead)} s in hand
           </span>
         )}

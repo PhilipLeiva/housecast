@@ -121,6 +121,8 @@ Behaviour:
 
 `server/stream.ts`, `icecast/`, `hooks/useStation.ts`, `components/LiveStation.tsx`.
 
+The Party tab shows two cards and the playlists. `LiveStation` is the live card: off air it offers a picker of the playlists that have songs and one Go live button (`start`), while live the song, Skip and Stop; under that the planned start, then the listen link with its copy buttons, then the licence note (`role="note"`, it must stay visible where a show is started). `ListenerRoom` is the second card: who is there, the three listener page settings as `Toggle` switches folded under one row, then requests and chat. The Go live button on each playlist row stays as a second way in.
+
 **Read [STREAMING.md](STREAMING.md) before changing anything here**: what keeps the stream responsive and unbroken, the faults found so far, what happens when a part fails, and how to measure.
 
 The Party tab's copy buttons are `components/CopyButton.tsx`: the label swaps for 2 seconds to "Copied" or "Not copied", and a hidden `role="status"` line says the same to screen readers. "Not copied" matters because a browser offers no clipboard on a plain http address other than localhost. The Download tab's Copy Command is the same component with `fallback`: without the clipboard API, or when it refuses, the command is selected and copied with `document.execCommand('copy')`, which still works on plain http; if that fails too the command stays selected and nothing is added to History. "Open player" is an ordinary link to the listen link with `rel="noopener noreferrer"`, so the new tab gets no handle on the app.

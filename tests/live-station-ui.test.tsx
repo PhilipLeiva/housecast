@@ -116,3 +116,36 @@ describe('listen link', () => {
     expect(screen.getByRole('button', { name: /not copied/i })).toBeTruthy();
   });
 });
+
+describe('going live', () => {
+  const playlists = [
+    { id: 'empty', name: 'Empty', items: [] },
+    { id: 'a', name: 'Evening', items: ['one.mp3'] },
+    { id: 'b', name: 'Road trip', items: ['two.mp3'] },
+  ];
+
+  it('starts the chosen playlist from one button, offering only playlists with songs', async () => {
+    const send = vi.fn();
+    render(<LiveStation station={{ ...station, send }} playlists={playlists} />);
+    const picker = screen.getByRole('combobox', { name: 'Playlist to play' }) as HTMLSelectElement;
+    expect([...picker.options].map((o) => o.textContent)).toEqual(['Evening', 'Road trip']);
+    fireEvent.change(picker, { target: { value: 'b' } });
+    await click(/^go live$/i);
+    expect(send).toHaveBeenCalledWith({ action: 'start', playlistId: 'b' });
+  });
+
+  it('says what to do first when no playlist has songs', () => {
+    render(<LiveStation station={station} playlists={[playlists[0]]} />);
+    expect(screen.queryByRole('button', { name: /^go live$/i })).toBeNull();
+    expect(screen.getByText(/Make a playlist below/)).toBeTruthy();
+  });
+
+  it('shows what is on air with Skip and Stop instead', () => {
+    const status = { ...station.status!, live: true, name: 'Radio', title: 'Song', index: 0, count: 3, listeners: 2 };
+    render(<LiveStation station={{ ...station, status }} playlists={playlists} />);
+    expect(screen.getByRole('heading', { name: 'Song' })).toBeTruthy();
+    expect(screen.getByText('1 of 3 · 2 listening')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /stop stream/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^go live$/i })).toBeNull();
+  });
+});
