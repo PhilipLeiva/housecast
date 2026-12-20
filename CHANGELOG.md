@@ -4,6 +4,10 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-20
+
+The first tagged release. The app is now called Housecast: a self-hosted music library and private radio with a yt-dlp command builder.
+
 ### Changed
 - Listener page: it fits the screen without scrolling. Swipe, or use the tabs at the bottom, to go between Player, Playlist (up next, recently played, requests) and Chat (chat, nickname, reactions); the play button stays in view on all three. A dot on the Chat tab marks new messages.
 - Listener page: a new look for the Playlist screen. The song on now stands at the top, up next and recently played show cover, title and artist, and long titles get a second line.

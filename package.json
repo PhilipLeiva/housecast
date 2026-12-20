@@ -1,7 +1,7 @@
 {
   "name": "housecast",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Generate precise yt-dlp and ffmpeg commands with a visual interface, or run them in a container.",
   "license": "MIT",
   "repository": {

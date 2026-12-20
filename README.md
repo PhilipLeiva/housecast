@@ -68,7 +68,7 @@ Built with React and Vite, with a small Node server in the container. No account
 
 The working list is [docs/BACKLOG.md](docs/BACKLOG.md). What is next:
 
-* **A first tagged release (0.2.0)** and a public demo, so people can try it and tell me what they need. Housecast has no telemetry, so stars, issues and discussions are the only way to learn what is wanted.
+* **A public demo**, so people can try it and tell me what they need. Housecast has no telemetry, so stars, issues and discussions are the only way to learn what is wanted.
 * **One-click Firefox extension install:** the button is built and appears once a Mozilla-signed copy of the extension is in `public/`.
 * **Testing the radio on more devices:** in particular a phone switching between wifi and mobile data while listening, and the lowest sound quality for long sessions.
 
