@@ -394,15 +394,15 @@ describe('App', () => {
     await userEvent.selectOptions(screen.getByLabelText('Target Operating System'), 'linux');
     await userEvent.click(screen.getByRole('button', { name: /settings/i }));
     expect(screen.queryByLabelText('Target Operating System')).toBeNull();
-    for (const label of ['Theme', 'Gemini API Key', 'yt-dlp Binary', 'FFmpeg Path', 'Output Path', 'Output Template']) {
+    for (const label of ['Theme', 'Gemini API Key', 'Output Template']) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
+    expect(screen.queryByLabelText('yt-dlp Binary')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
+    for (const label of ['FFmpeg Path', 'Output Path']) expect(screen.getByLabelText(label)).toBeTruthy();
     const binary = () => screen.getByLabelText('yt-dlp Binary') as HTMLInputElement;
-    const target = async (os: string) => {
-      await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
-      await userEvent.selectOptions(screen.getByLabelText('Target Operating System'), os);
-      await userEvent.click(screen.getByRole('button', { name: /settings/i }));
-    };
+    const target = (os: string) => userEvent.selectOptions(screen.getByLabelText('Target Operating System'), os);
     await userEvent.clear(binary());
     await userEvent.type(binary(), '/my/yt-dlp');
     await target('mac');
@@ -511,7 +511,7 @@ describe('container-aware wording', () => {
     expect(screen.getByRole('button', { name: /^Run here ?The container/ })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /Settings/ }));
     expect(await screen.findByText(/You are connected to your container/)).toBeTruthy();
-    expect(screen.getAllByText(/copied command only/).length).toBeGreaterThanOrEqual(5);
+    expect(screen.getAllByText(/copied command only/).length).toBeGreaterThanOrEqual(2);
   });
 });
 
@@ -535,6 +535,7 @@ describe('download mode', () => {
     await screen.findByText(/Run here \(in the container\)/);
     expect(screen.queryByRole('button', { name: /Copy Command/ })).toBeNull();
     expect(screen.queryByLabelText('Target Operating System')).toBeNull();
+    expect(screen.queryByLabelText('yt-dlp Binary')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: /Copy to my terminal/ }));
     expect(screen.getByLabelText('Target Operating System')).toBeTruthy();

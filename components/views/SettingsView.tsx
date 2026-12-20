@@ -81,13 +81,13 @@ const SettingsView: React.FC<SettingsViewProps> = ({
           </p>
           <ul className="text-xs text-slate-300 space-y-2 list-disc list-inside">
             <li>
-              <span className="font-semibold">Copy to your own terminal:</span> uses everything on this page, including the yt-dlp, FFmpeg
-              and output paths and your browser for cookies, plus the target system chosen on the Download tab.
+              <span className="font-semibold">Copy to your own terminal:</span> uses everything on this page, including your browser for
+              cookies, plus the target system and paths set on the Download tab.
             </li>
             <li>
               <span className="font-semibold">Run here (in the container):</span> uses its own yt-dlp and ffmpeg and saves to{' '}
               <span className="font-mono break-all">{downloadFolder ?? '/downloads'}</span>. It follows your download options and the output
-              template, but ignores the target system, the three paths and the browser-cookies choice. For logins, put a{' '}
+              template, but ignores the target system, the paths and the browser-cookies choice. For logins, put a{' '}
               <span className="font-mono">cookies.txt</span> in the cookies folder and tick &quot;Use cookies.txt&quot; next to Run here.
             </li>
           </ul>
@@ -278,12 +278,12 @@ const SettingsView: React.FC<SettingsViewProps> = ({
 
       {backup && <BackupPanel folder={backup.folder} exportText={exportText} />}
 
-      {/* Environment Config (Moved) */}
+      {/* Output template and reset */}
       <div className="bg-slate-800/50 rounded-xl border border-slate-700 p-6">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold text-slate-200 flex items-center gap-2">
             <HiCog6Tooth className="w-4 h-4" />
-            Environment Config
+            Output and defaults
           </h3>
           <button
             onClick={() => {
@@ -300,45 +300,6 @@ const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         <div className="space-y-4">
-          <div className="space-y-1">
-            <label htmlFor="binary-path" className="text-xs uppercase text-slate-400 font-bold tracking-wider">
-              yt-dlp Binary
-              <CopyOnly show={container} />
-            </label>
-            <input
-              id="binary-path"
-              type="text"
-              value={config.binaryPath}
-              onChange={(e) => updateConfig('binaryPath', e.target.value)}
-              className={`${FIELD} w-full px-3 py-2 text-xs font-mono`}
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="ffmpeg-path" className="text-xs uppercase text-slate-400 font-bold tracking-wider">
-              FFmpeg Path
-              <CopyOnly show={container} />
-            </label>
-            <input
-              id="ffmpeg-path"
-              type="text"
-              value={config.ffmpegPath}
-              onChange={(e) => updateConfig('ffmpegPath', e.target.value)}
-              className={`${FIELD} w-full px-3 py-2 text-xs font-mono`}
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="output-path" className="text-xs uppercase text-slate-400 font-bold tracking-wider">
-              Output Path
-              <CopyOnly show={container} />
-            </label>
-            <input
-              id="output-path"
-              type="text"
-              value={config.outputPath}
-              onChange={(e) => updateConfig('outputPath', e.target.value)}
-              className={`${FIELD} w-full px-3 py-2 text-xs font-mono`}
-            />
-          </div>
           <div className="space-y-1">
             <div className="flex justify-between items-center">
               <label htmlFor="output-template" className="text-xs uppercase text-slate-400 font-bold tracking-wider">

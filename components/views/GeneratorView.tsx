@@ -14,7 +14,7 @@ import { snapshotOf, type HistoryEntry, type LinkInfo } from '../../lib/history'
 import ModeNotice from '../ModeNotice';
 import RunPanel from '../RunPanel';
 import type { Health } from '../../lib/runner';
-import TargetPicker from '../TargetPicker';
+import TargetEnvironment from '../TargetEnvironment';
 import TerminalOutput from '../TerminalOutput';
 
 const PLACEHOLDER_EXAMPLES = ['video', 'audio', 'lecture', 'podcast', 'talk', 'playlist'];
@@ -272,7 +272,7 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
           <ModeNotice health={health} mode={config.downloadMode} onMode={(m) => updateConfig('downloadMode', m)} />
           {showCommand && (
             <>
-              <TargetPicker os={os} terminal={terminal} setTarget={setTarget} />
+              <TargetEnvironment os={os} terminal={terminal} setTarget={setTarget} config={config} updateConfig={updateConfig} />
               <div className="relative group">
                 <TerminalOutput config={config} os={os} winTerminal={terminal} onCopy={(c) => save(c, 'copy')} />
                 <div className="absolute top-2 right-2 text-slate-400 opacity-50 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
