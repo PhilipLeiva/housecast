@@ -14,6 +14,7 @@ import { snapshotOf, type HistoryEntry, type LinkInfo } from '../../lib/history'
 import ModeNotice from '../ModeNotice';
 import RunPanel from '../RunPanel';
 import type { Health } from '../../lib/runner';
+import TargetPicker from '../TargetPicker';
 import TerminalOutput from '../TerminalOutput';
 
 const PLACEHOLDER_EXAMPLES = ['video', 'audio', 'lecture', 'podcast', 'talk', 'playlist'];
@@ -24,6 +25,7 @@ interface GeneratorViewProps {
   updateConfig: <K extends keyof AppConfig>(key: K, value: AppConfig[K]) => void;
   os: OS;
   terminal: WindowsTerminal;
+  setTarget: (os: OS, terminal: WindowsTerminal) => void;
   health: Health | null | undefined;
   reloadHealth: () => void;
   player: Player;
@@ -38,6 +40,7 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
   updateConfig,
   os,
   terminal,
+  setTarget,
   health,
   reloadHealth,
   player,
@@ -268,22 +271,25 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
         <section>
           <ModeNotice health={health} mode={config.downloadMode} onMode={(m) => updateConfig('downloadMode', m)} />
           {showCommand && (
-            <div className="relative group">
-              <TerminalOutput config={config} os={os} winTerminal={terminal} onCopy={(c) => save(c, 'copy')} />
-              <div className="absolute top-2 right-2 text-slate-400 opacity-50 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-                <div
-                  className="relative group/tooltip rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-                  tabIndex={0}
-                  role="note"
-                  aria-label="Web browsers cannot run terminal commands. Copy and paste this command into your terminal app."
-                >
-                  <HiQuestionMarkCircle className="w-4 h-4" />
-                  <span className="absolute bottom-full right-0 mb-2 w-48 bg-slate-900 text-slate-300 text-xs text-center rounded-md p-2 opacity-0 group-hover/tooltip:opacity-100 group-focus-within/tooltip:opacity-100 transition-opacity pointer-events-none shadow-lg border border-slate-700">
-                    Web browsers cannot run terminal commands. Copy and paste this command into your terminal app.
-                  </span>
+            <>
+              <TargetPicker os={os} terminal={terminal} setTarget={setTarget} />
+              <div className="relative group">
+                <TerminalOutput config={config} os={os} winTerminal={terminal} onCopy={(c) => save(c, 'copy')} />
+                <div className="absolute top-2 right-2 text-slate-400 opacity-50 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                  <div
+                    className="relative group/tooltip rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                    tabIndex={0}
+                    role="note"
+                    aria-label="Web browsers cannot run terminal commands. Copy and paste this command into your terminal app."
+                  >
+                    <HiQuestionMarkCircle className="w-4 h-4" />
+                    <span className="absolute bottom-full right-0 mb-2 w-48 bg-slate-900 text-slate-300 text-xs text-center rounded-md p-2 opacity-0 group-hover/tooltip:opacity-100 group-focus-within/tooltip:opacity-100 transition-opacity pointer-events-none shadow-lg border border-slate-700">
+                      Web browsers cannot run terminal commands. Copy and paste this command into your terminal app.
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
+            </>
           )}
           {showRun && (
             <RunPanel

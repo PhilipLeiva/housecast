@@ -219,8 +219,8 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, onRun, runR
         {health.hostDownloadDir?.startsWith('.')
           ? 'That folder is next to compose.yaml on your computer. '
           : 'That folder is on your computer. '}
-        Run here uses the options above and the output template, but not the Target or path settings, because the container has its own
-        yt-dlp and ffmpeg. You can also save any file from the list below.
+        Run here uses the options above and the output template, but not the target system or path settings, because the container has its
+        own yt-dlp and ffmpeg. You can also save any file from the list below.
         {health.authRequired && (
           <>
             {' '}

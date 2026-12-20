@@ -390,26 +390,25 @@ describe('App', () => {
 
   it('keeps paths per target and labels every settings field', async () => {
     render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
+    await userEvent.selectOptions(screen.getByLabelText('Target Operating System'), 'linux');
     await userEvent.click(screen.getByRole('button', { name: /settings/i }));
-    for (const label of [
-      'Target Operating System',
-      'Theme',
-      'Gemini API Key',
-      'yt-dlp Binary',
-      'FFmpeg Path',
-      'Output Path',
-      'Output Template',
-    ]) {
+    expect(screen.queryByLabelText('Target Operating System')).toBeNull();
+    for (const label of ['Theme', 'Gemini API Key', 'yt-dlp Binary', 'FFmpeg Path', 'Output Path', 'Output Template']) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
-    await userEvent.selectOptions(screen.getByLabelText('Target Operating System'), 'linux');
-    const binary = screen.getByLabelText('yt-dlp Binary');
-    await userEvent.clear(binary);
-    await userEvent.type(binary, '/my/yt-dlp');
-    await userEvent.selectOptions(screen.getByLabelText('Target Operating System'), 'mac');
-    expect((screen.getByLabelText('yt-dlp Binary') as HTMLInputElement).value).not.toBe('/my/yt-dlp');
-    await userEvent.selectOptions(screen.getByLabelText('Target Operating System'), 'linux');
-    expect((screen.getByLabelText('yt-dlp Binary') as HTMLInputElement).value).toBe('/my/yt-dlp');
+    const binary = () => screen.getByLabelText('yt-dlp Binary') as HTMLInputElement;
+    const target = async (os: string) => {
+      await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
+      await userEvent.selectOptions(screen.getByLabelText('Target Operating System'), os);
+      await userEvent.click(screen.getByRole('button', { name: /settings/i }));
+    };
+    await userEvent.clear(binary());
+    await userEvent.type(binary(), '/my/yt-dlp');
+    await target('mac');
+    expect(binary().value).not.toBe('/my/yt-dlp');
+    await target('linux');
+    expect(binary().value).toBe('/my/yt-dlp');
   });
 
   it('keeps the API key out of localStorage unless remembered', async () => {
@@ -424,8 +423,9 @@ describe('App', () => {
 
   it('asks twice before resetting settings', async () => {
     render(<App />);
-    await userEvent.click(screen.getByRole('button', { name: /settings/i }));
+    await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
     await userEvent.selectOptions(screen.getByLabelText('Target Operating System'), 'linux');
+    await userEvent.click(screen.getByRole('button', { name: /settings/i }));
     const reset = screen.getByRole('button', { name: 'Reset Defaults' });
     await userEvent.click(reset);
     expect(within(document.body).getByRole('button', { name: /click again to confirm/i })).toBeTruthy();
@@ -534,8 +534,10 @@ describe('download mode', () => {
     const { unmount } = render(<App />);
     await screen.findByText(/Run here \(in the container\)/);
     expect(screen.queryByRole('button', { name: /Copy Command/ })).toBeNull();
+    expect(screen.queryByLabelText('Target Operating System')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: /Copy to my terminal/ }));
+    expect(screen.getByLabelText('Target Operating System')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Copy Command/ })).toBeTruthy();
     expect(screen.queryByText(/Run here \(in the container\)/)).toBeNull();
     expect(screen.getByRole('button', { name: /Copy to my terminal/ }).getAttribute('aria-pressed')).toBe('true');

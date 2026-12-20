@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { HiCog6Tooth, HiCommandLine, HiMoon, HiShieldCheck, HiSparkles } from 'react-icons/hi2';
-import { BROWSERS, IS_DEMO, type OS, type WindowsTerminal } from '../../constants';
+import { HiCog6Tooth, HiMoon, HiShieldCheck, HiSparkles } from 'react-icons/hi2';
+import { BROWSERS, IS_DEMO } from '../../constants';
 import type { AppConfig, Theme } from '../../types';
 import BackupPanel from '../BackupPanel';
 import Checkbox from '../Checkbox';
@@ -31,9 +31,6 @@ interface SettingsViewProps {
   downloadFolder: string | null;
   config: AppConfig;
   updateConfig: <K extends keyof AppConfig>(key: K, value: AppConfig[K]) => void;
-  os: OS;
-  terminal: WindowsTerminal;
-  setTarget: (os: OS, terminal: WindowsTerminal) => void;
   rememberApiKey: boolean;
   setRememberApiKey: (remember: boolean) => void;
   onReset: () => void;
@@ -48,9 +45,6 @@ const SettingsView: React.FC<SettingsViewProps> = ({
   downloadFolder,
   config,
   updateConfig,
-  os,
-  terminal,
-  setTarget,
   rememberApiKey,
   setRememberApiKey,
   onReset,
@@ -87,64 +81,19 @@ const SettingsView: React.FC<SettingsViewProps> = ({
           </p>
           <ul className="text-xs text-slate-300 space-y-2 list-disc list-inside">
             <li>
-              <span className="font-semibold">Copy to your own terminal:</span> uses everything on this page, including the Target, the
-              yt-dlp, FFmpeg and output paths, and your browser for cookies.
+              <span className="font-semibold">Copy to your own terminal:</span> uses everything on this page, including the yt-dlp, FFmpeg
+              and output paths and your browser for cookies, plus the target system chosen on the Download tab.
             </li>
             <li>
               <span className="font-semibold">Run here (in the container):</span> uses its own yt-dlp and ffmpeg and saves to{' '}
               <span className="font-mono break-all">{downloadFolder ?? '/downloads'}</span>. It follows your download options and the output
-              template, but ignores the Target, the three paths and the browser-cookies choice. For logins, put a{' '}
+              template, but ignores the target system, the three paths and the browser-cookies choice. For logins, put a{' '}
               <span className="font-mono">cookies.txt</span> in the cookies folder and tick &quot;Use cookies.txt&quot; next to Run here.
             </li>
           </ul>
           <p className="text-xs text-slate-400 mt-3">Settings marked (copied command only) do nothing for Run here.</p>
         </div>
       )}
-
-      {/* Target Environment */}
-      <div className="bg-slate-800/50 rounded-xl border border-slate-700 p-6">
-        <div className="flex items-center gap-2 mb-4 text-cyan-400">
-          <HiCommandLine className="w-5 h-5" />
-          <h3 className="font-semibold text-sm uppercase tracking-wider">Target Environment</h3>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label htmlFor="os-select" className="block text-xs font-semibold text-slate-400 mb-2">
-              Target Operating System
-              <CopyOnly show={container} />
-            </label>
-            <select
-              id="os-select"
-              value={os}
-              onChange={(e) => setTarget(e.target.value as OS, terminal)}
-              className={`${FIELD} w-full px-3 py-2 text-sm`}
-            >
-              <option value="mac">macOS</option>
-              <option value="windows">Windows</option>
-              <option value="linux">Linux</option>
-            </select>
-          </div>
-          {os === 'windows' && (
-            <div className="view-enter">
-              <label htmlFor="terminal-select" className="block text-xs font-semibold text-slate-400 mb-2">
-                Windows Terminal
-                <CopyOnly show={container} />
-              </label>
-              <select
-                id="terminal-select"
-                value={terminal}
-                onChange={(e) => setTarget(os, e.target.value as WindowsTerminal)}
-                className={`${FIELD} w-full px-3 py-2 text-sm`}
-              >
-                <option value="native">Command Prompt (CMD)</option>
-                <option value="powershell">PowerShell</option>
-                <option value="wsl">WSL (Linux)</option>
-                <option value="gitbash">Git Bash</option>
-              </select>
-            </div>
-          )}
-        </div>
-      </div>
 
       {/* Appearance Settings */}
       <div className="bg-slate-800/50 rounded-xl border border-slate-700 p-6">

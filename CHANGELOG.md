@@ -4,6 +4,9 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Changed
+- The target operating system and Windows terminal moved from Settings to the Download tab, above the command box, so they show only when you copy the command to your own terminal.
+
 ### Added
 - Party tab: a notice where you start or plan a broadcast. Music licences are up to you as the broadcaster, and the listen link is for people you invite. The README says more.
 

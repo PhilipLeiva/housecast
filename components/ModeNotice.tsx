@@ -62,7 +62,7 @@ const ModeNotice: React.FC<Props> = ({ health, mode, onMode }) => {
           'Run here',
           <>
             The container downloads for you with its own tools, nothing to install. Saves to{' '}
-            <span className="font-mono break-all">{folder}</span>. Target and path settings do not apply.
+            <span className="font-mono break-all">{folder}</span>. Path settings do not apply.
           </>,
           <HiPlay className="w-5 h-5 shrink-0" />,
         )}
@@ -71,7 +71,7 @@ const ModeNotice: React.FC<Props> = ({ health, mode, onMode }) => {
           'Copy to my terminal',
           <>
             Shows the command to paste into your own terminal, using the <span className="font-mono">yt-dlp</span> and{' '}
-            <span className="font-mono">ffmpeg</span> you installed. Follows your Target and path settings.
+            <span className="font-mono">ffmpeg</span> you installed. Follows the target system below and your path settings.
           </>,
           <HiCommandLine className="w-5 h-5 shrink-0" />,
         )}

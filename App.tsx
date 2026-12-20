@@ -75,9 +75,6 @@ const App = () => {
               downloadFolder={health?.hostDownloadDir ?? health?.downloadDir ?? null}
               config={config}
               updateConfig={updateConfig}
-              os={os}
-              terminal={terminal}
-              setTarget={setTarget}
               rememberApiKey={settings.rememberApiKey}
               setRememberApiKey={setRememberApiKey}
               onReset={reset}
@@ -123,6 +120,7 @@ const App = () => {
               updateConfig={updateConfig}
               os={os}
               terminal={terminal}
+              setTarget={setTarget}
               health={health}
               reloadHealth={reloadHealth}
               player={player}
