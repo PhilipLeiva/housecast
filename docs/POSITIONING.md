@@ -17,7 +17,7 @@ Exposure follows who makes the copy and who distributes the downloading code. A 
 ## Rules that follow (do not break without new advice)
 
 - **Never run a hosted download service** (our containers downloading for other people). The container is for self-hosting only.
-- **Never publish a prebuilt image or installer that contains `yt-dlp` or `ffmpeg`.** The Dockerfile fetches `yt-dlp` at build time, on the user's machine, with a checksum check. Keep it that way.
+- **Never publish a prebuilt image or installer that contains `yt-dlp` or `ffmpeg`.** The Dockerfile fetches both at build time, on the user's machine (`yt-dlp` with a checksum check). Keep it that way. Checked 2026-12-20 and guarded by a test; see [Where yt-dlp and ffmpeg come from](ARCHITECTURE.md#where-yt-dlp-and-ffmpeg-come-from).
 - **Do not bundle `yt-dlp` in any future desktop app.** If one is ever built, it should tell the user to install `yt-dlp` themselves.
 - **Do not charge for the tool** or sell the downloading. Payment processors and app stores generally refuse this category.
 - **Keep the framing neutral:** a general `yt-dlp` command builder (it supports many sites, including lecture, news and archive sites), not a music-ripping tool. No marketing around circumventing protections, bypassing paywalls or removing DRM. The responsible-use notice (README and the page footer) must stay.

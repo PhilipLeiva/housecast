@@ -1,6 +1,6 @@
 # Architecture
 
-Housecast is a React 19 + Vite 6 + Tailwind 4 single-page app that builds `yt-dlp` and `ffmpeg` command lines for the user to copy into a terminal. An optional small Node server (`server/`), shipped in the Docker image, can also run `yt-dlp` inside the container and stream the log back.
+Housecast is a React 19 + Vite 6 + Tailwind 4 single-page app that builds `yt-dlp` and `ffmpeg` command lines for the user to copy into a terminal. An optional small Node server (`server/`), run from a Docker image the user builds, can also run `yt-dlp` inside the container and stream the log back.
 
 ## Layout
 
@@ -300,6 +300,24 @@ Runs on the server, only when the button is pressed, and sends artist and title 
 ## Lyrics lookup
 
 "Find lyrics" in Details asks LRCLIB, a community database with an open API and no key, and sends the artist, the title and the track length only. It is a separate button from "Look up tags" so that nothing leaves the machine without a click. Lyrics are copyrighted: the lookup is for the person's own files, nothing is stored or cached on the server, and answers are shown for review. "Use lyrics" only fills the Lyrics box (written on "Save to file"); "Save timed (.lrc)" writes the sidecar, and the server refuses to overwrite one. Gotchas: answers are validated as text and size-limited like any outside data; `JSON` bodies are capped at 16 KB by default, so the tag save and the `.lrc` save pass their own larger limits (`TAG_BODY_LIMIT`, `LRC_BODY_LIMIT` in `server/app.ts`), without which a long lyric fails with "Request too large"; each result card has `dir="auto"` so it follows its title (a Hebrew or Arabic song gets a right-aligned, mirrored card; a Latin title with an Arabic part stays left-to-right); the result list is scrolled into view only after its slide-in animation finishes, because measuring during it is off by the slide distance. Tests point `lookupSources.lrclib` at a fake server and use invented lyrics only.
+
+## Where yt-dlp and ffmpeg come from
+
+The project ships neither (rule in [POSITIONING.md](POSITIONING.md)). The owner's own `docker compose up --build` or `npm run docker:update` fetches them on the owner's machine; the server never downloads or updates a program while it runs.
+
+| Program | Fetched from | When | Check |
+|---|---|---|---|
+| `yt-dlp` | The yt-dlp project's GitHub releases (`latest`, or the `YTDLP_VERSION` you pin) | Image build | SHA-256 against the release's own `SHA2-256SUMS`. This catches a broken download, not a compromised release, since both come from the same place. |
+| `ffmpeg`, `ffprobe` | Debian's package archive, through `apt-get` | Image build | Debian's signed package lists |
+| `deno` | The `denoland/deno:bin` image on Docker Hub (not pinned) | Image build | Image digest only |
+| Challenge solver scripts | GitHub, by yt-dlp itself | While a job runs, only if the owner turns on remote solvers (`--remote-components ejs:github`) | By yt-dlp |
+
+The `icecast` image contains Icecast from Alpine and neither program.
+
+- **The built image does contain yt-dlp and ffmpeg.** That is fine on the owner's machine, but pushing it to a registry would be distributing them. `housecast` in `compose.yaml` is a local name, not a registry address.
+- **CI builds the image** (`ci.yml`, and weekly in `image-refresh.yml`) on GitHub's machines to test it, then throws it away. Both workflows have a read-only token, so they cannot publish a package or a release.
+- **Guard:** `tests/distribution.test.ts` fails if a program or archive is tracked in git, an npm dependency carries either program, or a workflow gets write access or a publish step.
+- **Audit of 2026-12-20:** no binary or archive in the whole git history, no release, no CI artifact, no public GitHub package and no publish step in any past workflow. Private GitHub packages could not be listed (the login lacks `read:packages`).
 
 ## yt-dlp config in the container
 

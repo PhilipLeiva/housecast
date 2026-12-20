@@ -24,7 +24,7 @@
 
 ## ⚖️ Responsible use
 
-Housecast is a command builder. It writes a `yt-dlp` command for you to review and run; it does not download anything itself, and this project does not host, store or distribute any media or any copy of `yt-dlp`. Use it only for content you have the right to download: your own uploads, public-domain or Creative Commons material, or material the law and the site's terms allow you to save. What you download and how you use it is your responsibility. This is an independent project, not affiliated with `yt-dlp`, YouTube or any other site, provided as is with no warranty (see [LICENSE](LICENSE)). Why the project is shaped this way, and what it will not become, is in [docs/POSITIONING.md](docs/POSITIONING.md).
+Housecast writes a `yt-dlp` command for you to review and run in your own terminal or, if you choose, in a container you build and run on your own machine. This project does not download anything for you, and it does not host, store or distribute any media or any copy of `yt-dlp`. Use it only for content you have the right to download: your own uploads, public-domain or Creative Commons material, or material the law and the site's terms allow you to save. What you download and how you use it is your responsibility. This is an independent project, not affiliated with `yt-dlp`, YouTube or any other site, provided as is with no warranty (see [LICENSE](LICENSE)). Why the project is shaped this way, and what it will not become, is in [docs/POSITIONING.md](docs/POSITIONING.md).
 
 ## 🤔 Why Housecast?
 
@@ -103,7 +103,7 @@ Use any of the three on their own.
 
 ## 🐳 Run with Docker
 
-The container bundles the app, `yt-dlp`, `ffmpeg` and `deno`, so nothing else needs installing. It adds a **Run here** button under the generated command that runs the download inside the container and streams the log.
+There is no ready-made image to download: you build it on your own machine, and the build fetches `yt-dlp`, `ffmpeg` and `deno` from their own sources, so nothing else needs installing. Keep the built image to yourself: do not push it to a public registry. It adds a **Run here** button under the generated command that runs the download inside the container and streams the log.
 
 ```bash
 docker compose up --build

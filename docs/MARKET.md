@@ -72,7 +72,7 @@ Research notes, not legal advice. Sources are news and commentary; the primary d
 
 What it means for Housecast:
 - The posture in POSITIONING.md (self-hosted only, no bundled yt-dlp or ffmpeg image, no hosted service, no charging for downloading, responsible-use notice) is stricter than the rivals' and fits the pattern that tools escape trouble by not being services.
-- The IFPI move is the risk to watch: the maintainers of yt-dlp are named, so a project that bundles it is closer to the line than one that only calls it. Check how the container fetches yt-dlp (backlog #87 gates).
+- The IFPI move is the risk to watch: the maintainers of yt-dlp are named, so a project that bundles it is closer to the line than one that only calls it. Checked (#119): neither the repository nor any published image contains it; each user's own build fetches it ([ARCHITECTURE.md](ARCHITECTURE.md#where-yt-dlp-and-ffmpeg-come-from)).
 - The radio is the new exposure: a private link for invited friends is closer to private sharing than public broadcast, but licensing is the operator's job and a public listing would change the position. Keep the invite-only design and get advice before any directory announcement.
 - Subscriptions (#117) are repeated automated downloading and will draw the same attention as MeTube and Pinchflat; show the notice where one is created.
 - Not found: any rival's own legal disclaimer text, German section 95a enforcement detail, and the primary court opinions.
