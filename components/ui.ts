@@ -24,6 +24,9 @@ export const iconButton = (color = 'text-slate-400') =>
   `shrink-0 grid place-items-center w-9 h-9 rounded-full ${color} hover:bg-white/10 hover:text-white cursor-pointer transition active:scale-90`;
 export const ICON_BUTTON = iconButton();
 
+/** Padding of one row in a grouped list (Settings, the Download and Party cards). */
+export const CELL = 'px-5 sm:px-8 py-4';
+
 /** Text inputs, text areas and drop-downs. */
 export const FIELD =
   'rounded-xl border border-white/15 bg-white/5 text-slate-100 transition hover:border-white/25 focus:bg-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 aria-[invalid=true]:border-red-500 disabled:opacity-40';

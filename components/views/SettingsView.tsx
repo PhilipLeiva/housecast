@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { HiCog6Tooth, HiMoon, HiShieldCheck, HiSparkles } from 'react-icons/hi2';
+import { HiChevronRight } from 'react-icons/hi2';
 import { BROWSERS, IS_DEMO } from '../../constants';
 import type { AppConfig, Theme } from '../../types';
 import BackupPanel from '../BackupPanel';
-import Checkbox from '../Checkbox';
-import { button, FIELD } from '../ui';
+import Segmented from '../Segmented';
+import Toggle from '../Toggle';
+import { button, CELL, FIELD } from '../ui';
 
 const TEMPLATE_VARIABLES = [
   { label: 'Title', value: '%(title)s' },
@@ -17,13 +18,32 @@ const TEMPLATE_VARIABLES = [
 
 const TEMPLATE_PRESETS = [
   { label: 'Simple', value: '%(title)s.%(ext)s' },
-  { label: 'Organized', value: '%(uploader)s/%(title)s.%(ext)s' },
+  { label: 'By uploader', value: '%(uploader)s/%(title)s.%(ext)s' },
   { label: 'Playlist', value: '%(playlist)s/%(playlist_index)03d - %(title)s.%(ext)s' },
 ];
 
+const THEME_OPTIONS = [
+  { value: 'system', label: 'System' },
+  { value: 'vivid', label: 'Vivid' },
+  { value: 'dark', label: 'Dark' },
+] as const;
+
+const LABEL = 'block text-sm text-slate-100';
+const HINT = 'mt-1 text-xs text-slate-400';
+const CHIP = 'rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 transition hover:bg-white/20 cursor-pointer';
+
 /** Marks a setting that only changes the copyable command, not Run here, when connected to the container. */
 const CopyOnly: React.FC<{ show: boolean }> = ({ show }) =>
-  show ? <span className="ml-2 normal-case tracking-normal font-normal text-amber-400">(copied command only)</span> : null;
+  show ? <span className="ml-2 text-xs font-normal text-amber-400">copied command only</span> : null;
+
+/** A titled list of rows, with an optional note under it, like a phone's settings. */
+const Group: React.FC<{ title: string; footer?: React.ReactNode; children: React.ReactNode }> = ({ title, footer, children }) => (
+  <section aria-label={title} className="text-left">
+    <h3 className="mb-2 px-5 sm:px-8 text-xs font-semibold uppercase tracking-[0.15em] text-slate-400">{title}</h3>
+    <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/5 divide-y divide-white/10">{children}</div>
+    {footer && <p className="mt-2 px-5 sm:px-8 text-xs text-slate-500">{footer}</p>}
+  </section>
+);
 
 interface SettingsViewProps {
   /** Served by the container: Run here exists and ignores the path and target settings. */
@@ -71,279 +91,211 @@ const SettingsView: React.FC<SettingsViewProps> = ({
     const error = importFrom(await file.text());
     setShareMessage(error ? { ok: false, text: error } : { ok: true, text: 'Settings imported.' });
   };
+
   return (
-    <div className="space-y-6 view-enter">
+    <div className="space-y-8 view-enter">
       {container && (
-        <div className="bg-slate-800/50 rounded-xl border border-emerald-500/30 p-6 text-left">
-          <h3 className="font-semibold text-emerald-400 mb-2">You are connected to your container</h3>
-          <p className="text-sm text-slate-300 mb-3">
-            The page offers two ways to use a command, and these settings affect them differently:
-          </p>
-          <ul className="text-xs text-slate-300 space-y-2 list-disc list-inside">
-            <li>
-              <span className="font-semibold">Copy to your own terminal:</span> uses everything on this page, including your browser for
-              cookies, plus the target system and paths set on the Download tab.
-            </li>
-            <li>
-              <span className="font-semibold">Run here (in the container):</span> uses its own yt-dlp and ffmpeg and saves to{' '}
-              <span className="font-mono break-all">{downloadFolder ?? '/downloads'}</span>. It follows your download options and the output
-              template, but ignores the target system, the paths and the browser-cookies choice. For logins, put a{' '}
-              <span className="font-mono">cookies.txt</span> in the cookies folder and tick &quot;Use cookies.txt&quot; next to Run here.
-            </li>
-          </ul>
-          <p className="text-xs text-slate-400 mt-3">Settings marked (copied command only) do nothing for Run here.</p>
-        </div>
+        <p className="px-5 sm:px-8 text-left text-sm text-slate-400">
+          <span className="text-emerald-400">You are connected to your container.</span> Run here uses its own yt-dlp and ffmpeg and saves
+          to <span className="font-mono text-slate-300 break-all">{downloadFolder ?? '/downloads'}</span>, so settings marked copied command
+          only change just the command you copy.
+        </p>
       )}
 
-      {/* Appearance Settings */}
-      <div className="bg-slate-800/50 rounded-xl border border-slate-700 p-6">
-        <div className="flex items-center gap-2 mb-4 text-blue-400">
-          <HiMoon className="w-5 h-5" />
-          <h3 className="font-semibold text-sm uppercase tracking-wider">Appearance</h3>
-        </div>
-        <div>
-          <label htmlFor="theme-select" className="block text-xs font-semibold text-slate-400 mb-2">
-            Theme
-          </label>
-          <select
-            id="theme-select"
-            value={config.theme}
-            onChange={(e) => updateConfig('theme', e.target.value as Theme)}
-            className={`${FIELD} w-full px-3 py-2 text-sm`}
-          >
-            <option value="system">Match system</option>
-            <option value="vivid">Vivid</option>
-            <option value="dark">Dark (dimmed background)</option>
-          </select>
-          <p className="text-xs text-slate-400 mt-1">Match system follows your operating system's light or dark setting.</p>
-        </div>
-      </div>
-
-      {/* AI Configuration */}
-      {!IS_DEMO && (
-        <div className="bg-slate-800/50 rounded-xl border border-slate-700 p-6">
-          <div className="flex items-center gap-2 mb-4 text-purple-400">
-            <HiSparkles className="w-5 h-5" />
-            <h3 className="font-semibold text-sm uppercase tracking-wider">AI Configuration</h3>
+      <Group title="Appearance" footer="System follows your computer's light or dark setting.">
+        <div className={`${CELL} flex flex-wrap items-center gap-x-6 gap-y-3`}>
+          <span className="text-sm text-slate-100">Theme</span>
+          <div className="min-w-0 flex-1 sm:max-w-sm sm:ml-auto">
+            <Segmented label="Theme" options={THEME_OPTIONS} value={config.theme} onChange={(t) => updateConfig('theme', t as Theme)} />
           </div>
-          <div>
-            <label htmlFor="api-key" className="block text-xs font-semibold text-slate-400 mb-2">
-              Gemini API Key
+        </div>
+      </Group>
+
+      <Group
+        title="Downloads"
+        footer={`Links can be private. History stays on this device${container ? ' or on your container' : ''} and is never sent anywhere; it is left out of exported settings.`}
+      >
+        <div className={CELL}>
+          <label htmlFor="output-template" className={LABEL}>
+            File names
+          </label>
+          <input
+            id="output-template"
+            type="text"
+            value={config.outputTemplate}
+            spellCheck={false}
+            onChange={(e) => updateConfig('outputTemplate', e.target.value)}
+            className={`${FIELD} mt-2 w-full px-3 py-2 text-sm font-mono`}
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-xs text-slate-500">Start from</span>
+            {TEMPLATE_PRESETS.map((p) => (
+              <button key={p.label} type="button" onClick={() => updateConfig('outputTemplate', p.value)} title={p.value} className={CHIP}>
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-xs text-slate-500">Add</span>
+            {TEMPLATE_VARIABLES.map((v) => (
+              <button
+                key={v.label}
+                type="button"
+                onClick={() => updateConfig('outputTemplate', config.outputTemplate + v.value)}
+                title={`Append ${v.value}`}
+                className={CHIP}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="px-5 sm:px-8 py-1">
+          <Toggle
+            checked={config.keepHistory}
+            onChange={(v) => updateConfig('keepHistory', v)}
+            label="Keep history"
+            description={
+              config.keepHistory
+                ? 'Links you copy or run are remembered, with their title if you checked them. Pin one to keep it.'
+                : 'Nothing new is recorded. Clear what is already there from the History list on the Download tab.'
+            }
+          />
+        </div>
+      </Group>
+
+      <Group title="Sign-in">
+        <div className={CELL}>
+          <label htmlFor="cookies-select" className={LABEL}>
+            Use your browser login
+            <CopyOnly show={container} />
+          </label>
+          <p className={HINT}>For content you can already open in that browser, such as members-only videos.</p>
+          <select
+            id="cookies-select"
+            value={config.cookiesBrowser}
+            onChange={(e) => updateConfig('cookiesBrowser', e.target.value)}
+            className={`${FIELD} mt-2 w-full px-3 py-2 text-sm`}
+          >
+            {BROWSERS.map((b) => (
+              <option key={b.value} value={b.value} className="bg-slate-900">
+                {b.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <details className="group/fixes">
+          <summary className="flex items-center gap-3 px-5 sm:px-8 py-4 text-sm cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400">
+            <span className="font-medium text-slate-200">Fixes for errors</span>
+            <span className="ml-auto min-w-0 truncate text-slate-400">
+              {[config.useQuickJS && 'QuickJS', config.enableRemoteSolvers && 'Remote solvers'].filter(Boolean).join(' · ') || 'Off'}
+            </span>
+            <HiChevronRight
+              aria-hidden="true"
+              className="w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300 group-open/fixes:rotate-90"
+            />
+          </summary>
+          <div className="px-5 sm:px-8 pb-3 divide-y divide-white/10">
+            {container && (
+              <p className="pb-3 text-xs text-slate-400">
+                The container ships deno, so leave QuickJS off for Run here: QuickJS is not installed there.
+              </p>
+            )}
+            <Toggle
+              checked={config.useQuickJS}
+              onChange={(v) => updateConfig('useQuickJS', v)}
+              label="Use QuickJS engine"
+              description='Fixes "No supported runtime"'
+            />
+            <Toggle
+              checked={config.enableRemoteSolvers}
+              onChange={(v) => updateConfig('enableRemoteSolvers', v)}
+              label="Enable remote solvers"
+              description='Fixes "Signature solving failed" (--remote-components)'
+            />
+          </div>
+        </details>
+      </Group>
+
+      {!IS_DEMO && (
+        <Group title="AI Metadata" footer="The key is sent only to Google's API, from your browser.">
+          <div className={CELL}>
+            <label htmlFor="api-key" className={LABEL}>
+              Gemini API key
             </label>
             <input
               id="api-key"
               type="password"
               value={config.apiKey}
               onChange={(e) => updateConfig('apiKey', e.target.value)}
-              placeholder="Enter your Gemini API Key"
-              className={`${FIELD} w-full px-3 py-2 text-sm`}
+              placeholder="Needed for the AI Metadata tab"
+              className={`${FIELD} mt-2 w-full px-3 py-2 text-sm`}
             />
-            <p className="text-xs text-slate-400 mt-1">
-              Required for AI Metadata features. The key is sent only to Google's API from your browser.
-            </p>
-            <div className="mt-2">
-              <Checkbox
-                panel
-                accent="blue"
-                checked={rememberApiKey}
-                onChange={setRememberApiKey}
-                label="Remember the key on this device"
-                description={
-                  rememberApiKey
-                    ? 'Stored in this browser profile until you clear it.'
-                    : 'Kept for this browser tab only; forgotten when the tab closes.'
-                }
-              />
-            </div>
           </div>
-        </div>
+          <div className="px-5 sm:px-8 py-1">
+            <Toggle
+              checked={rememberApiKey}
+              onChange={setRememberApiKey}
+              label="Remember the key on this device"
+              description={
+                rememberApiKey ? 'Stored in this browser profile until you clear it.' : 'Kept for this tab only; forgotten when it closes.'
+              }
+            />
+          </div>
+        </Group>
       )}
 
-      {/* Authentication & Fixes Section (Moved) */}
-      <div className="bg-slate-800/50 rounded-xl border border-slate-700 p-6">
-        <div className="flex items-center gap-2 mb-4 text-orange-400">
-          <HiShieldCheck className="w-5 h-5" />
-          <h3 className="font-semibold text-sm uppercase tracking-wider">Authentication & Fixes</h3>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Cookies Selection */}
-          <div>
-            <label htmlFor="cookies-select" className="block text-xs font-semibold text-slate-400 mb-2">
-              Use your browser login (for content you can already access)
-              <CopyOnly show={container} />
-            </label>
-            <select
-              id="cookies-select"
-              value={config.cookiesBrowser}
-              onChange={(e) => updateConfig('cookiesBrowser', e.target.value)}
-              className={`${FIELD} w-full px-3 py-2 text-sm`}
-            >
-              {BROWSERS.map((b) => (
-                <option key={b.value} value={b.value}>
-                  {b.label}
-                </option>
-              ))}
-            </select>
-            <p className="text-xs text-slate-400 mt-1">Select the browser where you are logged into YouTube.</p>
-          </div>
-
-          {/* Javascript Engines */}
-          <div>
-            <p id="js-fixes-label" className="block text-xs font-semibold text-slate-400 mb-2">
-              SOLVE: Javascript & Signature Errors
-            </p>
-            {container && (
-              <p className="text-xs text-slate-400 mb-2">
-                The container ships deno, so leave &quot;Use QuickJS Engine&quot; off for Run here: QuickJS is not installed there.
-              </p>
-            )}
-            <div className="space-y-2" role="group" aria-labelledby="js-fixes-label">
-              {/* QuickJS Toggle */}
-              <Checkbox
-                panel
-                accent="orange"
-                checked={config.useQuickJS}
-                onChange={(v) => updateConfig('useQuickJS', v)}
-                label="Use QuickJS Engine"
-                description='Fixes "No supported runtime" error'
-              />
-
-              {/* Remote Solvers Toggle */}
-              <Checkbox
-                panel
-                accent="orange"
-                checked={config.enableRemoteSolvers}
-                onChange={(v) => updateConfig('enableRemoteSolvers', v)}
-                label="Enable Remote Solvers"
-                description='Fixes "Signature solving failed" (--remote-components)'
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-slate-800/50 rounded-xl border border-slate-700 p-6">
-        <h3 className="font-semibold text-slate-200 mb-1">History</h3>
-        <p className="text-xs text-slate-400 mb-3">
-          Links can be private. History stays on this device{container ? ' or on your container' : ''} and is never sent anywhere; it is
-          left out of exported settings.
-        </p>
-        <Checkbox
-          panel
-          accent="blue"
-          checked={config.keepHistory}
-          onChange={(v) => updateConfig('keepHistory', v)}
-          label="Keep history"
-          description={
-            config.keepHistory
-              ? 'Links you copy or run are remembered, with their title if you checked them. Pin one to keep it.'
-              : 'Nothing new is recorded. Clear what is already there from the History list on the Download tab.'
-          }
-        />
-      </div>
-
-      {!IS_DEMO && (
-        <div className="bg-slate-800/50 rounded-xl border border-slate-700 p-6">
-          <h3 className="font-semibold text-slate-200 mb-1">Share or back up settings</h3>
-          <p className="text-xs text-slate-400 mb-4">Export your options and paths to a file, or load one from another computer.</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <button onClick={download} className={button()}>
-              Export settings
-            </button>
-            <label htmlFor="import-settings" className={`${button()} focus-within:ring-2 focus-within:ring-emerald-400`}>
-              Import settings
-              <input
-                id="import-settings"
-                type="file"
-                accept="application/json,.json"
-                className="sr-only"
-                onChange={(e) => {
-                  void upload(e.target.files?.[0]);
-                  e.target.value = '';
-                }}
-              />
-            </label>
-          </div>
-          {shareMessage && (
-            <p
-              role={shareMessage.ok ? 'status' : 'alert'}
-              className={`mt-3 text-xs ${shareMessage.ok ? 'text-green-400' : 'text-red-400'}`}
-            >
-              {shareMessage.text}
-            </p>
-          )}
-        </div>
-      )}
-
-      {backup && <BackupPanel folder={backup.folder} exportText={exportText} />}
-
-      {/* Output template and reset */}
-      <div className="bg-slate-800/50 rounded-xl border border-slate-700 p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold text-slate-200 flex items-center gap-2">
-            <HiCog6Tooth className="w-4 h-4" />
-            Output and defaults
-          </h3>
-          <button
-            onClick={() => {
-              if (confirmReset) {
-                onReset();
-                setConfirmReset(false);
-              } else setConfirmReset(true);
-            }}
-            onBlur={() => setConfirmReset(false)}
-            className={button('quietDanger')}
-          >
-            {confirmReset ? 'Click again to confirm reset' : 'Reset Defaults'}
-          </button>
-        </div>
-
-        <div className="space-y-4">
-          <div className="space-y-1">
-            <div className="flex justify-between items-center">
-              <label htmlFor="output-template" className="text-xs uppercase text-slate-400 font-bold tracking-wider">
-                Output Template
-              </label>
-              <div className="relative group cursor-pointer">
-                <button className="text-xs text-blue-400 hover:text-blue-300 cursor-pointer underline decoration-dotted transition-colors">
-                  Presets
+      {(!IS_DEMO || backup) && (
+        <Group title="Back up and move">
+          {!IS_DEMO && (
+            <div className={CELL}>
+              <p className={LABEL}>Settings file</p>
+              <p className={HINT}>Your options and paths, to keep or to load on another computer.</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button onClick={download} className={button()}>
+                  Export settings
                 </button>
-                <div className="absolute right-0 bottom-full mb-2 w-64 bg-slate-800 border border-slate-700 rounded-lg shadow-xl p-1 hidden group-hover:block group-focus-within:block z-10">
-                  {TEMPLATE_PRESETS.map((p) => (
-                    <button
-                      key={p.label}
-                      onClick={() => updateConfig('outputTemplate', p.value)}
-                      className="block w-full text-left px-3 py-2 text-xs text-slate-300 hover:bg-slate-700 hover:text-white rounded transition-colors"
-                    >
-                      <span className="font-semibold block text-blue-400">{p.label}</span>
-                      <span className="text-xs text-slate-400 truncate block font-mono">{p.value}</span>
-                    </button>
-                  ))}
-                </div>
+                <label htmlFor="import-settings" className={`${button()} focus-within:ring-2 focus-within:ring-emerald-400`}>
+                  Import settings
+                  <input
+                    id="import-settings"
+                    type="file"
+                    accept="application/json,.json"
+                    className="sr-only"
+                    onChange={(e) => {
+                      void upload(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
               </div>
-            </div>
-            <input
-              id="output-template"
-              type="text"
-              value={config.outputTemplate}
-              onChange={(e) => updateConfig('outputTemplate', e.target.value)}
-              className={`${FIELD} w-full px-3 py-2 text-xs font-mono`}
-            />
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              {TEMPLATE_VARIABLES.map((v) => (
-                <button
-                  key={v.label}
-                  onClick={() => updateConfig('outputTemplate', config.outputTemplate + v.value)}
-                  className={button()}
-                  title={`Append ${v.value}`}
+              {shareMessage && (
+                <p
+                  role={shareMessage.ok ? 'status' : 'alert'}
+                  className={`mt-3 text-xs ${shareMessage.ok ? 'text-emerald-400' : 'text-red-400'}`}
                 >
-                  {v.label}
-                </button>
-              ))}
+                  {shareMessage.text}
+                </p>
+              )}
             </div>
-          </div>
-        </div>
+          )}
+          {backup && <BackupPanel folder={backup.folder} exportText={exportText} />}
+        </Group>
+      )}
+
+      <div className="text-center">
+        <button
+          onClick={() => {
+            if (confirmReset) {
+              onReset();
+              setConfirmReset(false);
+            } else setConfirmReset(true);
+          }}
+          onBlur={() => setConfirmReset(false)}
+          className={button('quietDanger', 'md')}
+        >
+          {confirmReset ? 'Click again to confirm reset' : 'Reset to defaults'}
+        </button>
       </div>
     </div>
   );

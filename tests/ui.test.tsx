@@ -12,7 +12,7 @@ import { trackFromFile, usePlayer } from '../hooks/usePlayer';
 import { mediaType } from '../lib/media';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
-import Checkbox from '../components/Checkbox';
+import Toggle from '../components/Toggle';
 import InstallExtension from '../components/InstallExtension';
 import ErrorBoundary from '../components/ErrorBoundary';
 
@@ -28,11 +28,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Checkbox', () => {
+describe('Toggle', () => {
   it('toggles with the keyboard and by clicking its label', async () => {
     const onChange = vi.fn();
-    render(<Checkbox checked={false} onChange={onChange} label="Add Metadata" />);
-    const box = screen.getByRole('checkbox', { name: 'Add Metadata' });
+    render(<Toggle checked={false} onChange={onChange} label="Add Metadata" />);
+    const box = screen.getByRole('switch', { name: 'Add Metadata' });
     box.focus();
     await userEvent.keyboard(' ');
     await userEvent.click(screen.getByText('Add Metadata'));
@@ -41,7 +41,7 @@ describe('Checkbox', () => {
   });
   it('does not fire when disabled', async () => {
     const onChange = vi.fn();
-    render(<Checkbox checked={false} onChange={onChange} label="X" disabled />);
+    render(<Toggle checked={false} onChange={onChange} label="X" disabled />);
     await userEvent.click(screen.getByText('X'));
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -394,7 +394,7 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Linux' }));
     await userEvent.click(screen.getByRole('button', { name: /settings/i }));
     expect(screen.queryByRole('radiogroup', { name: 'Your computer' })).toBeNull();
-    for (const label of ['Theme', 'Gemini API Key', 'Output Template']) {
+    for (const label of ['Theme', 'Gemini API key', 'File names']) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
     expect(screen.queryByLabelText('yt-dlp')).toBeNull();
@@ -414,10 +414,10 @@ describe('App', () => {
   it('keeps the API key out of localStorage unless remembered', async () => {
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: /settings/i }));
-    await userEvent.type(screen.getByLabelText('Gemini API Key'), 'k-secret');
+    await userEvent.type(screen.getByLabelText('Gemini API key'), 'k-secret');
     expect(JSON.stringify(localStorage)).not.toContain('k-secret');
     expect(sessionStorage.getItem('dl-commander-api-key')).toBe('k-secret');
-    await userEvent.click(screen.getByRole('checkbox', { name: /remember the key/i }));
+    await userEvent.click(screen.getByRole('switch', { name: /remember the key/i }));
     expect(localStorage.getItem('dl-commander-api-key')).toBe('k-secret');
   });
 
@@ -426,7 +426,7 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
     await userEvent.click(screen.getByRole('radio', { name: 'Linux' }));
     await userEvent.click(screen.getByRole('button', { name: /settings/i }));
-    const reset = screen.getByRole('button', { name: 'Reset Defaults' });
+    const reset = screen.getByRole('button', { name: 'Reset to defaults' });
     await userEvent.click(reset);
     expect(within(document.body).getByRole('button', { name: /click again to confirm/i })).toBeTruthy();
   });
