@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { HiPlay, HiStop } from 'react-icons/hi2';
+import { HiArrowDownTray, HiChevronRight, HiStop } from 'react-icons/hi2';
 import type { CommandConfig } from '../types';
 import { looksLikePlaylist } from '../lib/args';
 import { latestProgress, needsLoginHint, ytDlpAgeDays } from '../lib/progress';
@@ -16,7 +16,7 @@ import {
   type JobStatus,
   type JobSummary,
 } from '../lib/runner';
-import Checkbox from './Checkbox';
+import Toggle from './Toggle';
 import type { Player } from '../hooks/usePlayer';
 import FileList from './FileList';
 import SaveAsPlaylist from './SaveAsPlaylist';
@@ -31,6 +31,13 @@ const STATUS_STYLE: Record<JobStatus, string> = {
   failed: 'text-red-400',
   cancelled: 'text-slate-400',
 };
+const STATUS_TEXT: Record<JobStatus, string> = { running: 'Downloading', done: 'Done', failed: 'Failed', cancelled: 'Cancelled' };
+
+/** Folded rows at the foot of the card, like Locations in the copy view. */
+const ROW = 'border-t border-white/10 text-left';
+const SUMMARY =
+  'flex items-center gap-3 px-5 sm:px-8 py-4 text-sm cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400';
+const CHEVRON = 'w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300';
 
 const OLD_YTDLP_DAYS = 90;
 
@@ -168,62 +175,144 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, onRun, runR
   const running = status === 'running';
   const progress = running ? latestProgress(lines) : null;
   const age = ytDlpAgeDays(health.ytDlp ?? null);
+  const folder = health.hostDownloadDir ?? health.downloadDir;
+  const empty = !config.url.trim();
   return (
-    <div ref={panelRef} className="mt-6 bg-slate-800/50 rounded-xl border border-slate-700 p-4 text-left">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-slate-400">
-          <span className="font-semibold text-slate-200">Run here (in the container)</span> · yt-dlp {health.ytDlp ?? 'not found'} · files
-          are saved to <code className="font-mono break-all">{health.hostDownloadDir ?? health.downloadDir}</code>
-          {status && (
+    <>
+      <div ref={panelRef} className="overflow-hidden rounded-3xl border border-white/10 bg-white/5">
+        <div className="px-5 sm:px-8 py-8 sm:py-10 text-center">
+          {running ? (
+            <div className="mx-auto max-w-md">
+              <progress
+                value={progress?.percent}
+                max={100}
+                aria-label="Download progress"
+                className="block w-full h-1.5 overflow-hidden rounded-full appearance-none [&::-webkit-progress-bar]:bg-white/10 [&::-webkit-progress-value]:bg-emerald-400 [&::-webkit-progress-value]:transition-all [&::-moz-progress-bar]:bg-emerald-400"
+              />
+              <p className="mt-3 text-sm tabular-nums text-slate-300">
+                {progress
+                  ? [`${progress.percent.toFixed(0)}%`, progress.speed, progress.eta && `${progress.eta} left`].filter(Boolean).join(' · ')
+                  : 'Starting...'}
+              </p>
+              <button onClick={() => jobId && cancelJob(jobId)} className={`mt-6 ${button('secondary', 'md')}`}>
+                <HiStop className="w-4 h-4" /> Cancel
+              </button>
+            </div>
+          ) : (
             <>
-              {' '}
-              · <span className={STATUS_STYLE[status]}>{status}</span>
+              <button
+                ref={runButtonRef}
+                onClick={onRunClick}
+                disabled={empty}
+                className={`w-full sm:w-auto sm:min-w-64 ${button('primary', 'lg')}`}
+              >
+                <HiArrowDownTray aria-hidden="true" className="w-5 h-5" />
+                {confirmPlaylist ? 'Download the whole playlist' : 'Start download'}
+              </button>
+              <p role="status" className="mt-5 text-sm text-slate-400">
+                {status === 'failed' ? (
+                  <>
+                    <span className={STATUS_STYLE.failed}>Failed.</span> The log below says why.
+                  </>
+                ) : status === 'cancelled' ? (
+                  'Cancelled.'
+                ) : (
+                  <>
+                    {status === 'done' ? (
+                      <span className={STATUS_STYLE.done}>Done. Saved to </span>
+                    ) : empty ? (
+                      'Paste a link above to download it. Saves to '
+                    ) : (
+                      'Saves to '
+                    )}
+                    <span className="font-mono text-slate-300 break-all">{folder}</span>
+                  </>
+                )}
+              </p>
             </>
           )}
+          {confirmPlaylist && (
+            <p role="alert" className="mx-auto mt-4 max-w-lg text-sm text-amber-300">
+              This link looks like a playlist, so every item in it will be downloaded. To limit it, choose "Only this video" or enter
+              playlist items under Options, or press the button again to continue.
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="mx-auto mt-4 max-w-lg text-sm text-red-400">
+              {error}
+            </p>
+          )}
+          {status === 'failed' && needsLoginHint(lines) && (
+            <p role="alert" className="mx-auto mt-4 max-w-lg text-sm text-amber-300">
+              {health.cookiesFile
+                ? 'YouTube says this video is unavailable. If you can play it in your browser, turn on "Use cookies.txt" and try again; the cookies may need re-exporting.'
+                : 'YouTube says this video is unavailable. If you can play it in your browser, it probably needs your login: export cookies.txt from a signed-in private window and save it as cookies/cookies.txt next to compose.yaml, then try again.'}
+            </p>
+          )}
+          {age !== null && age > OLD_YTDLP_DAYS && (
+            <p className="mx-auto mt-4 max-w-lg text-xs text-amber-300">
+              This yt-dlp is {age} days old. Sites change often, so downloads may fail. Update it with{' '}
+              <code className="font-mono">npm run docker:update</code>.
+            </p>
+          )}
+          {playlists.available && made.length > 1 && (
+            <div className="mx-auto max-w-md text-left">
+              <SaveAsPlaylist key={jobId} files={made} store={playlists} />
+            </div>
+          )}
         </div>
-        {running ? (
-          <button onClick={() => jobId && cancelJob(jobId)} className={button('danger', 'md')}>
-            <HiStop className="w-4 h-4" /> Cancel
-          </button>
-        ) : (
-          <button ref={runButtonRef} onClick={onRunClick} disabled={!config.url.trim()} className={button('primary', 'md')}>
-            <HiPlay className="w-4 h-4" /> {confirmPlaylist ? 'Run the whole playlist' : 'Run here'}
-          </button>
+
+        {health.cookiesFile && (
+          <div className="border-t border-white/10 px-5 sm:px-8">
+            <Toggle checked={useCookies} onChange={setUseCookies} label="Use cookies.txt" description="For videos that need a login" />
+          </div>
         )}
-      </div>
-      {confirmPlaylist && (
-        <p role="alert" className="mt-2 text-sm text-yellow-400">
-          This link looks like a playlist, so every item in it will be downloaded. Choose "Only this video" or enter playlist items under
-          More options to limit it, or click the green button again to continue.
-        </p>
-      )}
-      {age !== null && age > OLD_YTDLP_DAYS && (
-        <p className="mt-2 text-xs text-yellow-400">
-          This yt-dlp is {age} days old. Sites change often, so downloads may fail. Update it with{' '}
-          <code className="font-mono">npm run docker:update</code>.
-        </p>
-      )}
-      {status === 'failed' && needsLoginHint(lines) && (
-        <p role="alert" className="mt-2 text-sm text-yellow-400">
-          {health.cookiesFile
-            ? 'YouTube says this video is unavailable. If you can play it in your browser, tick "Use cookies.txt" and run it again; the cookies may need re-exporting.'
-            : 'YouTube says this video is unavailable. If you can play it in your browser, it probably needs your login: export cookies.txt from a signed-in private window and save it as cookies/cookies.txt next to compose.yaml, then run it again.'}
-        </p>
-      )}
-      {health.cookiesFile && (
-        <div className="mt-3">
-          <Checkbox checked={useCookies} onChange={setUseCookies} label="Use cookies.txt (for videos that need a login)" />
-        </div>
-      )}
-      <p className="mt-2 text-xs text-slate-400">
-        {health.hostDownloadDir?.startsWith('.')
-          ? 'That folder is next to compose.yaml on your computer. '
-          : 'That folder is on your computer. '}
-        Run here uses the options above and the output template, but not the target system or path settings, because the container has its
-        own yt-dlp and ffmpeg. You can also save any file from the list below.
-        {health.authRequired && (
-          <>
-            {' '}
+        {lines.length > 0 && (
+          <details key={`${jobId}-${status}`} open={status === 'failed'} className={`${ROW} group/log`}>
+            <summary className={SUMMARY}>
+              <span className="font-medium text-slate-200">Log</span>
+              <span className="ml-auto text-slate-400">{lines.length} lines</span>
+              <HiChevronRight aria-hidden="true" className={`${CHEVRON} group-open/log:rotate-90`} />
+            </summary>
+            <pre
+              role="log"
+              aria-live="polite"
+              ref={logRef}
+              className="mx-5 sm:mx-8 mb-5 max-h-72 overflow-auto panel-scroll rounded-xl bg-black/30 p-3 text-xs font-mono text-slate-300 whitespace-pre-wrap break-all"
+            >
+              {lines.join('\n')}
+            </pre>
+          </details>
+        )}
+        {past.length > 0 && (
+          <details className={`${ROW} group/past`}>
+            <summary className={SUMMARY}>
+              <span className="font-medium text-slate-200">Past runs</span>
+              <span className="ml-auto text-slate-400">{past.length}</span>
+              <HiChevronRight aria-hidden="true" className={`${CHEVRON} group-open/past:rotate-90`} />
+            </summary>
+            <ul className="px-5 sm:px-8 pb-4 max-h-60 overflow-auto panel-scroll divide-y divide-white/10">
+              {past.map((j) => (
+                <li key={j.id} className="flex items-center gap-3 py-2 text-xs">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-slate-200" title={j.url}>
+                      {j.url}
+                    </span>
+                    <span className="text-slate-400">
+                      <span className={STATUS_STYLE[j.status]}>{STATUS_TEXT[j.status]}</span> · {new Date(j.startedAt).toLocaleString()}
+                    </span>
+                  </span>
+                  <button onClick={() => showPast(j)} className={`shrink-0 ${button('quiet')}`}>
+                    View log
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        <div className={`${ROW} flex flex-wrap items-center gap-x-3 gap-y-1 px-5 sm:px-8 py-3 text-xs text-slate-500`}>
+          <span>{health.ytDlp ? `yt-dlp ${health.ytDlp}` : 'yt-dlp version unknown'}</span>
+          {health.authRequired && (
             <button
               onClick={() =>
                 logout().then(() => {
@@ -231,67 +320,23 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, onRun, runR
                   reload();
                 })
               }
-              className="underline hover:text-slate-200 cursor-pointer"
+              className="ml-auto underline decoration-dotted hover:text-slate-200 cursor-pointer"
             >
               Sign out
             </button>
-          </>
-        )}
-      </p>
-      {progress && (
-        <div className="mt-3">
-          <div className="flex justify-between text-xs text-slate-400 mb-1">
-            <span>{progress.percent.toFixed(1)}%</span>
-            <span>{[progress.speed, progress.eta && `ETA ${progress.eta}`].filter(Boolean).join(' · ')}</span>
-          </div>
-          <progress
-            value={progress.percent}
-            max={100}
-            aria-label="Download progress"
-            className="w-full h-2 [&::-webkit-progress-bar]:bg-slate-700 [&::-webkit-progress-value]:bg-emerald-500 [&::-moz-progress-bar]:bg-emerald-500 rounded"
-          />
+          )}
         </div>
-      )}
-      {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
-      {lines.length > 0 && (
-        <pre
-          role="log"
-          aria-live="polite"
-          ref={logRef}
-          className="mt-3 max-h-72 overflow-auto bg-slate-950 rounded-lg p-3 text-xs font-mono text-slate-300 whitespace-pre-wrap break-all"
-        >
-          {lines.join('\n')}
-        </pre>
-      )}
-      {playlists.available && made.length > 1 && <SaveAsPlaylist key={jobId} files={made} store={playlists} />}
+      </div>
+
       {files.length > 0 && (
-        <div className="mt-4">
-          <h4 className="text-xs font-semibold text-slate-300 mb-2">Downloaded files ({files.length})</h4>
+        <section aria-labelledby="downloads-heading" className="mt-10 text-left">
+          <h2 id="downloads-heading" className="mb-3 px-1 text-lg font-semibold text-slate-100">
+            Downloads <span className="font-normal text-slate-400">{files.length}</span>
+          </h2>
           <FileList files={files} player={player} playlists={playlists} onDelete={trash} />
-        </div>
+        </section>
       )}
-      {past.length > 0 && (
-        <details className="mt-4">
-          <summary className="text-xs font-semibold text-slate-300 cursor-pointer select-none">Past runs ({past.length})</summary>
-          <ul className="mt-2 space-y-1 max-h-48 overflow-auto">
-            {past.map((j) => (
-              <li key={j.id} className="flex items-center justify-between gap-3 text-xs bg-slate-900/60 rounded px-3 py-1.5">
-                <span className="truncate text-slate-300" title={j.url}>
-                  {j.url}
-                </span>
-                <span className="shrink-0 flex items-center gap-3 text-slate-400">
-                  <span className={STATUS_STYLE[j.status]}>{j.status}</span>
-                  {new Date(j.startedAt).toLocaleString()}
-                  <button onClick={() => showPast(j)} className={button('quiet')}>
-                    View log
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </div>
+    </>
   );
 };
 

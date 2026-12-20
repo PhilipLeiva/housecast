@@ -448,8 +448,8 @@ describe('more options', () => {
     const user = userEvent.setup();
     render(<App />);
     await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
-    await user.click(screen.getByRole('button', { name: /Video/ }));
-    await user.click(screen.getByText('More options'));
+    await user.click(screen.getByRole('radio', { name: 'Video' }));
+    await user.click(screen.getByText('Options'));
     await user.selectOptions(screen.getByLabelText('Video quality'), '720');
     expect(document.querySelector('code')?.textContent).toContain('height<=720');
     const speed = screen.getByLabelText('Speed limit');
@@ -464,7 +464,7 @@ describe('more options', () => {
     render(<App />);
     await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
     await user.click(screen.getByRole('button', { name: /Copy Command/ }));
-    expect(await screen.findByText(/History \(1\)/)).toBeTruthy();
+    expect((await screen.findByText('History')).closest('summary')!.textContent).toBe('History1');
     expect(writeText).toHaveBeenCalledWith(document.querySelector('code')!.textContent);
   });
 });
@@ -509,7 +509,7 @@ describe('copied command', () => {
     await user.click(screen.getByRole('button', { name: /Copy Command/ }));
     expect(exec).toHaveBeenCalledWith('copy');
     expect(screen.getByText('Command copied')).toBeTruthy();
-    expect(await screen.findByText(/History \(1\)/)).toBeTruthy();
+    expect((await screen.findByText('History')).closest('summary')!.textContent).toBe('History1');
     // Another command: it has not been copied.
     await user.type(screen.getByLabelText('Media URL'), 'w');
     expect(screen.queryByText('Command copied')).toBeNull();
@@ -524,7 +524,7 @@ describe('copied command', () => {
     await user.click(screen.getByRole('button', { name: /Copy Command/ }));
     expect(await screen.findByText(/The command is selected/)).toBeTruthy();
     expect(window.getSelection()?.toString()).toBe(document.querySelector('code')!.textContent);
-    expect(screen.queryByText(/History \(1\)/)).toBeNull();
+    expect(screen.queryByText('History')).toBeNull();
   });
 });
 
@@ -567,11 +567,39 @@ describe('container-aware wording', () => {
     const user = userEvent.setup();
     render(<App />);
     expect((await screen.findAllByText(/Container connected/)).length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: /Copy to my terminal/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Run here ?The container/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Copy to my terminal' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Run here' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /Settings/ }));
     expect(await screen.findByText(/You are connected to your container/)).toBeTruthy();
     expect(screen.getAllByText(/copied command only/).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('download options', () => {
+  it('folds the options into one row that says what is on, and each switch changes the command', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    const row = screen.getByText('Options').closest('summary')!;
+    expect(row.textContent).toContain('Metadata · Thumbnail');
+    await user.click(row);
+    const metadata = screen.getByRole('switch', { name: /Add metadata/ });
+    expect((metadata as HTMLInputElement).checked).toBe(true);
+    expect(document.querySelector('code')?.textContent).toContain('--embed-metadata');
+    await user.click(metadata);
+    expect(document.querySelector('code')?.textContent).not.toContain('--embed-metadata');
+    expect(row.textContent).not.toContain('Metadata');
+  });
+
+  it('only listing the formats turns off the Video and Audio choice', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    await user.click(screen.getByText('Options'));
+    await user.click(screen.getByRole('switch', { name: /Only list the formats/ }));
+    expect(document.querySelector('code')?.textContent).toContain('--list-formats');
+    expect((screen.getByRole('radio', { name: 'Video' }) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText('Options').closest('summary')!.textContent).toContain('List formats only');
   });
 });
 
@@ -592,33 +620,45 @@ describe('download mode', () => {
     serve();
     const user = userEvent.setup();
     const { unmount } = render(<App />);
-    await screen.findByText(/Run here \(in the container\)/);
+    await screen.findByText(/Saves to/);
     expect(screen.queryByRole('button', { name: /Copy Command/ })).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Your computer' })).toBeNull();
     expect(screen.queryByLabelText('yt-dlp')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: /Copy to my terminal/ }));
+    await user.click(screen.getByRole('radio', { name: 'Copy to my terminal' }));
     expect(screen.getByRole('radiogroup', { name: 'Your computer' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Copy Command/ })).toBeTruthy();
-    expect(screen.queryByText(/Run here \(in the container\)/)).toBeNull();
-    expect(screen.getByRole('button', { name: /Copy to my terminal/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByText(/Saves to/)).toBeNull();
+    expect((screen.getByRole('radio', { name: 'Copy to my terminal' }) as HTMLInputElement).checked).toBe(true);
     await vi.waitFor(() => expect(stored().config.downloadMode).toBe('copy'));
 
     unmount();
     render(<App />);
     expect(await screen.findByRole('button', { name: /Copy Command/ })).toBeTruthy();
-    expect(screen.queryByText(/Run here \(in the container\)/)).toBeNull();
+    expect(screen.queryByText(/Saves to/)).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: /^Run here ?The container/ }));
-    expect(await screen.findByText(/Run here \(in the container\)/)).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: 'Run here' }));
+    expect(await screen.findByText(/Saves to/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Copy Command/ })).toBeNull();
+  });
+
+  it('Run here has one download button, off until there is a link, and says where files go', async () => {
+    serve();
+    const user = userEvent.setup();
+    render(<App />);
+    const start = (await screen.findByRole('button', { name: 'Start download' })) as HTMLButtonElement;
+    expect(start.disabled).toBe(true);
+    expect(screen.getByRole('status').textContent).toMatch(/Paste a link above.*Saves to \/downloads/);
+    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    expect(start.disabled).toBe(false);
+    expect(screen.getByText(/yt-dlp 2026\.12\.06/)).toBeTruthy();
   });
 
   it('has no switch and always shows the command without a container', async () => {
     render(<App />);
     expect(await screen.findByText(/only builds the command/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Copy Command/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Copy to my terminal/ })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Copy to my terminal' })).toBeNull();
   });
 });
 

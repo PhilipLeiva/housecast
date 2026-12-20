@@ -31,7 +31,7 @@ describe('history panel', () => {
     render(
       <HistoryPanel history={[plain, titled]} where="container" keep onUse={onUse} onPin={onPin} onRemove={onRemove} onClear={noop} />,
     );
-    expect(screen.getByText(/History \(2, 1 pinned\)/)).toBeTruthy();
+    expect(screen.getByText('History').closest('summary')!.textContent).toBe('History2, 1 pinned');
     expect(screen.getByText(/The Band · 3:35/)).toBeTruthy();
     expect(screen.getByText(/Kept on your container/)).toBeTruthy();
     const rows = screen.getAllByRole('listitem');

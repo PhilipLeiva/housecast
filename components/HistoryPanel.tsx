@@ -1,5 +1,5 @@
 import React from 'react';
-import { HiStar, HiXMark } from 'react-icons/hi2';
+import { HiChevronRight, HiStar, HiXMark } from 'react-icons/hi2';
 import type { HistoryEntry } from '../lib/history';
 import { thumbUrl } from '../lib/runner';
 import { describe } from './LinkCheck';
@@ -26,14 +26,21 @@ const HistoryPanel: React.FC<Props> = ({ history, where, keep, error, onUse, onP
   // Only the container keeps pictures. Until one link has one, the rows stay as they are.
   const pictures = where === 'container' && history.some((e) => e.info?.thumb);
   return (
-    <details className="mt-6 bg-slate-800/50 border border-slate-700 rounded-xl text-left">
-      <summary className="px-4 py-3 cursor-pointer text-sm font-semibold text-slate-200 select-none">
-        History ({history.length}
-        {pinned ? `, ${pinned} pinned` : ''})
+    <details className="group/history mt-6 overflow-hidden rounded-3xl border border-white/10 bg-white/5 text-left">
+      <summary className="flex items-center gap-3 px-5 sm:px-8 py-4 text-sm cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400">
+        <span className="font-medium text-slate-200">History</span>
+        <span className="ml-auto text-slate-400">
+          {history.length}
+          {pinned ? `, ${pinned} pinned` : ''}
+        </span>
+        <HiChevronRight
+          aria-hidden="true"
+          className="w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300 group-open/history:rotate-90"
+        />
       </summary>
-      <div className="px-4 pb-4">
+      <div className="px-5 sm:px-8 pb-5">
         {!keep && <p className="mb-2 text-xs text-amber-300">History is off in Settings: new links are not recorded.</p>}
-        <ul className="divide-y divide-slate-700">
+        <ul className="divide-y divide-white/10">
           {sorted.map((e) => (
             <li key={`${e.at}-${e.url}-${e.command}`} className="py-2 flex items-center justify-between gap-2">
               <button
