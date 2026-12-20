@@ -113,7 +113,7 @@ const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) 
             <p className="text-sm text-slate-300">
               Once you have installed `yt-dlp` and `ffmpeg` and they are available in your system's PATH, click the button below. This will
               change the status indicator to "yt-dlp ready". If the tools are installed elsewhere, please provide the full paths under{' '}
-              <strong>Paths</strong> on the Download tab, shown when you copy the command to your terminal.
+              <strong>Locations</strong> on the Download tab, shown when you copy the command to your terminal.
             </p>
             <button onClick={onConfirmInstall} className={button('ai', 'md')}>
               I have installed the required tools
@@ -143,8 +143,8 @@ const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) 
               </ul>
             </li>
             <li className="pl-2">
-              <strong className="text-slate-200">Configure Output (Optional):</strong> Set the output path under <strong>Paths</strong>,
-              above the command, and the filename template in <strong>Settings</strong>.
+              <strong className="text-slate-200">Configure Output (Optional):</strong> Set the output path under <strong>Locations</strong>,
+              below the command, and the filename template in <strong>Settings</strong>.
             </li>
             <li className="pl-2">
               <strong className="text-slate-200">Generate & Execute:</strong> The app automatically builds the command in the terminal
