@@ -62,7 +62,7 @@ const ModeNotice: React.FC<Props> = ({ health, mode, onMode }) => {
           'Run here',
           <>
             The container downloads for you with its own tools, nothing to install. Saves to{' '}
-            <span className="font-mono break-all">{folder}</span>. Path settings do not apply.
+            <span className="font-mono break-all">{folder}</span>.
           </>,
           <HiPlay className="w-5 h-5 shrink-0" />,
         )}
