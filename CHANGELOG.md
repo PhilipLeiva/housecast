@@ -5,7 +5,11 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Changed
-- The target operating system, Windows terminal and the yt-dlp, FFmpeg and output paths moved from Settings to the Download tab, above the command box, so they show only when you copy the command to your own terminal. The paths are folded under "Paths".
+- The target operating system, Windows terminal and the yt-dlp, FFmpeg and output paths moved from Settings to the Download tab, next to the command, so they show only when you copy the command to your own terminal. The paths are folded under "Locations", which also says where files are saved.
+- Download tab: a new look for "Copy to my terminal". Pick your computer and terminal with one click, read the command in plain type, and copy it with one large button; a line under it says which app to open and which keys paste there.
+
+### Fixed
+- Copy Command works when the app is opened over plain http on your home network, where browsers offer no clipboard. If copying is refused, the command is left selected so you can copy it yourself.
 
 ### Added
 - Party tab: a notice where you start or plan a broadcast. Music licences are up to you as the broadcaster, and the listen link is for people you invite. The README says more.

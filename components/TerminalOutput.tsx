@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { HiClipboard, HiCheck } from 'react-icons/hi2';
-import { CommandConfig } from '../types';
-import { OS, WindowsTerminal } from '../constants';
-import { buildYtDlpCommand, isPlaceholder } from '../lib/commands';
-import { button } from './ui';
+import React, { useRef } from 'react';
+import { HiExclamationTriangle } from 'react-icons/hi2';
+import type { CommandConfig } from '../types';
+import type { OS, WindowsTerminal } from '../constants';
+import { buildYtDlpTokens, type TokenKind } from '../lib/commands';
+import CopyButton from './CopyButton';
 
 interface TerminalOutputProps {
   config: CommandConfig;
@@ -12,62 +12,96 @@ interface TerminalOutputProps {
   onCopy?: (command: string) => void;
 }
 
+/** Brightness, not colour: what you chose stands out, the flags around it recede. */
+const TOKEN_STYLE: Record<TokenKind, string> = {
+  program: 'text-white font-semibold',
+  flag: 'text-slate-400 whitespace-nowrap',
+  value: 'text-slate-100',
+};
+
+/** The app to open and the keys that paste there; they differ per terminal. */
+const pasteSteps = (os: OS, terminal: WindowsTerminal): { app: string; keys: string[]; enter: string } => {
+  if (os === 'mac') return { app: 'Terminal', keys: ['⌘', 'V'], enter: 'Return' };
+  if (os === 'windows') {
+    if (terminal === 'gitbash') return { app: 'Git Bash', keys: ['Shift', 'Insert'], enter: 'Enter' };
+    if (terminal === 'wsl') return { app: 'WSL', keys: ['Ctrl', 'Shift', 'V'], enter: 'Enter' };
+    return { app: terminal === 'powershell' ? 'PowerShell' : 'Command Prompt', keys: ['Ctrl', 'V'], enter: 'Enter' };
+  }
+  return { app: 'your terminal', keys: ['Ctrl', 'Shift', 'V'], enter: 'Enter' };
+};
+
+const Key: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <kbd className="inline-block min-w-6 rounded-md bg-white/10 px-1.5 py-0.5 text-center font-sans text-xs text-slate-200">{children}</kbd>
+);
+
+/** The command, one button to copy it, and where to paste it. */
 const TerminalOutput: React.FC<TerminalOutputProps> = ({ config, os, winTerminal, onCopy }) => {
-  const [copied, setCopied] = useState(false);
+  const codeRef = useRef<HTMLElement>(null);
+  const empty = !config.url.trim();
+  const result = buildYtDlpTokens(config, os, winTerminal);
+  const tokens = 'tokens' in result ? result.tokens : [];
+  const command = tokens.map((t) => t.text).join(' ');
+  const steps = pasteSteps(os, winTerminal);
 
-  const getTerminalPrompt = () => {
-    if (os === 'windows') {
-      switch (winTerminal) {
-        case 'powershell':
-          return 'PS C:\\Users\\user>';
-        case 'wsl':
-          return 'user@host:~$';
-        case 'native':
-        default:
-          return 'C:\\Users\\user>';
-      }
-    }
-    return 'user@host:~$';
-  };
-
-  const command = buildYtDlpCommand(config, os, winTerminal);
-
-  const handleCopy = () => {
-    if (isPlaceholder(command)) return;
-    navigator.clipboard.writeText(command);
-    onCopy?.(command);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  /** Without the clipboard API (plain http on a home network): select the command, so it can also be copied by hand. */
+  const selectAndCopy = () => {
+    if (!codeRef.current) return false;
+    window.getSelection()?.selectAllChildren(codeRef.current);
+    return document.execCommand?.('copy') ?? false;
   };
 
   return (
-    <div className="w-full bg-slate-900 rounded-xl overflow-hidden shadow-2xl border border-slate-700 mt-8">
-      {/* Terminal Header */}
-      <div className="bg-slate-800 px-4 py-2 flex items-center justify-between border-b border-slate-700">
-        <div className="flex items-center space-x-2">
-          <div className="w-3 h-3 rounded-full bg-red-500"></div>
-          <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-          <div className="w-3 h-3 rounded-full bg-green-500"></div>
-          <span className="ml-3 text-xs text-slate-400 font-mono">{getTerminalPrompt()}</span>
-        </div>
-        <button
-          onClick={handleCopy}
-          disabled={isPlaceholder(command)}
-          className={`${button()} ${copied ? '!bg-emerald-500/20 !text-emerald-300' : ''}`}
+    <div className="px-5 sm:px-8 py-8 sm:py-10 text-center">
+      {empty ? (
+        <p className="py-4 text-lg text-slate-400">Paste a link above and your command appears here.</p>
+      ) : 'error' in result ? (
+        <p role="alert" className="mx-auto flex max-w-lg items-start justify-center gap-2 py-4 text-left text-sm text-amber-300">
+          <HiExclamationTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+          {result.error.replace(/^# /, '')}
+        </p>
+      ) : (
+        <code
+          ref={codeRef}
+          dir="ltr"
+          className="block max-h-80 overflow-y-auto panel-scroll text-left font-mono text-sm sm:text-base leading-relaxed sm:leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] selection:bg-emerald-500/30"
         >
-          {copied ? <HiCheck className="w-3 h-3" /> : <HiClipboard className="w-3 h-3" />}
-          <span aria-live="polite">{copied ? 'Copied' : 'Copy Command'}</span>
-        </button>
-      </div>
+          {tokens.map((t, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && ' '}
+              <span className={TOKEN_STYLE[t.kind]}>{t.text}</span>
+            </React.Fragment>
+          ))}
+        </code>
+      )}
 
-      {/* Terminal Body */}
-      <div className="p-6 font-mono text-sm leading-relaxed overflow-x-auto custom-scrollbar">
-        <div className="flex">
-          <span className="text-green-400 mr-2">➜</span>
-          <span className="text-blue-400 mr-2">~</span>
-          <code className="text-slate-100 whitespace-pre-wrap break-all selection:bg-blue-500/30">{command}</code>
-        </div>
+      <div className="mt-8 grid sm:inline-grid sm:min-w-64">
+        {/* Keyed by the command: "Copied" must not stay on once the command is another one. */}
+        <CopyButton
+          key={command}
+          text={command}
+          label="Copy Command"
+          done="Command copied"
+          failed="Could not copy. The command is selected; copy it by hand."
+          tone="primary"
+          size="lg"
+          disabled={!command}
+          fallback={selectAndCopy}
+          onCopied={() => onCopy?.(command)}
+        />
       </div>
+      {command && (
+        <p className="view-enter mt-5 text-sm leading-7 text-slate-400">
+          Open {steps.app}, press{' '}
+          <span className="whitespace-nowrap">
+            {steps.keys.map((k) => (
+              <React.Fragment key={k}>
+                <Key>{k}</Key>{' '}
+              </React.Fragment>
+            ))}
+          </span>
+          then <Key>{steps.enter}</Key>
+        </p>
+      )}
     </div>
   );
 };

@@ -11,7 +11,7 @@ const TONE = {
   quietDanger: 'text-red-400 hover:bg-red-500/15 hover:text-red-300',
 } as const;
 
-const SIZE = { sm: 'px-3 py-1.5 text-xs', md: 'px-4 py-2 text-sm' } as const;
+const SIZE = { sm: 'px-3 py-1.5 text-xs', md: 'px-4 py-2 text-sm', lg: 'px-8 py-3 text-base' } as const;
 
 export const button = (tone: keyof typeof TONE = 'secondary', size: keyof typeof SIZE = 'sm') =>
   `${BUTTON_BASE} ${TONE[tone]} ${SIZE[size]}`;

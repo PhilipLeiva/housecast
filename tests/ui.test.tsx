@@ -391,23 +391,23 @@ describe('App', () => {
   it('keeps paths per target and labels every settings field', async () => {
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
-    await userEvent.selectOptions(screen.getByLabelText('Target Operating System'), 'linux');
+    await userEvent.click(screen.getByRole('radio', { name: 'Linux' }));
     await userEvent.click(screen.getByRole('button', { name: /settings/i }));
-    expect(screen.queryByLabelText('Target Operating System')).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Your computer' })).toBeNull();
     for (const label of ['Theme', 'Gemini API Key', 'Output Template']) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
-    expect(screen.queryByLabelText('yt-dlp Binary')).toBeNull();
+    expect(screen.queryByLabelText('yt-dlp')).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
-    for (const label of ['FFmpeg Path', 'Output Path']) expect(screen.getByLabelText(label)).toBeTruthy();
-    const binary = () => screen.getByLabelText('yt-dlp Binary') as HTMLInputElement;
-    const target = (os: string) => userEvent.selectOptions(screen.getByLabelText('Target Operating System'), os);
+    for (const label of ['FFmpeg', 'Save to']) expect(screen.getByLabelText(label)).toBeTruthy();
+    const binary = () => screen.getByLabelText('yt-dlp') as HTMLInputElement;
+    const target = (name: string) => userEvent.click(screen.getByRole('radio', { name }));
     await userEvent.clear(binary());
     await userEvent.type(binary(), '/my/yt-dlp');
-    await target('mac');
+    await target('macOS');
     expect(binary().value).not.toBe('/my/yt-dlp');
-    await target('linux');
+    await target('Linux');
     expect(binary().value).toBe('/my/yt-dlp');
   });
 
@@ -424,7 +424,7 @@ describe('App', () => {
   it('asks twice before resetting settings', async () => {
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
-    await userEvent.selectOptions(screen.getByLabelText('Target Operating System'), 'linux');
+    await userEvent.click(screen.getByRole('radio', { name: 'Linux' }));
     await userEvent.click(screen.getByRole('button', { name: /settings/i }));
     const reset = screen.getByRole('button', { name: 'Reset Defaults' });
     await userEvent.click(reset);
@@ -464,7 +464,67 @@ describe('more options', () => {
     render(<App />);
     await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
     await user.click(screen.getByRole('button', { name: /Copy Command/ }));
-    expect(screen.getByText(/History \(1\)/)).toBeTruthy();
+    expect(await screen.findByText(/History \(1\)/)).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith(document.querySelector('code')!.textContent);
+  });
+});
+
+describe('copied command', () => {
+  const clipboard = (value: unknown) => Object.defineProperty(navigator, 'clipboard', { value, configurable: true });
+  const execCommand = (value: unknown) => Object.defineProperty(document, 'execCommand', { value, configurable: true });
+  afterEach(() => execCommand(undefined));
+
+  it('has nothing to copy until there is a link', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const copy = async () => (await screen.findByRole('button', { name: /Copy Command/ })) as HTMLButtonElement;
+    expect((await copy()).disabled).toBe(true);
+    expect(screen.getByText(/your command appears here/)).toBeTruthy();
+    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    expect((await copy()).disabled).toBe(false);
+  });
+
+  it('says where to paste, per system and terminal', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    const steps = () => screen.getByText(/^Open /).textContent;
+    await user.click(screen.getByRole('radio', { name: 'macOS' }));
+    expect(steps()).toBe('Open Terminal, press ⌘ V then Return');
+    expect(screen.queryByRole('radiogroup', { name: 'Your terminal' })).toBeNull();
+    await user.click(screen.getByRole('radio', { name: 'Windows' }));
+    await user.click(screen.getByRole('radio', { name: 'PowerShell' }));
+    expect(steps()).toBe('Open PowerShell, press Ctrl V then Enter');
+    await user.click(screen.getByRole('radio', { name: 'Git Bash' }));
+    expect(steps()).toBe('Open Git Bash, press Shift Insert then Enter');
+  });
+
+  it('copies without the clipboard API, as on a plain http address', async () => {
+    const user = userEvent.setup();
+    const exec = vi.fn(() => true);
+    render(<App />);
+    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    clipboard(undefined);
+    execCommand(exec);
+    await user.click(screen.getByRole('button', { name: /Copy Command/ }));
+    expect(exec).toHaveBeenCalledWith('copy');
+    expect(screen.getByText('Command copied')).toBeTruthy();
+    expect(await screen.findByText(/History \(1\)/)).toBeTruthy();
+    // Another command: it has not been copied.
+    await user.type(screen.getByLabelText('Media URL'), 'w');
+    expect(screen.queryByText('Command copied')).toBeNull();
+  });
+
+  it('leaves the command selected and out of History when nothing can copy it', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    clipboard({ writeText: vi.fn().mockRejectedValue(new Error('denied')) });
+    execCommand(() => false);
+    await user.click(screen.getByRole('button', { name: /Copy Command/ }));
+    expect(await screen.findByText(/The command is selected/)).toBeTruthy();
+    expect(window.getSelection()?.toString()).toBe(document.querySelector('code')!.textContent);
+    expect(screen.queryByText(/History \(1\)/)).toBeNull();
   });
 });
 
@@ -534,11 +594,11 @@ describe('download mode', () => {
     const { unmount } = render(<App />);
     await screen.findByText(/Run here \(in the container\)/);
     expect(screen.queryByRole('button', { name: /Copy Command/ })).toBeNull();
-    expect(screen.queryByLabelText('Target Operating System')).toBeNull();
-    expect(screen.queryByLabelText('yt-dlp Binary')).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Your computer' })).toBeNull();
+    expect(screen.queryByLabelText('yt-dlp')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: /Copy to my terminal/ }));
-    expect(screen.getByLabelText('Target Operating System')).toBeTruthy();
+    expect(screen.getByRole('radiogroup', { name: 'Your computer' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Copy Command/ })).toBeTruthy();
     expect(screen.queryByText(/Run here \(in the container\)/)).toBeNull();
     expect(screen.getByRole('button', { name: /Copy to my terminal/ }).getAttribute('aria-pressed')).toBe('true');

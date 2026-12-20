@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { HiMusicalNote, HiQuestionMarkCircle, HiVideoCamera } from 'react-icons/hi2';
+import { HiMusicalNote, HiVideoCamera } from 'react-icons/hi2';
 import type { OS, WindowsTerminal } from '../../constants';
 import type { AppConfig } from '../../types';
 import AdvancedOptions from '../AdvancedOptions';
 import Checkbox from '../Checkbox';
+import CommandPaths from '../CommandPaths';
 import HistoryPanel from '../HistoryPanel';
 import LinkCheck from '../LinkCheck';
 import LinkPreview, { type PreviewSite } from '../LinkPreview';
@@ -271,25 +272,13 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
         <section>
           <ModeNotice health={health} mode={config.downloadMode} onMode={(m) => updateConfig('downloadMode', m)} />
           {showCommand && (
-            <>
-              <TargetEnvironment os={os} terminal={terminal} setTarget={setTarget} config={config} updateConfig={updateConfig} />
-              <div className="relative group">
-                <TerminalOutput config={config} os={os} winTerminal={terminal} onCopy={(c) => save(c, 'copy')} />
-                <div className="absolute top-2 right-2 text-slate-400 opacity-50 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-                  <div
-                    className="relative group/tooltip rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-                    tabIndex={0}
-                    role="note"
-                    aria-label="Web browsers cannot run terminal commands. Copy and paste this command into your terminal app."
-                  >
-                    <HiQuestionMarkCircle className="w-4 h-4" />
-                    <span className="absolute bottom-full right-0 mb-2 w-48 bg-slate-900 text-slate-300 text-xs text-center rounded-md p-2 opacity-0 group-hover/tooltip:opacity-100 group-focus-within/tooltip:opacity-100 transition-opacity pointer-events-none shadow-lg border border-slate-700">
-                      Web browsers cannot run terminal commands. Copy and paste this command into your terminal app.
-                    </span>
-                  </div>
-                </div>
+            <div className="mt-4 overflow-hidden rounded-3xl border border-white/10 bg-white/5">
+              <div className="px-3 sm:px-8 pt-5 sm:pt-8">
+                <TargetEnvironment os={os} terminal={terminal} setTarget={setTarget} />
               </div>
-            </>
+              <TerminalOutput config={config} os={os} winTerminal={terminal} onCopy={(c) => save(c, 'copy')} />
+              <CommandPaths config={config} updateConfig={updateConfig} />
+            </div>
           )}
           {showRun && (
             <RunPanel

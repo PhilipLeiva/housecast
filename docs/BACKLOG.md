@@ -222,6 +222,7 @@ From the market review of 2026-12-15 (see [MARKET.md](MARKET.md)). The build is 
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
 | 114 | ✅ Download page: choose Run here or Copy to my terminal | S | - | Done: with a container the page asks how to download and shows only that way (the run panel, or the command box); the choice is kept in the browser (`downloadMode`, default Run here). Without a container only the command shows. Checked at 320 px and after a reload. |
+| 125 | ✅ Download page: redesign the "Copy to my terminal" view | S | opus | Done 2026-12-20: one card with the system and terminal as segmented controls, the command in plain type, one large copy button, paste steps per terminal, and the paths folded under Locations. Copying also works on plain http. Checked at 320, 390, 768 and 1200 px with a long link and a long folder path. |
 | 115 | ✅ Purge the old screenshot from GitHub's cache | S | haiku | Done 2026-12-19: instead of asking Support, the GitHub repo was deleted and recreated with the rewritten history (same name, description and settings; no forks, releases or secrets existed). Dependabot reopened its 7 PRs and CI passes. The old CI history (119 runs) was exported first to a folder outside the repo. Still to do locally: delete the `backup-pre-rewrite` and `v1-root` branches once nothing needs them, since they still hold the old image. Details in [ARCHITECTURE.md](ARCHITECTURE.md#history-rewrite-2026-12-19). |
 
 ## P2: listener page layout
