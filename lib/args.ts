@@ -136,6 +136,9 @@ export const buildYtDlpArgs = (o: YtDlpOptions): Arg[] => {
       const q = o.videoQuality;
       if (q && q !== 'best') args.push('-f', { value: `bv*[height<=${Number(q)}]+ba/b[height<=${Number(q)}]` });
       if (o.videoContainer && o.videoContainer !== 'auto') args.push('--merge-output-format', o.videoContainer);
+      // WebM cannot hold a cover, so yt-dlp would fall back to MKV. Prefer MP4 video and M4A audio instead,
+      // which keep the cover and play everywhere. Resolution still comes first; ext only breaks ties.
+      else if (o.embedThumbnail) args.push('-S', 'res,ext:mp4:m4a');
       if (o.subtitles && o.subtitleLangs && isValidSubtitleLangs(o.subtitleLangs)) {
         args.push('--write-subs', '--write-auto-subs', '--sub-langs', { value: o.subtitleLangs });
         if (o.embedSubtitles) args.push('--embed-subs');
@@ -187,4 +190,13 @@ export const looksLikePlaylist = (url: string, o: Pick<YtDlpOptions, 'stripUrlPa
   const host = u.hostname.toLowerCase();
   if (YOUTUBE_HOSTS.has(host)) return u.pathname === '/playlist' || u.searchParams.has('list');
   return /\/(playlist|sets|album|albums)\//.test(u.pathname) || u.pathname.endsWith('/playlist');
+};
+
+/** A YouTube Music link: almost always wanted as audio, though yt-dlp fetches the video unless told otherwise. */
+export const isMusicLink = (url: string): boolean => {
+  try {
+    return new URL(url.trim()).hostname.toLowerCase() === 'music.youtube.com';
+  } catch {
+    return false;
+  }
 };

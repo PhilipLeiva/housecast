@@ -151,6 +151,12 @@ describe('extra yt-dlp options', () => {
       expect(buildYtDlpCommand({ ...video, userAgent }, 'linux', 'native')).not.toContain('--user-agent');
     }
   });
+  it('prefers MP4 and M4A when a cover goes into a video of automatic container', () => {
+    expect(buildYtDlpCommand({ ...video, embedThumbnail: true }, 'linux', 'native')).toContain('-S res,ext:mp4:m4a');
+    expect(buildYtDlpCommand({ ...video, embedThumbnail: false }, 'linux', 'native')).not.toContain('-S ');
+    expect(buildYtDlpCommand({ ...video, embedThumbnail: true, videoContainer: 'mkv' }, 'linux', 'native')).not.toContain('-S ');
+    expect(buildYtDlpCommand({ ...base, embedThumbnail: true }, 'linux', 'native')).not.toContain('-S ');
+  });
   it('ignores video-only options in audio mode', () => {
     const cmd = buildYtDlpCommand({ ...base, videoQuality: '720', videoContainer: 'mkv', subtitles: true }, 'linux', 'native');
     expect(cmd).not.toMatch(/height|merge-output|write-subs/);

@@ -9,6 +9,7 @@ import LinkCheck from '../LinkCheck';
 import LinkPreview, { type PreviewSite } from '../LinkPreview';
 import { useHistory } from '../../hooks/useHistory';
 import type { Player } from '../../hooks/usePlayer';
+import { isMusicLink } from '../../lib/args';
 import { buildYtDlpCommand } from '../../lib/commands';
 import { snapshotOf, type HistoryEntry, type LinkInfo } from '../../lib/history';
 import ModeNotice from '../ModeNotice';
@@ -193,6 +194,17 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
             disabled={config.listFormats}
           />
           <p className="mt-3 text-sm text-slate-400">{config.listFormats ? 'Lists the formats, downloads nothing' : format}</p>
+          {!config.isAudioOnly && !config.listFormats && isMusicLink(config.url) && (
+            <p role="status" className="mx-auto mt-3 max-w-md text-sm text-amber-300">
+              This is a YouTube Music link, so you probably want the song, not its video.{' '}
+              <button
+                onClick={() => updateConfig('isAudioOnly', true)}
+                className="underline decoration-dotted hover:text-amber-200 cursor-pointer"
+              >
+                Switch to Audio
+              </button>
+            </p>
+          )}
         </div>
         <DownloadOptions config={config} updateConfig={updateConfig} os={os} container={Boolean(health)} />
       </div>
