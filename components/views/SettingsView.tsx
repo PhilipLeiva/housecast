@@ -3,9 +3,10 @@ import { HiChevronRight } from 'react-icons/hi2';
 import { BROWSERS, IS_DEMO } from '../../constants';
 import type { AppConfig, Theme } from '../../types';
 import BackupPanel from '../BackupPanel';
+import Group from '../Group';
 import Segmented from '../Segmented';
 import Toggle from '../Toggle';
-import { button, CELL, FIELD } from '../ui';
+import { button, CELL, FIELD, FOLD_SUMMARY } from '../ui';
 
 const TEMPLATE_VARIABLES = [
   { label: 'Title', value: '%(title)s' },
@@ -35,15 +36,6 @@ const CHIP = 'rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 transiti
 /** Marks a setting that only changes the copyable command, not Run here, when connected to the container. */
 const CopyOnly: React.FC<{ show: boolean }> = ({ show }) =>
   show ? <span className="ml-2 text-xs font-normal text-amber-400">copied command only</span> : null;
-
-/** A titled list of rows, with an optional note under it, like a phone's settings. */
-const Group: React.FC<{ title: string; footer?: React.ReactNode; children: React.ReactNode }> = ({ title, footer, children }) => (
-  <section aria-label={title} className="text-left">
-    <h3 className="mb-2 px-5 sm:px-8 text-xs font-semibold uppercase tracking-[0.15em] text-slate-400">{title}</h3>
-    <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/5 divide-y divide-white/10">{children}</div>
-    {footer && <p className="mt-2 px-5 sm:px-8 text-xs text-slate-500">{footer}</p>}
-  </section>
-);
 
 interface SettingsViewProps {
   /** Served by the container: Run here exists and ignores the path and target settings. */
@@ -185,7 +177,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
           </select>
         </div>
         <details className="group/fixes">
-          <summary className="flex items-center gap-3 px-5 sm:px-8 py-4 text-sm cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400">
+          <summary className={FOLD_SUMMARY}>
             <span className="font-medium text-slate-200">Fixes for errors</span>
             <span className="ml-auto min-w-0 truncate text-slate-400">
               {[config.useQuickJS && 'QuickJS', config.enableRemoteSolvers && 'Remote solvers'].filter(Boolean).join(' · ') || 'Off'}

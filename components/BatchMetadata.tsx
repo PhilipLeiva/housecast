@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
+import { HiChevronRight, HiSparkles } from 'react-icons/hi2';
 import { GEMINI_MODEL } from '../constants';
 import { fetchMetadataSuggestions } from '../lib/gemini';
 import { MAX_BATCH_URLS, parseUrlList } from '../lib/urls';
 import type { AppConfig, MetadataFields } from '../types';
-import { button, FIELD } from './ui';
+import { button, FIELD, FOLD_SUMMARY } from './ui';
 
 type Row = { url: string; state: 'waiting' | 'running' | 'done' | 'error'; fields?: Partial<MetadataFields>; error?: string };
 
@@ -44,12 +45,23 @@ const BatchMetadata: React.FC<Props> = ({ config, setMetadata }) => {
     setRunning(false);
   };
 
+  const done = rows.filter((r) => r.state === 'done').length;
+
   return (
-    <details className="bg-slate-800/50 rounded-xl border border-slate-700">
-      <summary className="px-6 py-4 cursor-pointer text-sm font-semibold text-slate-200 select-none">Batch: several links at once</summary>
-      <div className="px-6 pb-6 space-y-3">
-        <label htmlFor="batch-urls" className="block text-xs uppercase text-slate-400 font-bold tracking-wider">
-          Links, one per line (up to {MAX_BATCH_URLS})
+    <details className="group/batch overflow-hidden rounded-3xl border border-white/10 bg-white/5 text-left">
+      <summary className={FOLD_SUMMARY}>
+        <span className="font-medium text-slate-200">Several links at once</span>
+        <span className="ml-auto min-w-0 truncate text-slate-400">
+          {running ? `${done} of ${rows.length}` : rows.length ? `${done} ready` : `Up to ${MAX_BATCH_URLS}`}
+        </span>
+        <HiChevronRight
+          aria-hidden="true"
+          className="w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300 group-open/batch:rotate-90"
+        />
+      </summary>
+      <div className="px-5 sm:px-8 pb-6 space-y-3">
+        <label htmlFor="batch-urls" className="block text-sm text-slate-100">
+          Links, one per line
         </label>
         <textarea
           id="batch-urls"
@@ -64,12 +76,13 @@ const BatchMetadata: React.FC<Props> = ({ config, setMetadata }) => {
           {parsed.truncated && `, only the first ${MAX_BATCH_URLS} will be used`}. Each link is one request to Gemini with your key, and the
           model only sees the link, so check every result before using it.
         </p>
-        <div className="flex gap-2">
-          <button onClick={start} disabled={running} className={button('ai')}>
-            {running ? 'Analyzing...' : 'Analyze all'}
+        <div className="flex flex-wrap gap-2">
+          <button onClick={start} disabled={running} aria-busy={running} className={button('ai', 'md')}>
+            <HiSparkles aria-hidden="true" className="w-4 h-4" />
+            {running ? 'Asking…' : 'Suggest tags for all'}
           </button>
           {running && (
-            <button onClick={() => (stopRef.current = true)} className={button()}>
+            <button onClick={() => (stopRef.current = true)} className={button('secondary', 'md')}>
               Stop after this one
             </button>
           )}
@@ -80,11 +93,11 @@ const BatchMetadata: React.FC<Props> = ({ config, setMetadata }) => {
           </p>
         )}
         {rows.length > 0 && (
-          <ul className="divide-y divide-slate-700" aria-live="polite">
+          <ul className="divide-y divide-white/10" aria-live="polite">
             {rows.map((r) => (
               <li key={r.url} className="py-2 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="truncate text-xs text-slate-300" title={r.url}>
+                  <div dir="ltr" className="truncate font-mono text-xs text-slate-300" title={r.url}>
                     {r.url}
                   </div>
                   <div className="text-xs text-slate-400">
@@ -97,7 +110,7 @@ const BatchMetadata: React.FC<Props> = ({ config, setMetadata }) => {
                 </div>
                 {r.state === 'done' && r.fields && (
                   <button onClick={() => setMetadata((prev) => ({ ...prev, ...r.fields }))} className={`shrink-0 ${button()}`}>
-                    Load into editor
+                    Use these tags
                   </button>
                 )}
               </li>

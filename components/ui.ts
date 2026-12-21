@@ -27,6 +27,10 @@ export const ICON_BUTTON = iconButton();
 /** Padding of one row in a grouped list (Settings, the Download and Party cards). */
 export const CELL = 'px-5 sm:px-8 py-4';
 
+/** The summary of a folded row in a grouped list: label, value on the right, then a chevron that turns when open. */
+export const FOLD_SUMMARY =
+  'flex items-center gap-3 px-5 sm:px-8 py-4 text-sm cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400';
+
 /** Text inputs, text areas and drop-downs. */
 export const FIELD =
   'rounded-xl border border-white/15 bg-white/5 text-slate-100 transition hover:border-white/25 focus:bg-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 aria-[invalid=true]:border-red-500 disabled:opacity-40';

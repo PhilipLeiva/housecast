@@ -437,9 +437,23 @@ describe('App', () => {
     render(<App />);
     await userEvent.type(screen.getByLabelText('Media URL'), 'https://vimeo.com/1');
     await userEvent.click(screen.getByRole('button', { name: /ai metadata/i }));
-    await userEvent.click(screen.getByRole('button', { name: 'Analyze URL' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Suggest tags' }));
     expect(screen.getByRole('alert').textContent).toMatch(/api key/i);
     expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('builds a copyable ffmpeg command from the tags and clears them', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /ai metadata/i }));
+    const clear = screen.getByRole('button', { name: 'Clear all' });
+    expect((clear as HTMLButtonElement).disabled).toBe(true);
+    await user.type(screen.getByLabelText('Album artist'), 'Someone');
+    expect(screen.getByRole('region', { name: 'Write them into the file' }).textContent).toContain('album_artist=Someone');
+    expect(screen.getByRole('button', { name: 'Copy command' })).toBeTruthy();
+    expect(screen.getByText('1 of 13 filled')).toBeTruthy();
+    await user.click(clear);
+    expect((screen.getByLabelText('Album artist') as HTMLInputElement).value).toBe('');
   });
 });
 

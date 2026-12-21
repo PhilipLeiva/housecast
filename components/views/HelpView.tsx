@@ -165,13 +165,13 @@ const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) 
                 <li>
                   Go to <strong>Settings</strong>.
                 </li>
-                <li>Under "Authentication", select the browser where you are logged in (e.g., Chrome).</li>
+                <li>Under "Sign-in", pick the browser where you are logged in (e.g., Chrome).</li>
               </ol>
             </div>
             <div className="bg-slate-900/50 p-4 rounded-lg border border-slate-700/50">
               <h4 className="font-semibold text-slate-200 text-sm mb-2">AI Metadata Issues</h4>
               <p className="text-xs text-slate-400 mb-2">
-                The "AI Metadata" feature uses Google's Gemini to suggest tags. If "Analyze URL" fails:
+                The "AI Metadata" feature uses Google's Gemini to suggest tags. If "Suggest tags" fails:
               </p>
               <ul className="list-disc list-inside text-xs text-slate-400 space-y-1">
                 <li>
@@ -179,7 +179,9 @@ const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) 
                   panel.
                 </li>
                 <li>Check your internet connection.</li>
-                <li>Verify the video title is descriptive enough for AI analysis.</li>
+                <li>
+                  Paste the title and channel under <strong>What the site says</strong>: without it the model only sees the link.
+                </li>
               </ul>
             </div>
           </div>
