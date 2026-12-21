@@ -24,6 +24,7 @@ import SignInForm from './SignInForm';
 import { serverStorage } from '../lib/playlistStore';
 import { usePlaylists } from '../hooks/usePlaylists';
 import { button } from './ui';
+import { loadUseCookies, saveUseCookies } from '../lib/cookiesPref';
 
 const STATUS_STYLE: Record<JobStatus, string> = {
   running: 'text-yellow-400',
@@ -60,7 +61,11 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, onRun, runR
   const [error, setError] = useState<string | null>(null);
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [past, setPast] = useState<JobSummary[]>([]);
-  const [useCookies, setUseCookies] = useState(false);
+  const [useCookies, setUseCookies] = useState(loadUseCookies);
+  const chooseCookies = (on: boolean) => {
+    setUseCookies(on);
+    saveUseCookies(on);
+  };
   // The link and options the user was warned about; a different link or option set is a new question.
   const [warnedKey, setWarnedKey] = useState<string | null>(null);
   const sourceRef = useRef<EventSource | null>(null);
@@ -271,7 +276,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, onRun, runR
 
         {health.cookiesFile && (
           <div className="border-t border-white/10 px-5 sm:px-8">
-            <Toggle checked={useCookies} onChange={setUseCookies} label="Use cookies.txt" description="For videos that need a login" />
+            <Toggle checked={useCookies} onChange={chooseCookies} label="Use cookies.txt" description="For videos that need a login" />
           </div>
         )}
         {lines.length > 0 && (
