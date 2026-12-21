@@ -102,13 +102,14 @@ const Header: React.FC<HeaderProps> = ({ view, home, setView, hasConfirmedInstal
                 key={tab}
                 onClick={() => setView(open ? home : tab)}
                 aria-pressed={open}
+                aria-label={label}
                 className={`${TAB} ${open ? on : `border-white/10 bg-white/5 text-slate-300 ${hover}`}`}
               >
                 <Icon aria-hidden="true" className="w-5 h-5 sm:w-4 sm:h-4" />
                 <span className="font-medium text-xs sm:text-sm whitespace-nowrap">
-                  {/* The fill says it is open on a phone; wider screens have room to say how to leave. */}
-                  {open && <span className="hidden sm:inline">Close </span>}
-                  {open ? short : label}
+                  {/* The same words open or closed, so the tabs never change width; the fill says which is open. */}
+                  <span className="sm:hidden">{short}</span>
+                  <span className="hidden sm:inline">{label}</span>
                 </span>
               </button>
             );
