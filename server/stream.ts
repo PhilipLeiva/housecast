@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { createServer, request, type ClientRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { basename, dirname, extname } from 'node:path';
 import type { StreamHealth } from '../lib/runner.ts';
+import { toPlainText, type LyricLine } from '../lib/lyrics.ts';
 import type { Tags } from '../lib/tags.ts';
 import { ICON_PNG, ICON_SVG } from './icon.ts';
 import { HEAD_START_SECONDS, LEVELS, PROBE_BYTES, SOURCES, type Level } from './levels.ts';
@@ -75,6 +76,8 @@ export interface StationOptions {
   /** Tags of a resolved file (artist, album, date, lyrics). */
   tags?: (file: string) => Promise<Tags | undefined>;
   duration?: (file: string) => Promise<number | undefined>;
+  /** The timed lines of the .lrc file beside a playlist item, if there is one: the listener page follows them. */
+  lines?: (item: string) => Promise<LyricLine[] | undefined>;
   /** The cover picture inside a resolved file, if it has one. */
   artwork?: (file: string) => Promise<{ type: string; data: Buffer } | undefined>;
   /** The same picture as a small JPEG, for the lists of songs. */
@@ -130,6 +133,8 @@ interface Track {
   title: string;
   tags: Tags;
   song: Listed;
+  /** Timed lyrics from a .lrc file beside the track. */
+  lines?: LyricLine[];
   /** Cover picture. */
   art?: { type: string; data: Buffer };
   /** When listeners hear it begin (ms since epoch) and its length in seconds, if known. */
@@ -408,6 +413,12 @@ export const createStation = (opts: StationOptions) => {
       })
       .catch(() => undefined);
     void opts
+      .lines?.(item)
+      .then((lines) => {
+        track.lines = lines;
+      })
+      .catch(() => undefined);
+    void opts
       .artwork?.(file)
       .then((art) => {
         track.art = art;
@@ -650,7 +661,8 @@ export const createStation = (opts: StationOptions) => {
           artist: on?.tags.artist ?? '',
           album: on?.tags.album ?? '',
           date: on?.tags.date ?? '',
-          lyrics: Boolean(on?.tags.lyrics),
+          lyrics: Boolean(on?.tags.lyrics || on?.lines),
+          synced: Boolean(on?.lines),
           listeners: listeners.size,
           // Seconds, not times of day: the clock of the listener's device may be wrong.
           startsIn: startsAt && !show ? Math.max(0, (startsAt - Date.now()) / 1000) : null,
@@ -660,10 +672,18 @@ export const createStation = (opts: StationOptions) => {
         return res.writeHead(200, { ...noindex, 'Content-Type': 'application/json' }).end(req.method === 'HEAD' ? undefined : body);
       }
       if (path === `/listen/${token}.lyrics`) {
-        const lyrics = onAir(show)?.tags.lyrics;
+        const on = onAir(show);
+        const lyrics = on?.tags.lyrics || (on?.lines && toPlainText(on.lines));
         if (!lyrics) return refuse(404, 'No lyrics');
         const head = { ...noindex, 'Content-Type': 'text/plain; charset=utf-8', 'Content-Security-Policy': 'sandbox' };
         return res.writeHead(200, head).end(req.method === 'HEAD' ? undefined : lyrics);
+      }
+      if (path === `/listen/${token}.synced`) {
+        // `[seconds, line]` pairs, to follow along with the elapsed time the page already has.
+        const lines = onAir(show)?.lines;
+        if (!lines) return refuse(404, 'No timed lyrics');
+        const head = { ...noindex, 'Content-Type': 'application/json', 'Content-Security-Policy': 'sandbox' };
+        return res.writeHead(200, head).end(req.method === 'HEAD' ? undefined : JSON.stringify(lines.map((l) => [l.time, l.text])));
       }
       if (path === `/listen/${token}.art`) {
         const art = onAir(show)?.art;

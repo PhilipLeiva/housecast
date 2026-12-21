@@ -6,7 +6,7 @@ import { LISTENER_PAGE } from '../server/listener-page';
 
 /** Runs the page's own script against stubbed answers, so a mistake in it shows up here and not on a phone. */
 let clocks: ReturnType<typeof setInterval>[] = [];
-const open = async (status: Record<string, unknown>) => {
+const open = async (status: Record<string, unknown>, synced?: [number, string][]) => {
   clocks.forEach(clearInterval); // the page opened before this one would go on writing to the same document
   clocks = [];
   document.documentElement.innerHTML = LISTENER_PAGE.replace(/<script>[\s\S]*<\/script>/, '').replace(
@@ -17,7 +17,11 @@ const open = async (status: Record<string, unknown>) => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) =>
-      url.includes('.lyrics') ? new Response('la la\nla') : new Response(JSON.stringify(status), { status: 200 }),
+      url.includes('.synced')
+        ? new Response(JSON.stringify(synced ?? []), { status: synced ? 200 : 404 })
+        : url.includes('.lyrics')
+          ? new Response('la la\nla')
+          : new Response(JSON.stringify(status), { status: 200 }),
     ),
   );
   const page = (run: () => void, ms: number) => {
@@ -80,6 +84,23 @@ describe('listener page script', () => {
     await vi.waitFor(() => expect(text('lyrics')).toBe('la la\nla'));
     button.click();
     expect(document.getElementById('lyrics')!.hidden).toBe(true);
+  });
+
+  it('follows timed lyrics with the elapsed time and lights the line being sung', async () => {
+    const lines: [number, string][] = [
+      [0, 'one'],
+      [4, 'two'],
+      [10, 'three'],
+    ];
+    await open(
+      { live: true, name: 'Radio', title: 'Song', artist: 'Ann', lyrics: true, synced: true, elapsed: 5, length: 100, listeners: 1 },
+      lines,
+    );
+    (document.getElementById('lyrics-btn') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(document.querySelectorAll('#lyrics .l')).toHaveLength(3));
+    const lit = () => [...document.querySelectorAll('#lyrics .l.on')].map((l) => l.textContent);
+    expect(lit()).toEqual(['two']);
+    expect(text('lyrics')).toBe('onetwothree'); // text only, never markup
   });
 
   it('hides the lyrics button when there are none and shows the off-air state', async () => {

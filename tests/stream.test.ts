@@ -290,6 +290,8 @@ describe.skipIf(!hasFfmpeg)('live stream', () => {
         ...['-metadata', 'artist=Ann', '-metadata', 'date=2020-05-01', '-metadata', 'lyrics=la la'],
         join(dir, name),
       ]);
+    // A timed file beside each track: the listener page follows it, whichever track is on air.
+    for (const name of ['one', 'two']) writeFileSync(join(dir, `${name}.lrc`), '[00:00.50]hello\n[00:01.00]world\n');
     ice = fakeIcecast();
     await listen(ice.server);
     app = createApp({
@@ -371,9 +373,18 @@ describe.skipIf(!hasFfmpeg)('live stream', () => {
     expect((await (await fetch(`${open}${pagePath}.json`)).json()).elapsed).toBeGreaterThanOrEqual(0);
     // every test file carries tags
     const first = await (await fetch(`${open}${pagePath}.json`)).json();
+    await until(async () => (await (await fetch(`${open}${pagePath}.json`)).json()).synced === true);
     expect(first).toMatchObject({ artist: 'Ann', date: '2020-05-01', lyrics: true });
     const lyrics = await fetch(`${open}${pagePath}.lyrics`);
     expect([lyrics.status, await lyrics.text()]).toEqual([200, 'la la']);
+    const synced = await fetch(`${open}${pagePath}.synced`);
+    expect([synced.status, await synced.json()]).toEqual([
+      200,
+      [
+        [0.5, 'hello'],
+        [1, 'world'],
+      ],
+    ]);
     expect((await fetch(`${open}${pagePath}.art`)).status).toBe(404); // these test files carry no picture
 
     // what was played and what comes next, by title; the missing file is left out and the host can hide the rest

@@ -47,6 +47,8 @@ h1{-webkit-line-clamp:3;margin:0;padding:0 4px;font-size:22px;font-weight:600;li
 #lyrics-btn{margin:10px 0 0;padding:6px 16px;border:1px solid #ffffff33;border-radius:99px;background:#ffffff14;color:#e9e5ff;font:inherit;font-size:13px;cursor:pointer}
 #lyrics-btn:hover{background:#ffffff24}
 #lyrics-btn[hidden],#lyrics[hidden]{display:none}
+#lyrics .l{display:block;opacity:.6;transition:opacity .3s,color .3s}
+#lyrics .l.on{opacity:1;color:#fff;font-weight:600}
 #lyrics{flex:1 1 0;min-height:0;overflow:auto;margin:0 0 12px;padding:14px 16px;border-radius:12px;background:#00000040;text-align:start;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.6;color:#ddd6fe}
 #note{margin:10px 0 0;color:var(--t1,#c4b5fd)}
 #note:empty,#sub:empty,#by:empty,#meta:empty{display:none}
@@ -394,14 +396,15 @@ const tintFrom = (img) => {
   } catch { tint(null); }
 };
 
-let trackId = '', hasLyrics = false, lyricsOpen = false, lyricsFor = '';
+let trackId = '', hasLyrics = false, hasSynced = false, lyricsOpen = false, lyricsFor = '';
+let synced = [], syncedEls = [], syncedAt = -2, userScrolled = 0;
 const shownDate = (d) => {
   const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(d || '');
   if (!m) return d || '';
   return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 };
 const closeLyrics = () => {
-  lyricsOpen = false; lyricsFor = '';
+  lyricsOpen = false; lyricsFor = ''; synced = []; syncedEls = []; syncedAt = -2;
   $('lyrics').hidden = true;
   root.classList.remove('reading');
   $('lyrics-btn').textContent = 'Lyrics';
@@ -409,13 +412,49 @@ const closeLyrics = () => {
 };
 const loadLyrics = async (title) => {
   lyricsFor = title;
+  synced = []; syncedEls = []; syncedAt = -2;
   try {
+    if (hasSynced) {
+      const t = await fetch(base + '.synced?t=' + encodeURIComponent(title), { cache: 'no-store' });
+      if (t.ok) {
+        const lines = await t.json();
+        if (lyricsFor !== title || !lyricsOpen || !Array.isArray(lines) || !lines.length) return;
+        const box = $('lyrics');
+        box.textContent = '';
+        syncedEls = lines.map((l) => {
+          const el = document.createElement('span');
+          el.className = 'l';
+          el.textContent = String(l[1]) || '\u00a0';
+          box.append(el);
+          return el;
+        });
+        synced = lines.map((l) => Number(l[0]) || 0);
+        follow(elapsedNow());
+        return;
+      }
+    }
     const r = await fetch(base + '.lyrics?t=' + encodeURIComponent(title), { cache: 'no-store' });
     if (!r.ok) throw new Error();
     const body = await r.text();
     if (lyricsFor === title && lyricsOpen) $('lyrics').textContent = body;
   } catch { if (lyricsFor === title) $('lyrics').textContent = 'The lyrics are not available.'; }
 };
+// The line being sung gets the light; the box follows unless the listener is reading elsewhere in it.
+const elapsedNow = () => clock.elapsed + (performance.now() - clock.at) / 1000;
+const follow = (at) => {
+  if (!synced.length) return;
+  let line = -1;
+  for (let i = 0; i < synced.length && synced[i] <= at; i++) line = i;
+  if (line === syncedAt) return;
+  if (syncedAt >= 0) syncedEls[syncedAt].classList.remove('on');
+  syncedAt = line;
+  if (line < 0) return;
+  const el = syncedEls[line], box = $('lyrics');
+  el.classList.add('on');
+  if (performance.now() - userScrolled < 5000) return;
+  box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - el.offsetHeight) / 2;
+};
+for (const e of ['wheel', 'touchmove', 'pointerdown']) $('lyrics').addEventListener(e, () => { userScrolled = performance.now(); }, { passive: true });
 $('lyrics-btn').addEventListener('click', () => {
   if (lyricsOpen) return closeLyrics();
   lyricsOpen = true;
@@ -699,6 +738,7 @@ const showSongs = (box, list, side) => {
 const withCover = (song) => ({ ...song, src: song.cover ? base + '.cover?c=' + encodeURIComponent(song.cover) : '' });
 const tick = () => {
   countdown();
+  if (synced.length) follow(elapsedNow());
   const has = live && clock.length > 0;
   root.classList.toggle('timed', has);
   if (!has) return;
@@ -751,6 +791,7 @@ const refresh = async () => {
     const newTrack = trackId !== String(s.track);
     trackId = String(s.track);
     hasLyrics = live && Boolean(s.lyrics);
+    hasSynced = hasLyrics && Boolean(s.synced);
     $('lyrics-btn').hidden = !hasLyrics;
     if (!hasLyrics) closeLyrics();
     else if (lyricsOpen && lyricsFor !== String(s.track)) loadLyrics(String(s.track));

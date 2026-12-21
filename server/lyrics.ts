@@ -2,7 +2,7 @@
 import { type IncomingMessage, type ServerResponse } from 'node:http';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
-import { isTimed, parseLrc, SIDECAR_EXTENSIONS, SIDECAR_MAX_BYTES, type Sidecar } from '../lib/lyrics.ts';
+import { isTimed, parseLrc, SIDECAR_EXTENSIONS, SIDECAR_MAX_BYTES, type LyricLine, type Sidecar } from '../lib/lyrics.ts';
 import { mediaType } from '../lib/media.ts';
 import { readJson } from './json.ts';
 import { send } from './http.ts';
@@ -11,28 +11,41 @@ import type { ResolveInside } from './playback.ts';
 /** A .lrc file of up to SIDECAR_MAX_BYTES, with its line breaks escaped. */
 const LRC_BODY_LIMIT = SIDECAR_MAX_BYTES * 2 + 1024;
 
+/** The .lrc (or else .srt/.vtt) that sits beside a media file and shares its name, or null. */
+export const findSidecar = async (resolveInside: ResolveInside, rel: string): Promise<Sidecar | null> => {
+  const found = await resolveInside(rel);
+  if (!found) return null;
+  const stem = basename(rel, extname(rel));
+  const order = (name: string) =>
+    SIDECAR_EXTENSIONS.indexOf(extname(name).toLowerCase() as '.lrc') +
+    (name.startsWith(`${stem}.`) && name.slice(stem.length + 1).includes('.') ? 10 : 0);
+  const names = (await readdir(dirname(found.real)).catch(() => []))
+    .filter((n) => n.startsWith(`${stem}.`) && SIDECAR_EXTENSIONS.includes(extname(n).toLowerCase() as '.lrc'))
+    .sort((a, b) => order(a) - order(b) || a.localeCompare(b));
+  for (const name of names) {
+    // Through the same check as every other file, so a link pointing outside the downloads folder is never followed.
+    const side = await resolveInside(join(dirname(rel), name));
+    if (!side || side.size > SIDECAR_MAX_BYTES) continue;
+    const kind = extname(name).toLowerCase() === '.lrc' ? 'lrc' : 'captions';
+    return { kind, name, text: (await readFile(side.real, 'utf8')).replaceAll('\0', '') };
+  }
+  return null;
+};
+
+/** The timed lines of a track's .lrc file for the live stream; undefined without one. Captions are for speech, so not used. */
+export const timedLines = async (resolveInside: ResolveInside, rel: string): Promise<LyricLine[] | undefined> => {
+  const side = await findSidecar(resolveInside, rel);
+  const lines = side?.kind === 'lrc' ? parseLrc(side.text) : [];
+  return isTimed(lines) ? lines : undefined;
+};
+
 export const createLyrics = ({ resolveInside }: { resolveInside: ResolveInside }) => {
   /** GET /api/lyrics?path=: the .lrc (or else .srt/.vtt) that sits beside a media file and shares its name. */
   const handleSidecar = async (res: ServerResponse, rel: string) => {
     if (!mediaType(rel)) return send(res, 415, { error: 'Not a playable media file' });
-    const found = await resolveInside(rel);
-    if (!found) return send(res, 404, { error: 'Not found' });
-    const stem = basename(rel, extname(rel));
-    const order = (name: string) =>
-      SIDECAR_EXTENSIONS.indexOf(extname(name).toLowerCase() as '.lrc') +
-      (name.startsWith(`${stem}.`) && name.slice(stem.length + 1).includes('.') ? 10 : 0);
-    const names = (await readdir(dirname(found.real)).catch(() => []))
-      .filter((n) => n.startsWith(`${stem}.`) && SIDECAR_EXTENSIONS.includes(extname(n).toLowerCase() as '.lrc'))
-      .sort((a, b) => order(a) - order(b) || a.localeCompare(b));
-    for (const name of names) {
-      // Through the same check as every other file, so a link pointing outside the downloads folder is never followed.
-      const side = await resolveInside(join(dirname(rel), name));
-      if (!side || side.size > SIDECAR_MAX_BYTES) continue;
-      const kind = extname(name).toLowerCase() === '.lrc' ? 'lrc' : 'captions';
-      const body: Sidecar = { kind, name, text: (await readFile(side.real, 'utf8')).replaceAll('\0', '') };
-      return send(res, 200, body);
-    }
-    return send(res, 404, { error: 'No lyrics file' });
+    if (!(await resolveInside(rel))) return send(res, 404, { error: 'Not found' });
+    const body = await findSidecar(resolveInside, rel);
+    return body ? send(res, 200, body) : send(res, 404, { error: 'No lyrics file' });
   };
 
   /** POST /api/lyrics?path=: write `{ lrc }` as the .lrc file beside a media file. It never replaces a file. */

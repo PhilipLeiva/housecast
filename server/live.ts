@@ -7,6 +7,7 @@ import { addToPlaylist } from '../lib/playlists.ts';
 import { readArtwork, readDuration, readInfo } from './tags.ts';
 import { drawThumb } from './thumbs.ts';
 import { readJson } from './json.ts';
+import { timedLines } from './lyrics.ts';
 import { createParty } from './party.ts';
 import { createSchedule, MAX_AHEAD_MS } from './schedule.ts';
 import { createListenServer, createStation } from './stream.ts';
@@ -41,6 +42,7 @@ export const createLive = (
             return art && drawThumb(cfg.ffmpegBin, art.data);
           },
           duration: (file) => readDuration(tools, file),
+          lines: (item) => timedLines(resolveInside, item),
           tags: async (file) => (await readInfo(tools, file)).tags,
         })
       : undefined;

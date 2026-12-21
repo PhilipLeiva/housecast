@@ -20,6 +20,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Notes tab: the same grouped style. Your notes fill one card, with whether they are saved at its foot; the links found in them follow as a list, each with its state and larger Use and Run here buttons.
 
 ### Fixed
+- Timed lyrics now follow the music on the listener page. It only showed the lyrics tag as plain text; it now reads the `.lrc` file beside the track like the host's player, lights the line being sung, and keeps it in view (scroll it yourself and it waits 5 seconds).
 - A YouTube Music link downloaded as Video with the thumbnail no longer ends up as an `.mkv`: Run here and the copied command prefer MP4 video and M4A audio at the same resolution, which keep the cover and play everywhere. A Video download of a YouTube Music link offers "Switch to Audio".
 - Run here's progress says what it is doing: looking up the link, waiting between requests, part 1 of 2 and 2 of 2 (video and audio) on one bar, joining them, writing metadata and adding the cover. It used to fill twice and then sit at 100% with no word.
 - Opening the Party tab no longer makes the screen jump. It used to go blank for a moment, shift sideways as the scrollbar came and went, and then build up piece by piece. Now it shows one placeholder until everything has arrived, and once opened it stays ready, so switching back to it is instant.
