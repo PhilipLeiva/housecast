@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bookmarkletFor } from '../lib/incoming';
-import { latestProgress, needsLoginHint, parseProgress, ytDlpAgeDays } from '../lib/progress';
-import { looksLikePlaylist } from '../lib/args';
+import { needsLoginHint, parseProgress, runStage, ytDlpAgeDays } from '../lib/progress';
+import { isMusicLink, looksLikePlaylist } from '../lib/args';
 import { MAX_BATCH_URLS, parseUrlList } from '../lib/urls';
 
 describe('parseProgress', () => {
@@ -13,11 +13,55 @@ describe('parseProgress', () => {
     });
     expect(parseProgress('[download] 100% of 5.00MiB in 00:04 at 1.2MiB/s')).toMatchObject({ percent: 100 });
   });
-  it('ignores other lines and takes the newest from a log', () => {
+  it('ignores other lines', () => {
     expect(parseProgress('[youtube] Extracting URL')).toBeNull();
     expect(parseProgress('[download] 250% of')).toBeNull();
-    expect(latestProgress(['[download]  10.0% of 1MiB', 'noise', '[download]  60.0% of 1MiB', 'tail'])?.percent).toBe(60);
-    expect(latestProgress([])).toBeNull();
+  });
+});
+
+describe('runStage', () => {
+  const head = [
+    '[youtube] Extracting URL: https://music.youtube.com/watch?v=M-xWW5h1uF8',
+    '[info] M-xWW5h1uF8: Downloading 1 format(s): 399+251',
+  ];
+  const part1 = [
+    '[download] Sleeping 8.96 seconds ...',
+    '[download] Destination: /downloads/a.f399.mp4',
+    '[download]  50.0% of 2.81MiB at 3.01MiB/s ETA 00:01',
+  ];
+  it('says nothing before the log starts, then that it is looking up the link', () => {
+    expect(runStage([])).toBeNull();
+    expect(runStage(head.slice(0, 1))).toEqual({ label: 'Looking up the link' });
+  });
+  it('names the pacing wait without a percent', () => {
+    expect(runStage([...head, part1[0]])).toEqual({ label: 'Waiting 9 s, so the site does not block us' });
+  });
+  it('counts the video and audio as parts of one bar', () => {
+    expect(runStage([...head, ...part1])).toEqual({ label: 'Downloading part 1 of 2', percent: 25, speed: '3.01MiB/s', eta: '00:01' });
+    const part2 = ['[download] Destination: /downloads/a.f251.webm', '[download] 100.0% of 3.50MiB at 24.40MiB/s ETA 00:00'];
+    expect(runStage([...head, ...part1, ...part2])).toMatchObject({ label: 'Downloading part 2 of 2', percent: 100 });
+  });
+  it('names the steps after the download', () => {
+    expect(runStage([...head, ...part1, '[Merger] Merging formats into "a.mkv"'])).toEqual({ label: 'Joining video and audio' });
+    expect(runStage([...head, ...part1, '[EmbedThumbnail] ffmpeg: Adding thumbnail'])).toEqual({ label: 'Adding the cover picture' });
+    expect(runStage([...head, ...part1, '[ExtractAudio] Destination: a.mp3'])).toEqual({ label: 'Converting the audio' });
+  });
+  it('prefixes the playlist item', () => {
+    const lines = [
+      '[download] Downloading item 3 of 10',
+      '[info] x: Downloading 1 format(s): 251',
+      '[download] Destination: a.webm',
+      '[download]  40.0% of 1MiB',
+    ];
+    expect(runStage(lines)).toMatchObject({ label: 'Item 3 of 10 · Downloading', percent: 40 });
+  });
+});
+
+describe('isMusicLink', () => {
+  it('knows YouTube Music links only', () => {
+    expect(isMusicLink(' https://music.youtube.com/watch?v=M-xWW5h1uF8 ')).toBe(true);
+    expect(isMusicLink('https://www.youtube.com/watch?v=M-xWW5h1uF8')).toBe(false);
+    expect(isMusicLink('not a link')).toBe(false);
   });
 });
 

@@ -19,13 +19,66 @@ export const parseProgress = (line: string): Progress | null => {
   return { percent, speed, eta };
 };
 
-/** The latest progress found in a log, scanning from the end. */
-export const latestProgress = (lines: string[]): Progress | null => {
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const p = parseProgress(lines[i]);
-    if (p) return p;
+export interface Stage {
+  /** What yt-dlp is doing now, in plain words. */
+  label: string;
+  /** 0-100 over the whole item (all its parts), or undefined while there is no measure (waiting, joining, tagging). */
+  percent?: number;
+  speed?: string;
+  eta?: string;
+}
+
+/** yt-dlp's post-processing steps, by the tag it prints. */
+const STEP_LABELS: [RegExp, string][] = [
+  [/^\[Merger\]/, 'Joining video and audio'],
+  [/^\[ExtractAudio\]/, 'Converting the audio'],
+  [/^\[VideoConvertor\]|^\[VideoRemuxer\]/, 'Converting the video'],
+  [/^\[Metadata\]/, 'Writing the metadata'],
+  [/^\[EmbedThumbnail\]|^\[ThumbnailsConvertor\]/, 'Adding the cover picture'],
+  [/^\[EmbedSubtitle\]/, 'Adding the subtitles'],
+  [/^\[SponsorBlock\]|^\[ModifyChapters\]/, 'Cutting out sponsor segments'],
+  [/^\[FixupM3u8\]|^\[Fixup\w*\]/, 'Fixing up the file'],
+];
+
+/**
+ * What a running download is doing, read from its log: which part (a video and its audio are two downloads),
+ * progress over all parts, pacing waits and the steps after the download. Null before anything is known.
+ */
+export const runStage = (lines: string[]): Stage | null => {
+  let parts = 1;
+  let part = 0;
+  let item = '';
+  let stage: Stage | null = null;
+  for (const line of lines) {
+    const formats = line.match(/: Downloading (\d+) format\(s\): (\S+)/);
+    const playlistItem = line.match(/^\[download\] Downloading item (\d+) of (\d+)/);
+    const sleep = line.match(/^\[download\] Sleeping ([\d.]+) seconds/);
+    const progress = parseProgress(line);
+    if (formats) {
+      parts = formats[2].split('+').length;
+      part = 0;
+      stage = { label: 'Getting ready' };
+    } else if (playlistItem) {
+      item = `Item ${playlistItem[1]} of ${playlistItem[2]} · `;
+      parts = 1;
+      part = 0;
+      stage = { label: 'Looking up the link' };
+    } else if (sleep) {
+      stage = { label: `Waiting ${Math.round(Number(sleep[1]))} s, so the site does not block us` };
+    } else if (/^\[download\] Destination: /.test(line)) {
+      part += 1;
+      stage = { label: parts > 1 ? `Downloading part ${Math.min(part, parts)} of ${parts}` : 'Downloading', percent: 0 };
+    } else if (progress && stage && stage.percent !== undefined) {
+      const done = Math.min(part, parts) - 1;
+      stage = { ...(stage as Stage), percent: ((done + progress.percent / 100) / parts) * 100, speed: progress.speed, eta: progress.eta };
+    } else if (/^\[(youtube|info)\]/.test(line) && !stage) {
+      stage = { label: 'Looking up the link' };
+    } else {
+      const step = STEP_LABELS.find(([re]) => re.test(line));
+      if (step) stage = { label: step[1] };
+    }
   }
-  return null;
+  return stage && { ...stage, label: item + stage.label };
 };
 
 /** Days since a yt-dlp release, from a version like `2026.12.06`; null if the version is not a date. */

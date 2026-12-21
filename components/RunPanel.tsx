@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { HiArrowDownTray, HiChevronRight, HiStop } from 'react-icons/hi2';
 import type { CommandConfig } from '../types';
 import { looksLikePlaylist } from '../lib/args';
-import { latestProgress, needsLoginHint, ytDlpAgeDays } from '../lib/progress';
+import { needsLoginHint, runStage, ytDlpAgeDays } from '../lib/progress';
 import {
   cancelJob,
   getJob,
@@ -173,7 +173,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, onRun, runR
   };
 
   const running = status === 'running';
-  const progress = running ? latestProgress(lines) : null;
+  const stage = running ? runStage(lines) : null;
   const age = ytDlpAgeDays(health.ytDlp ?? null);
   const folder = health.hostDownloadDir ?? health.downloadDir;
   const empty = !config.url.trim();
@@ -184,14 +184,21 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, onRun, runR
           {running ? (
             <div className="mx-auto max-w-md">
               <progress
-                value={progress?.percent}
+                value={stage?.percent}
                 max={100}
                 aria-label="Download progress"
                 className="block w-full h-1.5 overflow-hidden rounded-full appearance-none [&::-webkit-progress-bar]:bg-white/10 [&::-webkit-progress-value]:bg-emerald-400 [&::-webkit-progress-value]:transition-all [&::-moz-progress-bar]:bg-emerald-400"
               />
               <p className="mt-3 text-sm tabular-nums text-slate-300">
-                {progress
-                  ? [`${progress.percent.toFixed(0)}%`, progress.speed, progress.eta && `${progress.eta} left`].filter(Boolean).join(' · ')
+                {stage
+                  ? [
+                      stage.label,
+                      stage.percent !== undefined && `${stage.percent.toFixed(0)}%`,
+                      stage.speed,
+                      stage.eta && `${stage.eta} left`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
                   : 'Starting...'}
               </p>
               <button onClick={() => jobId && cancelJob(jobId)} className={`mt-6 ${button('secondary', 'md')}`}>
