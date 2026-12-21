@@ -22,8 +22,11 @@ const App = () => {
   const [view, setView] = useState<View>('download');
   // The main tab to return to when Help, Notes and the other screens are closed.
   const [home, setHome] = useState<MainView>('download');
+  // Party stays mounted once opened, hidden on other tabs, so coming back to it does not load it from blank again.
+  const [partyOpened, setPartyOpened] = useState(false);
   const show = useCallback((next: View) => {
     if (next === 'download' || next === 'party') setHome(next);
+    if (next === 'party') setPartyOpened(true);
     setView(next);
   }, []);
   const { settings, config, updateConfig, setTarget, reset, setRememberApiKey, exportText, importFrom } = useSettings();
@@ -130,7 +133,11 @@ const App = () => {
               setPreviewSites={setPreviewSites}
             />
           )}
-          {view === 'party' && <PartyView health={health} reloadHealth={reloadHealth} player={player} localFiles={localFiles} />}
+          {(view === 'party' || partyOpened) && (
+            <div hidden={view !== 'party'}>
+              <PartyView health={health} reloadHealth={reloadHealth} player={player} localFiles={localFiles} active={view === 'party'} />
+            </div>
+          )}
         </main>
         <Footer />
       </div>

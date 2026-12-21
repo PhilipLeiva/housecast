@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { HiArrowDownTray, HiChevronRight, HiXMark } from 'react-icons/hi2';
-import { useParty } from '../hooks/useParty';
+import type { PartyRoom } from '../hooks/useParty';
 import { isLink, MESSAGE_MAX, REQUEST_MAX, type PartyCommand, type RequestState, type SongRequest } from '../lib/party';
 import type { Playlist } from '../lib/playlists';
 import Toggle from './Toggle';
@@ -60,8 +60,8 @@ interface Props {
   playlists: Playlist[];
   /** The playlist on air, where requests go unless another one is chosen. */
   livePlaylistId?: string;
-  /** A request was downloaded and added to a playlist. */
-  onAdded: () => void;
+  /** The chat, requests and people, kept by the Party view so they load with the rest of it. */
+  room: PartyRoom;
 }
 
 /** The host's side of the listener page: who is there, the chat, and song requests to approve. */
@@ -70,8 +70,8 @@ const HEADING = 'text-sm font-semibold text-slate-200';
 const SUMMARY =
   'flex items-center gap-3 px-5 sm:px-8 py-4 text-sm cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400';
 
-const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, onAdded }) => {
-  const { status, error, send } = useParty(onAdded);
+const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room }) => {
+  const { status, error, send } = room;
   const [line, setLine] = useState('');
   const [chosen, setChosen] = useState('');
   if (!status) return null;

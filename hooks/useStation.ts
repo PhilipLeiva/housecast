@@ -3,18 +3,18 @@ import { getStream, sendStream, type StreamCommand, type StreamStatus } from '..
 
 const POLL_MS = 4000;
 
-/** The container's live stream, refreshed while the page is open. */
-export const useStation = (ready: boolean) => {
+/** The container's live stream, refreshed while the page is open. While `active` is false it is not refreshed but keeps what it had. */
+export const useStation = (ready: boolean, active = true) => {
   const [status, setStatus] = useState<StreamStatus | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !active) return;
     const load = () => getStream().then(setStatus, () => undefined);
     void load();
     const timer = setInterval(load, POLL_MS);
     return () => clearInterval(timer);
-  }, [ready]);
+  }, [ready, active]);
 
   const send = useCallback(async (command: StreamCommand) => {
     try {

@@ -4,8 +4,8 @@ import { getParty, sendParty } from '../lib/runner';
 
 const POLL_MS = 3000;
 
-/** The listeners' chat and requests, refreshed while the page is open. `onAdded` runs when a request became a file. */
-export const useParty = (onAdded: () => void) => {
+/** The listeners' chat and requests, refreshed while the page is open (not while `active` is false). `onAdded` runs when a request became a file. */
+export const useParty = (onAdded: () => void, active = true) => {
   const [status, setStatus] = useState<PartyStatus | null>(null);
   const [error, setError] = useState('');
   const added = useRef<number | null>(null);
@@ -21,11 +21,12 @@ export const useParty = (onAdded: () => void) => {
   );
 
   useEffect(() => {
+    if (!active) return;
     const load = () => getParty().then(show, () => undefined);
     void load();
     const timer = setInterval(load, POLL_MS);
     return () => clearInterval(timer);
-  }, [show]);
+  }, [show, active]);
 
   const send = useCallback(
     async (command: PartyCommand): Promise<boolean> => {
@@ -43,3 +44,5 @@ export const useParty = (onAdded: () => void) => {
 
   return { status, error, send };
 };
+
+export type PartyRoom = ReturnType<typeof useParty>;

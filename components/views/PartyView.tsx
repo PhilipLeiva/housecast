@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { LocalFiles } from '../../hooks/useLocalFiles';
 import type { Player } from '../../hooks/usePlayer';
+import { useParty } from '../../hooks/useParty';
 import { usePlaylists } from '../../hooks/usePlaylists';
 import { useStation } from '../../hooks/useStation';
 import { serverStorage } from '../../lib/playlistStore';
@@ -17,14 +18,19 @@ interface Props {
   reloadHealth: () => void;
   player: Player;
   localFiles: LocalFiles;
+  /** False while another tab is shown: the view stays mounted, hidden, and stops polling. */
+  active?: boolean;
 }
+
+/** The longest the view waits to show everything at once; after it, what has arrived is shown. */
+const SETTLE_MS = 1500;
 
 const NOTE = 'mb-6 px-1 text-left text-sm text-slate-400';
 
 /** Live radio, the link that shares it, and the playlists that feed it. */
-const Party: React.FC<{ health: Health; player: Player }> = ({ health, player }) => {
+const Party: React.FC<{ health: Health; player: Player; active: boolean }> = ({ health, player, active }) => {
   const playlists = usePlaylists(serverStorage);
-  const station = useStation(Boolean(health.stream));
+  const station = useStation(Boolean(health.stream), active);
   const [files, setFiles] = useState<FileInfo[]>([]);
   const { reload } = playlists;
   useEffect(() => {
@@ -35,13 +41,26 @@ const Party: React.FC<{ health: Health; player: Player }> = ({ health, player })
     reload();
     listFiles().then(setFiles);
   }, [reload]);
+  const room = useParty(onAdded, active);
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(true), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Each part answers at its own pace; showing them as they come makes the page jump. One placeholder until all are in.
+  const loading = !waited && (!playlists.available || (Boolean(health.stream) && (!station.status || !room.status)));
+  if (loading)
+    return (
+      <div role="status" aria-label="Loading" className="h-72 rounded-3xl border border-white/10 bg-white/5 motion-safe:animate-pulse" />
+    );
 
   return (
     <>
       {!health.stream && <p className={NOTE}>Live radio is not set up on this server. See the README.</p>}
       <div className="space-y-6">
         <LiveStation station={station} playlists={playlists.playlists} />
-        {health.stream && <ListenerRoom playlists={playlists.playlists} livePlaylistId={station.status?.playlistId} onAdded={onAdded} />}
+        {health.stream && <ListenerRoom playlists={playlists.playlists} livePlaylistId={station.status?.playlistId} room={room} />}
       </div>
       {playlists.available && (
         <PlaylistSection
@@ -55,7 +74,7 @@ const Party: React.FC<{ health: Health; player: Player }> = ({ health, player })
   );
 };
 
-const PartyView: React.FC<Props> = ({ health, reloadHealth, player, localFiles }) => (
+const PartyView: React.FC<Props> = ({ health, reloadHealth, player, localFiles, active = true }) => (
   <div className="view-enter">
     {health === null && (
       <>
@@ -69,7 +88,7 @@ const PartyView: React.FC<Props> = ({ health, reloadHealth, player, localFiles }
       (health.authRequired && !health.loggedIn ? (
         <SignInForm title="Sign in to use playlists and live radio" reload={reloadHealth} />
       ) : (
-        <Party health={health} player={player} />
+        <Party health={health} player={player} active={active} />
       ))}
   </div>
 );

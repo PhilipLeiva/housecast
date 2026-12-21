@@ -15,6 +15,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Header: a larger title and the same card look as the pages. Each of Help, Notes, AI Metadata and Settings lights up in its own vivid color when you point at it and is filled with it while open; Download and Party glow blue and pink. Group headings are colorful again: they take turns through sky, violet, emerald, amber and pink down each page, and the Downloads and Playlists headings take their tab's color.
 
 ### Fixed
+- Opening the Party tab no longer makes the screen jump. It used to go blank for a moment, shift sideways as the scrollbar came and went, and then build up piece by piece. Now it shows one placeholder until everything has arrived, and once opened it stays ready, so switching back to it is instant.
 - Copy Command works when the app is opened over plain http on your home network, where browsers offer no clipboard. If copying is refused, the command is left selected so you can copy it yourself.
 
 ### Added

@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 
+/* Room for the scrollbar is kept even on a short page, so switching tabs never shifts everything sideways. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background-color: #18181b; /* zinc-900 */
   color: #f8fafc;

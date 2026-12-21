@@ -866,5 +866,11 @@ describe('main tabs', () => {
 
     await user.click(screen.getByRole('button', { name: 'Download' }));
     expect(screen.getByLabelText('Media URL')).toBeTruthy();
+
+    // Party is kept, hidden, so going back shows it at once instead of loading it from blank.
+    expect(screen.queryByRole('region', { name: 'Your files' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Your files', hidden: true }).closest('[hidden]')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Party' }));
+    expect(screen.getByRole('region', { name: 'Your files' })).toBeTruthy();
   });
 });
