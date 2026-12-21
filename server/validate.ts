@@ -1,4 +1,11 @@
-import { isValidPlaylistItems, isValidProxy, isValidRateLimit, isValidSubtitleLangs, type YtDlpOptions } from '../lib/args.ts';
+import {
+  isValidPlaylistItems,
+  isValidProxy,
+  isValidRateLimit,
+  isValidSubtitleLangs,
+  isValidUserAgent,
+  type YtDlpOptions,
+} from '../lib/args.ts';
 import { PLAYLIST_MODES, VIDEO_CONTAINERS, VIDEO_QUALITIES } from '../types.ts';
 
 export class ValidationError extends Error {}
@@ -68,5 +75,6 @@ export const parseRunRequest = (body: unknown): RunRequest => {
     rateLimit: text(b.rateLimit, 'rateLimit', isValidRateLimit),
     useArchive: bool(b.useArchive, 'useArchive'),
     proxy: text(b.proxy, 'proxy', isValidProxy),
+    userAgent: text(b.userAgent, 'userAgent', isValidUserAgent),
   };
 };

@@ -22,13 +22,15 @@ interface Props {
   cookies: boolean;
   /** Also keep a small picture of the link, for History. */
   picture?: boolean;
+  /** Browser identity from Settings, sent so a signed-in check looks like the browser that exported the cookies. */
+  userAgent?: string;
   /** What is known about the current link, from this check or from history. */
   known?: LinkInfo;
   onInfo: (url: string, info: LinkInfo) => void;
 }
 
 /** "Check link": shows what the site says the link is, before anything is downloaded. */
-const LinkCheck: React.FC<Props> = ({ url, enabled, cookies, picture = false, known, onInfo }) => {
+const LinkCheck: React.FC<Props> = ({ url, enabled, cookies, picture = false, userAgent = '', known, onInfo }) => {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<{ url: string; message: string } | null>(null);
   const clean = url.trim();
@@ -42,10 +44,10 @@ const LinkCheck: React.FC<Props> = ({ url, enabled, cookies, picture = false, kn
     try {
       let info: LinkInfo;
       try {
-        info = await checkLink(clean, false, picture);
+        info = await checkLink(clean, false, picture, userAgent);
       } catch (e) {
         if (!cookies || !/sign-in/i.test(String((e as Error).message))) throw e;
-        info = await checkLink(clean, true, picture);
+        info = await checkLink(clean, true, picture, userAgent);
       }
       onInfo(clean, info);
     } catch (e) {

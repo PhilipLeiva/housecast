@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { isValidUserAgent } from '../lib/args.ts';
 import { applyOp, parseHistory, parseOp, type HistoryEntry } from '../lib/history.ts';
 import { lookupLink } from './linkinfo.ts';
 import { readJson } from './json.ts';
@@ -75,7 +76,7 @@ export const createHistory = (cfg: ServerConfig) => {
   const handleLinkInfo = async (req: IncomingMessage, res: ServerResponse) => {
     if (!(req.headers['content-type'] ?? '').startsWith('application/json'))
       return send(res, 415, { error: 'Content-Type must be application/json' });
-    let body: { url?: unknown; useCookiesFile?: unknown; picture?: unknown } | null;
+    let body: { url?: unknown; useCookiesFile?: unknown; picture?: unknown; userAgent?: unknown } | null;
     try {
       body = (await readJson(req, 8 * 1024)) as typeof body;
     } catch (e) {
@@ -83,6 +84,9 @@ export const createHistory = (cfg: ServerConfig) => {
     }
     const url = webLink(body?.url);
     if (!url) return send(res, 400, { error: 'Enter a web link (http or https).' });
+    const agent = typeof body?.userAgent === 'string' ? body.userAgent.trim() : '';
+    if (body?.userAgent !== undefined && (typeof body.userAgent !== 'string' || !isValidUserAgent(body.userAgent)))
+      return send(res, 400, { error: 'userAgent is not valid' });
     const useCookies = body?.useCookiesFile === true;
     if (useCookies && !(cfg.cookiesFile && existsSync(cfg.cookiesFile)))
       return send(res, 400, { error: 'No cookies file is mounted in the container' });
@@ -98,7 +102,7 @@ export const createHistory = (cfg: ServerConfig) => {
         copyFileSync(cfg.cookiesFile, copy);
         chmodSync(copy, 0o600);
       }
-      const { info, picture } = await lookupLink({ bin: cfg.ytDlpBin, prefix: cfg.ytDlpPrefix, url, cookiesFile: copy });
+      const { info, picture } = await lookupLink({ bin: cfg.ytDlpBin, prefix: cfg.ytDlpPrefix, url, cookiesFile: copy, userAgent: agent });
       const thumb = body?.picture === true && picture ? await thumbs?.add(picture) : undefined;
       return send(res, 200, thumb ? { ...info, thumb } : info);
     } catch (e) {

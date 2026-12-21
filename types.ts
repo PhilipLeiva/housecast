@@ -29,6 +29,8 @@ export interface CommandConfig {
   useArchive: boolean;
   /** http(s) or socks proxy URL. Empty means none. */
   proxy: string;
+  /** Browser identity (User-Agent) for yt-dlp. Empty means yt-dlp's own. */
+  userAgent: string;
   /** macOS only: move the finished audio file into Apple Music's auto-add folder. */
   addToAppleMusic: boolean;
 }

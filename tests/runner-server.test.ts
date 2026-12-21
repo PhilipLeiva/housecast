@@ -305,6 +305,12 @@ describe('signed extension file', () => {
     const wall = await s.post('/api/linkinfo', { url: 'https://example.com/signin' });
     expect([wall.status, (await wall.json()).error]).toEqual([502, 'The site wants a sign-in. Try with cookies.txt.']);
     expect((await s.post('/api/linkinfo', { url: 'https://example.com/signin', useCookiesFile: true })).status).toBe(200);
+    // a user agent is accepted when it is one plain line, and refused otherwise
+    const agent = 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0';
+    expect((await s.post('/api/linkinfo', { url: 'https://example.com/watch', userAgent: agent })).status).toBe(200);
+    for (const userAgent of ['a\nb', 'x'.repeat(301), 5]) {
+      expect((await s.post('/api/linkinfo', { url: 'https://example.com/watch', userAgent })).status).toBe(400);
+    }
     // failures never show the command line or paths
     const failed = await (await s.post('/api/linkinfo', { url: 'https://example.com/fail' })).json();
     expect(failed.error).toBe('Could not read that link.');

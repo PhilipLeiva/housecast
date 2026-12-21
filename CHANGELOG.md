@@ -17,6 +17,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Copy Command works when the app is opened over plain http on your home network, where browsers offer no clipboard. If copying is refused, the command is left selected so you can copy it yourself.
 
 ### Added
+- Settings > Sign-in: a Browser identity (user agent) field, for cookies that only work as the browser that exported them (yt-dlp's FAQ on passing cookies advises this). Paste a user agent, or press "Use this browser's". It goes into the copied command and Run here as `--user-agent`, and into the link check. Empty by default (yt-dlp's own).
 - Party tab: a notice where you start or plan a broadcast. Music licences are up to you as the broadcaster, and the listen link is for people you invite. The README says more.
 
 ## [0.2.0] - 2026-12-20

@@ -47,6 +47,12 @@ describe('loadSettings', () => {
     expect(c.embedMetadata).toBe(false);
     expect('evil' in c).toBe(false);
   });
+  it('keeps a stored user agent only when it is text', () => {
+    const defaults = defaultConfig('linux', 'native');
+    expect(defaults.userAgent).toBe('');
+    expect(sanitizeConfig({ userAgent: 'Mozilla/5.0 Firefox/140.0' }, defaults).userAgent).toBe('Mozilla/5.0 Firefox/140.0');
+    expect(sanitizeConfig({ userAgent: 5 }, defaults).userAgent).toBe('');
+  });
   it('migrates the legacy format, keeping a stored API key as remembered', () => {
     const local = store({
       [STORAGE_KEY]: JSON.stringify({ url: 'https://a.b', apiKey: 'k123', stripUrlParams: false }),

@@ -20,6 +20,8 @@ export interface YtDlpExtras {
   rateLimit: string;
   useArchive: boolean;
   proxy: string;
+  /** Browser identity for yt-dlp's requests. A cookies.txt only works if this is the browser that exported it. */
+  userAgent: string;
   addToAppleMusic: boolean;
 }
 
@@ -35,6 +37,7 @@ export const DEFAULT_EXTRAS: YtDlpExtras = {
   rateLimit: '',
   useArchive: false,
   proxy: '',
+  userAgent: '',
   addToAppleMusic: false,
 };
 
@@ -43,6 +46,9 @@ export const isValidPlaylistItems = (v: string) => v === '' || /^\d*(:\d*)?(:\d+
 export const isValidSubtitleLangs = (v: string) => /^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*(,[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*)*$/.test(v);
 export const isValidRateLimit = (v: string) => v === '' || /^\d+(\.\d+)?[KMGkmg]?$/.test(v);
 export const isValidProxy = (v: string) => v === '' || /^(https?|socks4a?|socks5h?):\/\/[^\s"'`$;&|<>\\]+$/.test(v);
+
+/** One line of printable ASCII, as a browser sends it; surrounding spaces are ignored. */
+export const isValidUserAgent = (v: string) => v.trim().length <= 300 && /^[\x20-\x7E]*$/.test(v);
 
 export interface YtDlpOptions extends Partial<YtDlpExtras> {
   url: string;
@@ -116,6 +122,8 @@ export const buildYtDlpArgs = (o: YtDlpOptions): Arg[] => {
   const args: Arg[] = [];
   if (o.cookiesFile) args.push('--cookies', { value: o.cookiesFile });
   else if (o.cookiesBrowser && o.cookiesBrowser !== 'none') args.push('--cookies-from-browser', o.cookiesBrowser);
+  const agent = o.userAgent?.trim();
+  if (agent && isValidUserAgent(agent)) args.push('--user-agent', { value: agent });
   if (o.useQuickJS) args.push('--js-runtimes', 'quickjs');
   if (o.enableRemoteSolvers) args.push('--remote-components', 'ejs:github');
 

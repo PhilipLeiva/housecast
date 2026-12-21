@@ -137,6 +137,20 @@ describe('extra yt-dlp options', () => {
     );
     expect(cmd).not.toMatch(/playlist-items|limit-rate|--proxy|sub-langs/);
   });
+  it('adds the user agent as one quoted value, trimmed, in every shell', () => {
+    const ua = `Mozilla/5.0 (X11; Linux x86_64) "q" $(id) Firefox/140.0`;
+    const posix = buildYtDlpCommand({ ...video, userAgent: `  ${ua} ` }, 'linux', 'native');
+    expect(posix).toContain(`--user-agent 'Mozilla/5.0 (X11; Linux x86_64) "q" $(id) Firefox/140.0'`);
+    expect(buildYtDlpCommand({ ...video, userAgent: ua }, 'windows', 'powershell')).toContain(`--user-agent 'Mozilla/5.0`);
+    expect(buildYtDlpCommand({ ...video, userAgent: 'Mozilla/5.0 (Windows NT 10.0)' }, 'windows', 'native')).toContain(
+      `--user-agent "Mozilla/5.0 (Windows NT 10.0)"`,
+    );
+  });
+  it('leaves an empty or invalid user agent out', () => {
+    for (const userAgent of ['', '   ', 'two\nlines', 'tab\there', 'caf\u00e9', 'x'.repeat(301)]) {
+      expect(buildYtDlpCommand({ ...video, userAgent }, 'linux', 'native')).not.toContain('--user-agent');
+    }
+  });
   it('ignores video-only options in audio mode', () => {
     const cmd = buildYtDlpCommand({ ...base, videoQuality: '720', videoContainer: 'mkv', subtitles: true }, 'linux', 'native');
     expect(cmd).not.toMatch(/height|merge-output|write-subs/);

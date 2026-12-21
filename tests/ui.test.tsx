@@ -676,6 +676,47 @@ describe('download mode', () => {
   });
 });
 
+describe('user agent setting', () => {
+  const stored = () => JSON.parse(localStorage.getItem('dl-commander-config')!);
+  const open = async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Settings/ }));
+    return { user, box: (await screen.findByLabelText('Browser identity (user agent)')) as HTMLInputElement };
+  };
+
+  it("is empty at first, fills in this browser's, is remembered, and can be cleared", async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/140.0');
+    const { user, box } = await open();
+    expect(box.value).toBe('');
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: "Use this browser's" }));
+    expect(box.value).toBe('Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/140.0');
+    await waitFor(() => expect(stored().config.userAgent).toBe(box.value));
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(box.value).toBe('');
+    await waitFor(() => expect(stored().config.userAgent).toBe(''));
+  });
+
+  it('says so when the text cannot be used, and goes into the copied command when it can', async () => {
+    const { user, box } = await open();
+    await user.type(box, 'caf\u00e9');
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('alert').textContent).toMatch(/Not valid/);
+
+    await user.clear(box);
+    await user.type(box, 'MyBrowser/1.0');
+    expect(box.getAttribute('aria-invalid')).toBe('false');
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /Download/ }));
+    await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
+    expect(screen.getByText('--user-agent').parentElement?.textContent).toContain(`--user-agent 'MyBrowser/1.0'`);
+  });
+});
+
 describe('Notes', () => {
   it('saves what is typed in the browser and puts a link back in the URL box', async () => {
     render(<App />);

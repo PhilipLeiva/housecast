@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { HiChevronRight } from 'react-icons/hi2';
 import { BROWSERS, IS_DEMO } from '../../constants';
+import { isValidUserAgent } from '../../lib/args';
 import type { AppConfig, Theme } from '../../types';
 import BackupPanel from '../BackupPanel';
 import Group from '../Group';
@@ -175,6 +176,42 @@ const SettingsView: React.FC<SettingsViewProps> = ({
               </option>
             ))}
           </select>
+        </div>
+        <div className={CELL}>
+          <label htmlFor="user-agent" className={LABEL}>
+            Browser identity (user agent)
+          </label>
+          <p id="user-agent-hint" className={HINT}>
+            Sites tie a login to the browser that made it, so cookies often only work with that browser&apos;s user agent. Paste it, or use
+            this browser&apos;s if that is where you signed in. Empty: yt-dlp&apos;s own. Used by Run here as well.
+          </p>
+          <input
+            id="user-agent"
+            type="text"
+            value={config.userAgent}
+            onChange={(e) => updateConfig('userAgent', e.target.value)}
+            placeholder="Mozilla/5.0 (...) ..."
+            spellCheck={false}
+            autoComplete="off"
+            aria-invalid={!isValidUserAgent(config.userAgent)}
+            aria-describedby="user-agent-hint"
+            className={`${FIELD} mt-2 w-full px-3 py-2 text-sm font-mono`}
+          />
+          {!isValidUserAgent(config.userAgent) && (
+            <p role="alert" className="mt-1 text-xs text-red-400">
+              Not valid, so it is left out. Use plain letters, digits and punctuation on one line, at most 300 characters.
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <button type="button" onClick={() => updateConfig('userAgent', navigator.userAgent)} className={CHIP}>
+              Use this browser&apos;s
+            </button>
+            {config.userAgent && (
+              <button type="button" onClick={() => updateConfig('userAgent', '')} className={CHIP}>
+                Clear
+              </button>
+            )}
+          </div>
         </div>
         <details className="group/fixes">
           <summary className={FOLD_SUMMARY}>

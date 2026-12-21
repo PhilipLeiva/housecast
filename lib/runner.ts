@@ -78,6 +78,7 @@ export const startJob = async (config: CommandConfig, useCookiesFile = false): P
     rateLimit: config.rateLimit,
     useArchive: config.useArchive,
     proxy: config.proxy,
+    userAgent: config.userAgent,
     useCookiesFile,
   };
   const res = await fetch('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -180,11 +181,11 @@ export const sendHistoryOp = async (op: HistoryOp): Promise<HistoryEntry[]> => {
 };
 
 /** Ask the container what a link is. Nothing is downloaded; `picture` also keeps a small picture of it for History. */
-export const checkLink = async (url: string, useCookiesFile = false, picture = false): Promise<LinkInfo> => {
+export const checkLink = async (url: string, useCookiesFile = false, picture = false, userAgent = ''): Promise<LinkInfo> => {
   const res = await fetch('/api/linkinfo', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url, useCookiesFile, ...(picture ? { picture } : {}) }),
+    body: JSON.stringify({ url, useCookiesFile, ...(picture ? { picture } : {}), ...(userAgent.trim() ? { userAgent } : {}) }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);

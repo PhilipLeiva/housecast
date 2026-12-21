@@ -38,6 +38,16 @@ describe('parseRunRequest extra options', () => {
     expect(args).toEqual(expect.arrayContaining(['--no-playlist', '--limit-rate', '2M', '--proxy', 'http://10.0.0.1:3128']));
     expect(args.join(' ')).toContain('height<=720');
   });
+  it('passes a user agent as one argument and refuses a multi-line one', () => {
+    const agent = 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0';
+    const o = parseRunRequest({ url: 'https://a.b/v', userAgent: agent });
+    const args = argValues(buildYtDlpArgs({ ...o, outputPath: '/downloads' }));
+    expect(args[args.indexOf('--user-agent') + 1]).toBe(agent);
+    expect(argValues(buildYtDlpArgs({ ...parseRunRequest({ url: 'https://a.b/v' }), outputPath: '/d' }))).not.toContain('--user-agent');
+    for (const userAgent of ['a\nb', 'x'.repeat(301), 5]) {
+      expect(() => parseRunRequest({ url: 'https://a.b', userAgent })).toThrow(ValidationError);
+    }
+  });
   it('rejects bad enum values and unsafe free text', () => {
     for (const bad of [
       { videoQuality: '1' },

@@ -34,16 +34,19 @@ export interface LinkQuery {
   prefix: string[];
   url: string;
   cookiesFile?: string;
+  /** Already validated (printable ASCII). */
+  userAgent?: string;
 }
 
 /** Throws with a short message that is safe to show: never the command line, which may name a cookies file. */
-export const lookupLink = ({ bin, prefix, url, cookiesFile }: LinkQuery): Promise<{ info: LinkInfo; picture?: string }> =>
+export const lookupLink = ({ bin, prefix, url, cookiesFile, userAgent }: LinkQuery): Promise<{ info: LinkInfo; picture?: string }> =>
   new Promise((ok, fail) => {
     const args = [
       ...prefix,
       ...['--dump-single-json', '--no-download', '--flat-playlist', '--no-warnings', '--color', 'never'],
       ...['--socket-timeout', '15', '--playlist-end', '200'],
       ...(cookiesFile ? ['--cookies', cookiesFile] : []),
+      ...(userAgent ? ['--user-agent', userAgent] : []),
       '--',
       url,
     ];
