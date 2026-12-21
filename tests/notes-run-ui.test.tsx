@@ -45,7 +45,8 @@ describe('running a note link', () => {
     // Leaving the tab and coming back must not run it again.
     await userEvent.click(screen.getByRole('button', { name: /notes/i }));
     await userEvent.click(screen.getByRole('button', { name: `Use ${LINK}` }));
-    await screen.findByRole('button', { name: /^Start download$/ });
+    // The first run is still going, so the page shows it rather than offering to start another.
+    await screen.findByRole('button', { name: /^Cancel$/ });
     expect(posts(fetchMock)).toHaveLength(1);
   });
 

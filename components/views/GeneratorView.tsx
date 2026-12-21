@@ -9,6 +9,7 @@ import LinkCheck from '../LinkCheck';
 import LinkPreview, { type PreviewSite } from '../LinkPreview';
 import { useHistory } from '../../hooks/useHistory';
 import type { Player } from '../../hooks/usePlayer';
+import type { RunJob } from '../../hooks/useRunJob';
 import { isMusicLink } from '../../lib/args';
 import { buildYtDlpCommand } from '../../lib/commands';
 import { snapshotOf, type HistoryEntry, type LinkInfo } from '../../lib/history';
@@ -35,6 +36,7 @@ interface GeneratorViewProps {
   health: Health | null | undefined;
   reloadHealth: () => void;
   player: Player;
+  job: RunJob;
   runRequest?: string | null;
   onRunRequestHandled?: () => void;
   previewSites: PreviewSite[];
@@ -50,6 +52,7 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
   health,
   reloadHealth,
   player,
+  job,
   runRequest,
   onRunRequestHandled,
   previewSites,
@@ -226,6 +229,7 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
             health={health}
             reload={reloadHealth}
             player={player}
+            job={job}
             runRequest={runRequest}
             onRunRequestHandled={onRunRequestHandled}
             onRun={() => save(buildYtDlpCommand(config, os, terminal), 'run')}

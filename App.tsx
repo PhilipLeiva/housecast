@@ -14,6 +14,7 @@ import { useIncomingUrl } from './hooks/useIncomingUrl';
 import { useLocalFiles } from './hooks/useLocalFiles';
 import { useNotes } from './hooks/useNotes';
 import { usePlayer } from './hooks/usePlayer';
+import { useRunJob } from './hooks/useRunJob';
 import { useSettings } from './hooks/useSettings';
 import { useResolvedTheme } from './hooks/useTheme';
 import { EMPTY_METADATA, type MetadataFields } from './types';
@@ -43,6 +44,8 @@ const App = () => {
   const { health, reload: reloadHealth } = useHealth();
   const container = Boolean(health);
   const player = usePlayer();
+  // Kept here so a download goes on being followed, and shows its log, while you visit another tab.
+  const job = useRunJob();
   // Kept here so files you opened stay open while you switch tabs.
   const localFiles = useLocalFiles();
   const notes = useNotes(health);
@@ -128,6 +131,7 @@ const App = () => {
               health={health}
               reloadHealth={reloadHealth}
               player={player}
+              job={job}
               runRequest={runRequest}
               onRunRequestHandled={() => setRunRequest(null)}
               previewSites={previewSites}

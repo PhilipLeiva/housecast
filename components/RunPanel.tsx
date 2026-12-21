@@ -5,12 +5,10 @@ import { looksLikePlaylist } from '../lib/args';
 import { needsLoginHint, runStage, ytDlpAgeDays } from '../lib/progress';
 import {
   cancelJob,
-  getJob,
   deleteFile,
   listFiles,
   listJobs,
   logout,
-  startJob,
   type FileInfo,
   type Health,
   type JobStatus,
@@ -18,6 +16,7 @@ import {
 } from '../lib/runner';
 import Toggle from './Toggle';
 import type { Player } from '../hooks/usePlayer';
+import type { RunJob } from '../hooks/useRunJob';
 import FileList from './FileList';
 import SaveAsPlaylist from './SaveAsPlaylist';
 import SignInForm from './SignInForm';
@@ -47,6 +46,8 @@ interface Props {
   health: Health | null | undefined;
   reload: () => void;
   player: Player;
+  /** The run on screen; held by `App` so it survives a visit to another tab. */
+  job: RunJob;
   onRun?: () => void;
   /** A link to start as soon as it is the one in the box, as if "Run here" had been pressed. */
   runRequest?: string | null;
@@ -54,11 +55,8 @@ interface Props {
 }
 
 /** Shown only when the app is served by the container server (GET /api/health succeeds). */
-const RunPanel: React.FC<Props> = ({ config, health, reload, player, onRun, runRequest, onRunRequestHandled }) => {
-  const [jobId, setJobId] = useState<string | null>(null);
-  const [status, setStatus] = useState<JobStatus | null>(null);
-  const [lines, setLines] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, onRun, runRequest, onRunRequestHandled }) => {
+  const { jobId, status, lines, made, error } = job;
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [past, setPast] = useState<JobSummary[]>([]);
   const [useCookies, setUseCookies] = useState(loadUseCookies);
@@ -68,14 +66,11 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, onRun, runR
   };
   // The link and options the user was warned about; a different link or option set is a new question.
   const [warnedKey, setWarnedKey] = useState<string | null>(null);
-  const sourceRef = useRef<EventSource | null>(null);
   const logRef = useRef<HTMLPreElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const startedRef = useRef<string | null>(null);
   const runButtonRef = useRef<HTMLButtonElement>(null);
   const playlists = usePlaylists(health?.loggedIn ? serverStorage : null);
-  /** Media files of the run on screen, once it has ended. */
-  const [made, setMade] = useState<string[]>([]);
 
   const refresh = () => {
     listFiles().then(setFiles);
@@ -101,7 +96,12 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, onRun, runR
   useEffect(() => {
     if (ready) refresh();
   }, [ready]);
-  useEffect(() => () => sourceRef.current?.close(), []);
+  // When the run ends, reload the file list and past runs while this panel is on screen.
+  const { onEnd } = job;
+  useEffect(() => {
+    onEnd(refresh);
+    return () => onEnd(null);
+  }, [onEnd]);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
@@ -127,38 +127,9 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, onRun, runR
 
   if (health.authRequired && !health.loggedIn) return <SignInForm title="Sign in to run downloads in the container" reload={reload} />;
 
-  const attach = (id: string) => {
-    sourceRef.current?.close();
-    const es = new EventSource(`/api/jobs/${id}/events`);
-    sourceRef.current = es;
-    es.addEventListener('line', (e) => setLines((prev) => [...prev.slice(-1999), JSON.parse((e as MessageEvent).data)]));
-    es.addEventListener('end', (e) => {
-      const end = JSON.parse((e as MessageEvent).data);
-      setStatus(end.status);
-      setMade(end.files ?? []);
-      es.close();
-      refresh();
-    });
-    es.onerror = () => {
-      es.close();
-      setStatus((s) => (s === 'running' ? 'failed' : s));
-    };
-  };
-
   const run = async () => {
-    setError(null);
-    setLines([]);
-    setMade([]);
     setWarnedKey(null);
-    try {
-      const { id } = await startJob(config, useCookies && Boolean(health.cookiesFile));
-      onRun?.();
-      setJobId(id);
-      setStatus('running');
-      attach(id);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to start');
-    }
+    if (await job.start(config, useCookies && Boolean(health.cookiesFile))) onRun?.();
   };
 
   const onRunClick = () => {
@@ -166,16 +137,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, onRun, runR
     void run();
   };
 
-  const showPast = async (j: JobSummary) => {
-    sourceRef.current?.close();
-    setJobId(j.id);
-    setStatus(j.status);
-    setError(null);
-    const job = await getJob(j.id);
-    setLines(job.lines);
-    setMade(job.files);
-    if (j.status === 'running') attach(j.id);
-  };
+  const showPast = (j: JobSummary) => job.open(j);
 
   const running = status === 'running';
   const stage = running ? runStage(lines) : null;
