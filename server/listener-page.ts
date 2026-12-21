@@ -198,8 +198,6 @@ body:not(.calm) .vol.glide #volume{transition:--v .25s}
 #mine span:last-child{flex:none;color:var(--t1,#c4b5fd)}
 .problem:empty{display:none}
 .problem{margin:4px 0 0;font-size:13px;color:#fecaca}
-footer{display:none;margin-top:4px;font-size:12px;color:var(--t2,#a78bfa)}
-footer a{color:inherit}
 .react{flex:none;align-self:center;display:flex;justify-content:center;gap:4px;max-width:100%;margin:10px 0 0;padding:3px 8px;border-radius:99px;background:#ffffff12}
 .react button{flex:0 1 46px;min-width:0;height:42px;padding:0;border:0;border-radius:50%;background:none;color:#fff;font-size:24px;line-height:1;cursor:pointer;transition:transform .12s,background .2s}
 .react button:hover:not(:disabled){background:#ffffff1f;transform:scale(1.12)}
@@ -239,7 +237,7 @@ footer a{color:inherit}
 @keyframes sheet{from{transform:translateY(24px);opacity:0}}
 @keyframes pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){body:not(.motion),body:not(.motion) *{animation:none!important;transition:none!important}body:not(.motion) #screens{scroll-behavior:auto}}
-@media (min-height:740px){footer{display:block}}
+
 @media (max-height:600px){.songs+.songs{margin-top:18px}.songs h2{font-size:18px}.songs .cover{width:40px;height:40px}.songs .line{min-height:52px;padding:6px 0}#now{padding:10px}#now h2{margin-bottom:6px}#now .cover{width:52px;height:52px}#now .line{min-height:52px}#now .title{font-size:16px}}
 /* Playlist and Chat: a small play button, and no empty line under it, leave the height to the lists. 44px is the least that is easy to tap. */
 .small #play{width:44px;height:44px}
@@ -1131,7 +1129,6 @@ export const LISTENER_PAGE = `<!doctype html>
           <input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume">
           <span class="loud" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 9.500v5a1 1 0 0 0 1 1h3l4.300 3.800a.7.7 0 0 0 1.200-.5V5.200a.7.7 0 0 0-1.200-.5L6 8.500H3a1 1 0 0 0-1 1z"/><path class="wave" d="M15 9.200a4 4 0 0 1 0 5.600M18 6.500a8 8 0 0 1 0 11"/></svg></span>
         </div>
-        <footer>Plays in this page. No app or player needed.</footer>
       </div>
     </section>
     <section id="s-list" class="screen" aria-label="Playlist">
