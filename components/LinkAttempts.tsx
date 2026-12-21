@@ -21,7 +21,7 @@ const LinkAttempts: React.FC<{ state: LinkState; attempts: Attempt[] }> = ({ sta
       </summary>
       <ul className="mt-1 space-y-1 text-slate-400">
         {attempts.map((a, i) => (
-          <li key={`${a.at}-${i}`} className="rounded bg-slate-900/60 px-3 py-1.5">
+          <li key={`${a.at}-${i}`} className="rounded-lg bg-black/20 px-3 py-1.5">
             {new Date(a.at).toLocaleString()} · {a.via === 'run' ? 'Run here' : 'Copied command'} ·{' '}
             {a.status ? <span className={STATE[a.status][1]}>{a.status}</span> : 'result unknown'}
             {a.error && (
