@@ -21,7 +21,7 @@ Housecast is a React 19 + Vite 6 + Tailwind 4 single-page app that builds `yt-dl
 | `lib/embed.ts`, `components/LinkPreview.tsx` | The opt-in preview of the pasted link. See "Link preview" below. |
 | `lib/progress.ts`, `lib/urls.ts` | Pure helpers: `[download] x%` parsing, yt-dlp version age, batch URL list parsing. |
 | `components/BatchMetadata.tsx` | AI Metadata batch mode, a folded card: up to 10 links, asked one at a time, each result loaded into the editor on request ("Use these tags"). |
-| `components/Group.tsx` | A titled card of rows with an optional note, used by Settings and AI Metadata. Folded rows in it use `FOLD_SUMMARY` from `components/ui.ts`. |
+| `components/Group.tsx` | A titled card of rows with an optional note, used by Settings, AI Metadata and Help. Its title's color is set in `index.css` (`.accent-heading`): it cycles sky, violet, emerald, amber, pink by the group's place among the page's sections, so do not give it a text color in the component. Folded rows in it use `FOLD_SUMMARY` from `components/ui.ts`. |
 | `lib/runner.ts` | Browser client for the container API. |
 | `components/views/NotesView.tsx`, `hooks/useNotes.ts`, `lib/notesStore.ts`, `lib/notes.ts` | The Notes tab: one plain-text notepad with its links listed. See "Notes" below. |
 | `hooks/useHealth.ts`, `components/ModeNotice.tsx` | One `GET /api/health` check at the top of `App`. Its result (`undefined` checking, `null` no container, else health) drives the header badge ("Container connected"), the copy-versus-Run-here explanation under the options, the Settings banner and the "(copied command only)" tags, and the Help text. |

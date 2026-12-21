@@ -330,7 +330,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, onRun, runR
 
       {files.length > 0 && (
         <section aria-labelledby="downloads-heading" className="mt-10 text-left">
-          <h2 id="downloads-heading" className="mb-3 px-1 text-lg font-semibold text-slate-100">
+          <h2 id="downloads-heading" className="mb-3 px-1 text-lg font-semibold text-sky-400">
             Downloads <span className="font-normal text-slate-400">{files.length}</span>
           </h2>
           <FileList files={files} player={player} playlists={playlists} onDelete={trash} />

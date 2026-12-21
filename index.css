@@ -125,6 +125,30 @@ select option {
   color: #e2e8f0;
 }
 
+/*
+ * Group titles take turns through vivid colors, in the order the groups stand on the page:
+ * sky, violet, emerald, amber, pink, then again. A title outside such a list keeps the first color.
+ */
+.accent-heading {
+  color: #38bdf8; /* sky-400 */
+}
+
+section:nth-of-type(5n + 2) > .accent-heading {
+  color: #a78bfa; /* violet-400 */
+}
+
+section:nth-of-type(5n + 3) > .accent-heading {
+  color: #34d399; /* emerald-400 */
+}
+
+section:nth-of-type(5n + 4) > .accent-heading {
+  color: #fbbf24; /* amber-400 */
+}
+
+section:nth-of-type(5n + 5) > .accent-heading {
+  color: #f472b6; /* pink-400 */
+}
+
 /* A screen or newly shown setting arriving. "backwards": no lasting transform, which would trap fixed children. */
 .view-enter {
   animation: player-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
