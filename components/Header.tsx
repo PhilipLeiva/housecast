@@ -15,7 +15,7 @@ interface HeaderProps {
 }
 
 /**
- * Each tab owns one vivid color: a glow of it on hover, a solid fill while open.
+ * Each tab owns one vivid color: a tint of it on hover, a solid fill while open. No glows: sharp edges read more clearly.
  * Full class names, so Tailwind finds them.
  */
 const TABS = [
@@ -24,44 +24,44 @@ const TABS = [
     label: 'Help',
     short: 'Help',
     Icon: HiQuestionMarkCircle,
-    hover: 'hover:text-emerald-300 hover:border-emerald-400/60 hover:bg-emerald-500/15 hover:shadow-emerald-500/20',
-    on: 'bg-emerald-500 border-emerald-400 text-slate-950 shadow-emerald-500/40',
+    hover: 'hover:text-emerald-300 hover:border-emerald-400/60 hover:bg-emerald-500/15',
+    on: 'bg-emerald-500 border-emerald-400 text-slate-950',
   },
   {
     view: 'notes',
     label: 'Notes',
     short: 'Notes',
     Icon: HiPencilSquare,
-    hover: 'hover:text-amber-300 hover:border-amber-400/60 hover:bg-amber-500/15 hover:shadow-amber-500/20',
-    on: 'bg-amber-500 border-amber-400 text-slate-950 shadow-amber-500/40',
+    hover: 'hover:text-amber-300 hover:border-amber-400/60 hover:bg-amber-500/15',
+    on: 'bg-amber-500 border-amber-400 text-slate-950',
   },
   {
     view: 'metadata',
     label: 'AI Metadata',
     short: 'AI Meta',
     Icon: HiSparkles,
-    hover: 'hover:text-purple-300 hover:border-purple-400/60 hover:bg-purple-500/15 hover:shadow-purple-500/20',
-    on: 'bg-purple-600 border-purple-400 text-white shadow-purple-500/40',
+    hover: 'hover:text-purple-300 hover:border-purple-400/60 hover:bg-purple-500/15',
+    on: 'bg-purple-600 border-purple-400 text-white',
   },
   {
     view: 'settings',
     label: 'Settings',
     short: 'Settings',
     Icon: HiCog6Tooth,
-    hover: 'hover:text-sky-300 hover:border-sky-400/60 hover:bg-sky-500/15 hover:shadow-sky-500/20',
-    on: 'bg-sky-500 border-sky-400 text-slate-950 shadow-sky-500/40',
+    hover: 'hover:text-sky-300 hover:border-sky-400/60 hover:bg-sky-500/15',
+    on: 'bg-sky-500 border-sky-400 text-slate-950',
   },
 ] as const;
 
 const MAIN_TABS = [
-  { view: 'download', label: 'Download', Icon: HiArrowDownTray, hover: 'hover:text-sky-300', on: 'bg-blue-600 shadow-blue-500/40' },
-  { view: 'party', label: 'Party', Icon: HiSignal, hover: 'hover:text-fuchsia-300', on: 'bg-fuchsia-600 shadow-fuchsia-500/40' },
+  { view: 'download', label: 'Download', Icon: HiArrowDownTray, hover: 'hover:text-sky-300', on: 'bg-blue-600' },
+  { view: 'party', label: 'Party', Icon: HiSignal, hover: 'hover:text-fuchsia-300', on: 'bg-fuchsia-600' },
 ] as const;
 
 const CHIP = 'inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300';
 /** On phones these sit in one row, icon over label; from small screens up they are pills. */
 const TAB =
-  'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-2 rounded-2xl sm:rounded-full border shadow-lg shadow-transparent cursor-pointer transition duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
+  'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-2 rounded-2xl sm:rounded-full border cursor-pointer transition duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
 
 const Header: React.FC<HeaderProps> = ({ view, home, setView, hasConfirmedInstall, container }) => (
   <>
@@ -77,7 +77,7 @@ const Header: React.FC<HeaderProps> = ({ view, home, setView, hasConfirmedInstal
       <div className="mt-4 lg:mt-0 flex flex-col items-center md:items-start lg:items-end gap-3">
         {container ? (
           <p className={CHIP}>
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400" />
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400" />
             Container connected
           </p>
         ) : hasConfirmedInstall ? (
@@ -132,7 +132,7 @@ const Header: React.FC<HeaderProps> = ({ view, home, setView, hasConfirmedInstal
       {/* Slides behind whichever main tab is open; fades out on the other screens. */}
       <span
         aria-hidden="true"
-        className={`absolute inset-y-1.5 left-1.5 w-[calc(50%-0.375rem)] rounded-2xl shadow-lg transition-all duration-300 ${MAIN_TABS.find((t) => t.view === home)!.on} ${home === 'party' ? 'translate-x-full' : ''} ${view === home ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-y-1.5 left-1.5 w-[calc(50%-0.375rem)] rounded-2xl transition-all duration-300 ${MAIN_TABS.find((t) => t.view === home)!.on} ${home === 'party' ? 'translate-x-full' : ''} ${view === home ? 'opacity-100' : 'opacity-0'}`}
       />
     </nav>
   </>
