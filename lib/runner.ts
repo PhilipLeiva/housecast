@@ -44,6 +44,32 @@ export interface FileInfo {
 
 export type JobStatus = 'running' | 'done' | 'failed' | 'cancelled';
 
+/** What the mounted cookies.txt says. Values are cut to a few characters by the server. */
+export interface CookieRow {
+  domain: string;
+  name: string;
+  expires: number;
+  secure: boolean;
+  httpOnly: boolean;
+  preview: string;
+  length: number;
+}
+export interface CookieView {
+  present: boolean;
+  path: string;
+  modified: string | null;
+  size: number;
+  skipped: number;
+  cookies: CookieRow[];
+}
+
+export const getCookieView = async (): Promise<CookieView> => {
+  const res = await fetch('/api/cookies');
+  const body = (await res.json().catch(() => null)) as (CookieView & { error?: string }) | null;
+  if (!res.ok || !body) throw new Error(body?.error ?? `Could not read the cookies file (${res.status})`);
+  return body;
+};
+
 export const fetchHealth = async (signal?: AbortSignal): Promise<Health | null> => {
   if (IS_DEMO) return null; // static demo: there is no server
   try {

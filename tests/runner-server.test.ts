@@ -371,3 +371,18 @@ describe('signed extension file', () => {
     expect(existsSync(join(dir, 'outside.mp3'))).toBe(true);
   });
 });
+
+describe('GET /api/cookies', () => {
+  it('shows what the mounted file says, with values cut, and needs the file to exist', async () => {
+    const none = await start({ cookiesFile: join(dir, 'missing.txt') });
+    expect(await (await none.call('/api/cookies')).json()).toMatchObject({ present: false, cookies: [] });
+
+    const file = join(dir, 'cookies.txt');
+    writeFileSync(file, '# Netscape HTTP Cookie File\n.example.com\tTRUE\t/\tTRUE\t1893456000\tSID\tsecretvalue123\n');
+    const s = await start({ cookiesFile: file });
+    const body = await (await s.call('/api/cookies')).json();
+    expect(body).toMatchObject({ present: true, path: file, cookies: [{ name: 'SID', preview: 'sec…', length: 14 }] });
+    expect(JSON.stringify(body)).not.toContain('secretvalue123');
+    expect(typeof body.modified).toBe('string');
+  });
+});

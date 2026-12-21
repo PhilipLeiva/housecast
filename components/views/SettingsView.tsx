@@ -4,6 +4,7 @@ import { BROWSERS, IS_DEMO } from '../../constants';
 import { isValidUserAgent } from '../../lib/args';
 import type { AppConfig, Theme } from '../../types';
 import BackupPanel from '../BackupPanel';
+import CookieFile from '../CookieFile';
 import Group from '../Group';
 import Segmented from '../Segmented';
 import Toggle from '../Toggle';
@@ -51,6 +52,8 @@ interface SettingsViewProps {
   importFrom: (text: string) => string | null;
   /** Set when the container has a backup folder. */
   backup?: { folder: string | null } | null;
+  /** The container has a cookies.txt mounted, so its contents can be shown. */
+  cookiesFile?: boolean;
 }
 
 const SettingsView: React.FC<SettingsViewProps> = ({
@@ -64,6 +67,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
   exportText,
   importFrom,
   backup,
+  cookiesFile,
 }) => {
   const [confirmReset, setConfirmReset] = useState(false);
   const [shareMessage, setShareMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -213,6 +217,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
             )}
           </div>
         </div>
+        {container && cookiesFile && <CookieFile />}
         <details className="group/fixes">
           <summary className={FOLD_SUMMARY}>
             <span className="font-medium text-slate-200">Fixes for errors</span>

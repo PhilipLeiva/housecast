@@ -258,6 +258,7 @@ API (all JSON except the event stream):
 | Method and path | Purpose |
 |-----------------|---------|
 | `GET /api/health` | `{ ok, authRequired, loggedIn, ytDlp, downloadDir, hostDownloadDir, cookiesFile }` (only `ok`, `authRequired`, `loggedIn` before sign-in); the UI uses it to decide whether to show the run panel. |
+| `GET /api/cookies` | What the mounted cookies file says (`server/cookie-view.ts`): `{ present, path, modified, size, skipped, cookies: [{ domain, name, expires, secure, httpOnly, preview, length }] }`. The value is cut to 3 characters plus its length, never sent whole. Shown in Settings > Sign-in (`components/CookieFile.tsx`). |
 | `POST /api/login`, `POST /api/logout` | Only when `AUTH_TOKEN` is set. Login compares the token in constant time, sets an HttpOnly, SameSite=Strict cookie holding an HMAC of the token (no server-side sessions) and allows 5 failures per minute. Every other `/api/*` route answers 401 without the cookie. |
 | `POST /api/jobs` | Start a job from a whitelisted set of options. Returns the job summary. |
 | `GET /api/jobs`, `GET /api/jobs/:id` | List jobs / one job with its log. |

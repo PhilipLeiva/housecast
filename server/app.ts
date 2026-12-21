@@ -11,6 +11,7 @@ import { createNotes } from './notes.ts';
 import { createPlaylists } from './playlists.ts';
 import { createBackupApi } from './backup-api.ts';
 import { createHistory } from './history.ts';
+import { createCookieView } from './cookie-view.ts';
 import { createLookups } from './lookups.ts';
 import { createFiles } from './files.ts';
 import { createPlayback, parseRange } from './playback.ts';
@@ -99,6 +100,7 @@ export const createApp = (cfg: ServerConfig): App => {
   const lookups = createLookups(cfg);
   const history = createHistory(cfg);
   const backupApi = createBackupApi(cfg);
+  const cookieView = createCookieView(cfg);
   const live = createLive(cfg, { playlists, resolveInside, tools, runner });
   const { station, listener } = live;
 
@@ -153,6 +155,7 @@ export const createApp = (cfg: ServerConfig): App => {
 
     if (!authed) return send(res, 401, { error: 'Sign in required' });
 
+    if (path === '/api/cookies' && method === 'GET') return cookieView.handle(req, res);
     if (path === '/api/notes' && (method === 'GET' || method === 'POST')) return await notes.handle(req, res);
     if (path === '/api/playlists' && (method === 'GET' || method === 'POST')) return await playlists.handle(req, res);
     if (path === '/api/stream' && (method === 'GET' || method === 'POST')) return await live.handleStream(req, res);

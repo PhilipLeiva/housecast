@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- Settings > Sign-in > Cookie file the container uses: shows when `cookies.txt` was written, how many cookies and sites it has, and each cookie's name, expiry and first characters of its value (never the whole value), so you can check a refresh yourself.
 - `scripts/refresh-cookies.ps1` writes `cookies/cookies.txt` from the cookies of Firefox on your PC (YouTube and Google only by default), and `scripts/schedule-refresh-cookies.ps1` runs it every few hours.
 
 ### Changed

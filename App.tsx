@@ -84,6 +84,7 @@ const App = () => {
               exportText={exportText}
               backup={health?.backup ? { folder: health.hostBackupDir ?? null } : null}
               importFrom={importFrom}
+              cookiesFile={Boolean(health?.cookiesFile)}
             />
           )}
           {view === 'metadata' && (
