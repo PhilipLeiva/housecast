@@ -699,6 +699,18 @@ describe('link passed in the address', () => {
   });
 });
 
+describe('help tab', () => {
+  it('gives copyable install commands and marks the tools as installed', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /help/i }));
+    expect(screen.getByRole('region', { name: 'Set up your computer' }).querySelectorAll('code')).toHaveLength(2);
+    expect(screen.getByText('A site asks me to sign in')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'I have installed both' }));
+    expect(screen.getByText('yt-dlp ready')).toBeTruthy();
+  });
+});
+
 describe('extension install button', () => {
   afterEach(() => vi.restoreAllMocks());
   const reply = (type: string) => vi.fn().mockResolvedValue({ ok: true, headers: new Headers({ 'content-type': type }) });

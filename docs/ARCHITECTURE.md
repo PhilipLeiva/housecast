@@ -239,7 +239,7 @@ Decisions and why:
 - **Pre-fill only.** Any website can link to a local app, so a link must never start a job.
 - **Fragment, not query.** It is not sent to the server, so it stays out of server and tunnel logs.
 - **Bookmark.** The same Help card always offers a bookmarklet from `bookmarkletFor(origin)` in `lib/incoming.ts`; it opens `<origin>/#url=<page>`. React refuses `javascript:` hrefs, so the link gets its `href` through a ref. The extension option still appears only in Firefox with the signed file.
-- **Install button.** `components/InstallExtension.tsx` (Help page) shows only in Firefox and only when `HEAD /send-to-housecast.xpi` answers `application/x-xpinstall`. The signed file lives in `public/`; the server sends that type and answers 404, not the page, when it is missing. It is served without sign-in, like the rest of the page. Replace it after each signed version.
+- **Install button.** `components/InstallExtension.tsx` (a `Group` on the Help page; each way's pros and cons are folded) shows only in Firefox and only when `HEAD /send-to-housecast.xpi` answers `application/x-xpinstall`. The signed file lives in `public/`; the server sends that type and answers 404, not the page, when it is missing. It is served without sign-in, like the rest of the page. Replace it after each signed version.
 - **A new tab each time.** Reusing an open one needs broader permissions.
 
 Gotchas: bump `version` in `manifest.json` for every signed build (Mozilla refuses a repeat), and keep `gecko.id` unchanged or Firefox treats it as a different add-on. The folder is excluded from the Docker image.

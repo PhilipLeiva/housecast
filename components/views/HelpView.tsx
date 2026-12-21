@@ -1,41 +1,65 @@
 import React from 'react';
-import { HiQuestionMarkCircle } from 'react-icons/hi2';
+import { HiChevronRight } from 'react-icons/hi2';
 import type { OS } from '../../constants';
+import CopyButton from '../CopyButton';
+import Group from '../Group';
 import InstallExtension from '../InstallExtension';
-import { button } from '../ui';
+import { button, CELL, FOLD_SUMMARY } from '../ui';
 
-const INSTALL: Record<'mac' | 'windows' | 'linux', { note?: string; ytdlp: string; ffmpeg: string }> = {
-  mac: { ytdlp: 'brew install yt-dlp', ffmpeg: 'brew install ffmpeg' },
-  windows: { note: 'Recommended (via Chocolatey):', ytdlp: 'choco install yt-dlp', ffmpeg: 'choco install ffmpeg' },
-  linux: { note: 'Debian/Ubuntu example:', ytdlp: 'pipx install yt-dlp', ffmpeg: 'sudo apt install ffmpeg' },
+const INSTALL: Record<'mac' | 'windows' | 'linux', { via: string; ytdlp: string; ffmpeg: string }> = {
+  mac: { via: 'macOS, with Homebrew', ytdlp: 'brew install yt-dlp', ffmpeg: 'brew install ffmpeg' },
+  windows: { via: 'Windows, with Chocolatey', ytdlp: 'choco install yt-dlp', ffmpeg: 'choco install ffmpeg' },
+  linux: { via: 'Debian or Ubuntu', ytdlp: 'pipx install yt-dlp', ffmpeg: 'sudo apt install ffmpeg' },
 };
 
-const Requirement: React.FC<{ name: string; blurb: string; note?: string; cmd: string }> = ({ name, blurb, note, cmd }) => (
-  <li className="flex items-start gap-3">
-    <span className="bg-blue-500/20 text-blue-400 font-mono text-xs px-2 py-0.5 rounded">Required</span>
-    <div>
-      <strong className="text-slate-200 block">{name}</strong>
-      <span className="block">{blurb}</span>
-      {note && <span className="block mt-1 text-xs text-slate-400">{note}</span>}
-      <code className="block mt-1 bg-slate-950 px-2 py-1 rounded text-xs text-slate-400 w-fit">{cmd}</code>
+const TITLE = 'text-sm font-medium text-slate-100';
+const TEXT = 'mt-1 text-sm text-slate-400';
+
+/** One tool to install: what it is for, and its install command with a copy button. */
+const Tool: React.FC<{ name: string; blurb: string; cmd: string }> = ({ name, blurb, cmd }) => (
+  <div className={CELL}>
+    <p className={TITLE}>{name}</p>
+    <p className={TEXT}>{blurb}</p>
+    <div className="mt-3 flex items-center gap-2 rounded-xl bg-black/20 py-2 pl-3 pr-2">
+      <code dir="ltr" className="min-w-0 flex-1 font-mono text-xs text-slate-200 [overflow-wrap:anywhere]">
+        {cmd}
+      </code>
+      <CopyButton text={cmd} label="Copy" done={`${name} install command copied`} />
     </div>
-  </li>
+  </div>
 );
 
-const InstallList: React.FC<{ os: OS }> = ({ os }) => {
-  const hints = INSTALL[os === 'mac' || os === 'linux' ? os : 'windows'];
-  return (
-    <ul className="space-y-3 text-sm text-slate-300">
-      <Requirement name="yt-dlp" blurb="The core command-line tool for downloading videos." note={hints.note} cmd={hints.ytdlp} />
-      <Requirement
-        name="FFmpeg"
-        blurb="Essential for audio conversion (mp3) and embedding metadata/thumbnails."
-        note={hints.note}
-        cmd={hints.ffmpeg}
+/** A question that opens to its answer. */
+const Answer: React.FC<{ q: string; children: React.ReactNode }> = ({ q, children }) => (
+  <details className="group/answer">
+    <summary className={FOLD_SUMMARY}>
+      <span className="min-w-0 flex-1 font-medium text-slate-200">{q}</span>
+      <HiChevronRight
+        aria-hidden="true"
+        className="w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300 group-open/answer:rotate-90"
       />
-    </ul>
-  );
-};
+    </summary>
+    <div className="px-5 sm:px-8 pb-5 space-y-2 text-sm text-slate-400">{children}</div>
+  </details>
+);
+
+const Steps: React.FC<{ items: React.ReactNode[] }> = ({ items }) => (
+  <ol className="divide-y divide-white/10">
+    {items.map((item, i) => (
+      <li key={i} className={`${CELL} flex gap-4`}>
+        <span
+          aria-hidden="true"
+          className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold text-slate-200"
+        >
+          {i + 1}
+        </span>
+        <span className="min-w-0 text-sm text-slate-300">{item}</span>
+      </li>
+    ))}
+  </ol>
+);
+
+const B: React.FC<{ children: React.ReactNode }> = ({ children }) => <strong className="font-medium text-slate-100">{children}</strong>;
 
 interface HelpViewProps {
   container: boolean;
@@ -43,152 +67,134 @@ interface HelpViewProps {
   onConfirmInstall: () => void;
 }
 
-const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) => (
-  <div className="space-y-6 view-enter">
-    <InstallExtension />
-    <div className="bg-slate-800/50 rounded-xl border border-slate-700 p-8">
-      <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-3">
-        <HiQuestionMarkCircle className="w-8 h-8 text-emerald-400" />
-        User Guide & Requirements
-      </h2>
+const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) => {
+  const hints = INSTALL[os === 'mac' || os === 'linux' ? os : 'windows'];
+  const steps = (
+    <Group title="Download, step by step">
+      <Steps
+        items={[
+          <>
+            Paste a video or playlist link on the <B>Download</B> tab.
+          </>,
+          <>
+            Pick <B>Video</B> or <B>Audio</B>. Under <B>Options</B>, switch on metadata, the thumbnail as cover art and the rest.
+          </>,
+          <>
+            Choose <B>Run here</B> and press <B>Start download</B>, or <B>Copy to my terminal</B> and paste the command where the page says.
+          </>,
+          <>
+            File names come from <B>Settings</B>; with the copied command, the folders are under <B>Locations</B>, below it.
+          </>,
+        ]}
+      />
+    </Group>
+  );
 
-      <div className="space-y-8">
-        <section>
-          <h3 className="text-lg font-semibold text-slate-200 mb-3 border-b border-slate-700 pb-2">Two ways to use Housecast</h3>
-          <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700/50 space-y-2 text-sm text-slate-300">
-            <p>
-              <span className="font-semibold">Command builder (this page alone):</span> you copy the command and run it in your own
-              terminal. You install <span className="font-mono">yt-dlp</span> and <span className="font-mono">ffmpeg</span> yourself (steps
-              1 and 2 below).
-            </p>
-            <p>
-              <span className="font-semibold">With the Docker container:</span> the same page also shows a <strong>Run here</strong> button.
-              The container has its own yt-dlp, ffmpeg and deno, runs the download for you, and saves to a folder next to{' '}
-              <span className="font-mono">compose.yaml</span>, so you can skip steps 1 and 2. You can still copy the command to use in your
-              own terminal.
-            </p>
-            {container ? (
-              <p className="text-emerald-400">
-                You are using the container now: nothing needs installing on this computer to use Run here.
-              </p>
-            ) : (
-              <p className="text-slate-400">This page is not connected to a container, so it only builds commands.</p>
-            )}
-          </div>
-        </section>
-
-        <section>
-          <h3 className="text-lg font-semibold text-slate-200 mb-3 border-b border-slate-700 pb-2">Party: playlists and live radio</h3>
-          <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700/50 space-y-2 text-sm text-slate-300">
-            <p>
-              On the Party tab, name a playlist, add files with the list button next to them, then play, reorder, or export it as M3U8.
-              These are your own lists, not the playlists on a site that yt-dlp downloads.
-            </p>
-            {container && (
-              <p>
-                The broadcast button on a playlist starts a live stream that repeats until you stop it. Anyone with the listen link can hear
-                it, so send it only to people you invite. You are the broadcaster: music licences are up to you.
-              </p>
-            )}
-            <p>
-              {container
-                ? 'They hold downloaded files and are saved by the container. After a download of several files you can save them all as one playlist.'
-                : 'Without the container they are saved in this browser and remember file names: open the files again to play them.'}
-            </p>
-          </div>
-        </section>
-
-        <section>
-          <h3 className="text-lg font-semibold text-blue-400 mb-3 border-b border-slate-700 pb-2">
-            1. Install Dependencies{container ? ' (only to run commands in your own terminal)' : ''}
-          </h3>
-          <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700/50">
-            <InstallList os={os} />
-          </div>
-        </section>
-
-        <section>
-          <h3 className="text-lg font-semibold text-purple-400 mb-3 border-b border-slate-700 pb-2">2. Confirm Installation</h3>
-          <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700/50 space-y-3">
-            <p className="text-sm text-slate-300">
-              Once you have installed `yt-dlp` and `ffmpeg` and they are available in your system's PATH, click the button below. This will
-              change the status indicator to "yt-dlp ready". If the tools are installed elsewhere, please provide the full paths under{' '}
-              <strong>Locations</strong> on the Download tab, shown when you copy the command to your terminal.
-            </p>
-            <button onClick={onConfirmInstall} className={button('ai', 'md')}>
-              I have installed the required tools
-            </button>
-          </div>
-        </section>
-
-        <section>
-          <h3 className="text-lg font-semibold text-emerald-400 mb-3 border-b border-slate-700 pb-2">3. Step-by-Step Workflow</h3>
-          <ol className="space-y-4 text-sm text-slate-300 list-decimal list-inside">
-            <li className="pl-2">
-              <strong className="text-slate-200">Paste URL:</strong> Copy a YouTube video or playlist link and paste it into the input on
-              the Download tab field.
-            </li>
-            <li className="pl-2">
-              <strong className="text-slate-200">Select Options:</strong>
-              <ul className="list-disc list-inside pl-6 mt-1 space-y-1 text-slate-400">
-                <li>
-                  Enable <strong>Audio Extraction</strong> for music files (MP3).
-                </li>
-                <li>
-                  Enable <strong>Add Metadata</strong> to write metadata (like title and uploader) into the file.
-                </li>
-                <li>
-                  Enable <strong>Embed Thumbnail</strong> to use the video cover as album art.
-                </li>
-              </ul>
-            </li>
-            <li className="pl-2">
-              <strong className="text-slate-200">Configure Output (Optional):</strong> Set the output path under <strong>Locations</strong>,
-              below the command, and the filename template in <strong>Settings</strong>.
-            </li>
-            <li className="pl-2">
-              <strong className="text-slate-200">Generate & Execute:</strong> The app automatically builds the command in the terminal
-              window below. Click the copy icon, open your system's terminal, paste, and hit Enter.
-            </li>
-          </ol>
-        </section>
-
-        <section>
-          <h3 className="text-lg font-semibold text-orange-400 mb-3 border-b border-slate-700 pb-2">4. Troubleshooting</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-slate-900/50 p-4 rounded-lg border border-slate-700/50">
-              <h4 className="font-semibold text-slate-200 text-sm mb-2">Authentication Errors</h4>
-              <p className="text-xs text-slate-400 mb-2">
-                If a site asks you to sign in to something your account is allowed to watch, yt-dlp can reuse your browser login:
-              </p>
-              <ol className="list-decimal list-inside text-xs text-slate-400 space-y-1">
-                <li>
-                  Go to <strong>Settings</strong>.
-                </li>
-                <li>Under "Sign-in", pick the browser where you are logged in (e.g., Chrome).</li>
-              </ol>
-            </div>
-            <div className="bg-slate-900/50 p-4 rounded-lg border border-slate-700/50">
-              <h4 className="font-semibold text-slate-200 text-sm mb-2">AI Metadata Issues</h4>
-              <p className="text-xs text-slate-400 mb-2">
-                The "AI Metadata" feature uses Google's Gemini to suggest tags. If "Suggest tags" fails:
-              </p>
-              <ul className="list-disc list-inside text-xs text-slate-400 space-y-1">
-                <li>
-                  Ensure a valid <strong>Gemini API Key</strong> is saved in the <strong>AI Metadata</strong> or <strong>Settings</strong>{' '}
-                  panel.
-                </li>
-                <li>Check your internet connection.</li>
-                <li>
-                  Paste the title and channel under <strong>What the site says</strong>: without it the model only sees the link.
-                </li>
-              </ul>
-            </div>
-          </div>
-        </section>
+  const setup = (
+    <Group
+      title={container ? 'Your own terminal (optional)' : 'Set up your computer'}
+      footer={
+        <>
+          Installed somewhere else? Give the full paths under <span className="text-slate-300">Locations</span>, below the command on the
+          Download tab.
+        </>
+      }
+    >
+      <p className={`${CELL} py-3 text-xs text-slate-400`}>
+        {container ? 'Only to run copied commands yourself. ' : ''}Commands for {hints.via}.
+      </p>
+      <Tool name="yt-dlp" blurb="Downloads the video or audio." cmd={hints.ytdlp} />
+      <Tool name="FFmpeg" blurb="Converts to mp3 and writes tags and cover art into the file." cmd={hints.ffmpeg} />
+      <div className={`${CELL} flex flex-wrap items-center gap-x-6 gap-y-3`}>
+        <p className="min-w-0 flex-1 text-sm text-slate-400">Both installed? The header then says yt-dlp ready.</p>
+        <button onClick={onConfirmInstall} className={`${button('primary', 'md')} w-full sm:w-auto`}>
+          I have installed both
+        </button>
       </div>
+    </Group>
+  );
+
+  return (
+    <div className="space-y-8 view-enter">
+      <Group
+        title="How Housecast works"
+        footer={
+          container ? (
+            <span className="text-emerald-400">
+              You are connected to your container, so Run here needs nothing installed on this computer.
+            </span>
+          ) : (
+            'This page is not connected to a container, so it only builds commands.'
+          )
+        }
+      >
+        <div className={CELL}>
+          <p className={TITLE}>Run here</p>
+          <p className={TEXT}>
+            With the Docker container, Housecast downloads for you with its own yt-dlp and ffmpeg and saves next to{' '}
+            <span className="font-mono text-slate-300">compose.yaml</span>.
+          </p>
+        </div>
+        <div className={CELL}>
+          <p className={TITLE}>Copy to my terminal</p>
+          <p className={TEXT}>
+            Housecast builds the command; you paste it into a terminal on your computer, where yt-dlp and ffmpeg must be installed.
+          </p>
+        </div>
+      </Group>
+
+      {container ? steps : setup}
+      {container ? setup : steps}
+
+      <InstallExtension />
+
+      <Group title="Party">
+        <div className={CELL}>
+          <p className={TITLE}>Playlists</p>
+          <p className={TEXT}>
+            Name a playlist, add files with the list button next to them, then play, reorder or export it as M3U8. These are your own lists,
+            not a site's playlists.{' '}
+            {container
+              ? 'The container keeps them, and after a download of several files you can save them all as one.'
+              : 'Without the container they are kept in this browser by file name: open the files again to play them.'}
+          </p>
+        </div>
+        {container && (
+          <div className={CELL}>
+            <p className={TITLE}>Live radio</p>
+            <p className={TEXT}>
+              Pick a playlist and press Go live. It repeats until you stop it. Anyone with the listen link can hear it, so send it only to
+              people you invite. You are the broadcaster: music licences are up to you.
+            </p>
+          </div>
+        )}
+      </Group>
+
+      <Group title="When something goes wrong">
+        <Answer q="A site asks me to sign in">
+          <p>yt-dlp can reuse your browser login for things your account may already watch.</p>
+          <p>
+            In <B>Settings</B>, under <B>Sign-in</B>, pick the browser you are logged in with. This changes the copied command only.
+          </p>
+        </Answer>
+        <Answer q={'"No supported runtime" or "Signature solving failed"'}>
+          <p>
+            In <B>Settings</B>, open <B>Fixes for errors</B> under Sign-in and switch on the fix the message names: QuickJS for the first,
+            remote solvers for the second.
+          </p>
+          {container && <p>For Run here leave QuickJS off: the container uses deno instead.</p>}
+        </Answer>
+        <Answer q="Suggest tags fails">
+          <p>
+            Check that a <B>Gemini API key</B> is set, on the AI Metadata tab or in Settings, and that you are online.
+          </p>
+          <p>
+            For better guesses, paste the title and channel under <B>What the site says</B>: without it the model only sees the link.
+          </p>
+        </Answer>
+      </Group>
     </div>
-  </div>
-);
+  );
+};
 
 export default HelpView;
