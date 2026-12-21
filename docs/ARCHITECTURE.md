@@ -424,3 +424,6 @@ The first screenshot (`docs/screenshot.png`, added in commit `291c58c`) showed a
 - To redo this kind of rewrite: work in a fresh `git clone --mirror`, run the filter without `--refs` limits (GitHub's `refs/pull/*` cannot be pushed), compare `master^{tree}` before and after, then push each head with `--force-with-lease=<ref>:<old sha>`.
 - GitHub keeps unreachable objects reachable by hash (pull-request refs, caches) until Support purges them; see backlog #115.
 
+## Cookies from Firefox on the host
+
+The container cannot read a browser profile, so `scripts/refresh-cookies.ps1` runs on the host: `yt-dlp --cookies-from-browser firefox --cookies <tmp> --simulate --ignore-no-formats-error <url>` (yt-dlp on PATH, else `python -m yt_dlp`) saves the jar on exit; the script keeps only lines of the `-Domain` list (default youtube.com, google.com, including `#HttpOnly_` lines), writes BOM-less UTF-8 and replaces `cookies/cookies.txt` only when something is left. Firefox may stay open. `schedule-refresh-cookies.ps1` registers the task "Housecast refresh cookies" (default every 6 hours, runs while signed in). Known limits: the file is a login, so keep it git-ignored and local; the user agent should match Firefox's (Settings > Sign-in, #131); YouTube may rotate cookies faster than the interval.
