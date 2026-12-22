@@ -48,7 +48,7 @@ Built with React and Vite, with a small Node server in the container. No account
 **Private radio**
 
 * **Go live from a playlist:** share a secret listen link; nothing is listed publicly. Listeners need no account. The sound is level between tracks, and you can plan a start time with a countdown.
-* **For friends listening together:** nicknames, chat, emoji reactions, what is playing, recently played and up next, lyrics, and cover-art colours. Listeners can suggest a song, but nothing downloads or plays until you approve it.
+* **For friends listening together:** nicknames, chat, emoji reactions, likes and dislikes for each track, what is playing, recently played and up next, lyrics, and cover-art colours. Listeners can suggest a song, but nothing downloads or plays until you approve it.
 * **Works on a phone:** play and pause from the lock screen, automatic reconnect, and a choice of High, Medium, Low or Automatic sound quality that steps down on a slow connection.
 
 **Command builder and downloads**
@@ -99,7 +99,7 @@ Use any of the three on their own.
 
 1. On the **Party** tab, make a playlist and add files to it.
 2. Press the broadcast button, or plan a start time. Copy the **listen link** and send it to the people you want to listen; they need no account.
-3. Watch who is listening, chat as host and approve or decline song requests. Stop the stream when you are done. **New link** makes a fresh listen link and cuts off the old one, if it has gone further than you meant.
+3. Watch who is listening and which tracks they like, chat as host and approve or decline song requests. Stop the stream when you are done. **New link** makes a fresh listen link and cuts off the old one, if it has gone further than you meant.
 
 > **Music licences are up to you.** When you go live, you are the broadcaster. Playing music to other people can need licences, even through a private link, and Housecast does not include any. In the US, for example, a station playing commercial music usually needs one for the songwriters' rights (from organisations such as ASCAP or BMI) and one for the recordings (through SoundExchange); a show that is only your own talk needs neither. Other countries have their own rules. Send the listen link only to people you invite, and do not post it publicly or list it in a radio directory. This is general information, not legal advice.
 
