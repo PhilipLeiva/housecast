@@ -78,7 +78,7 @@ Measured on one machine, at home, with Chrome. Not yet on a real phone or throug
 
 ## After a restart of the app
 
-While a show is on, `DATA_DIR/onair.json` holds the playlist as it is being played (with requests put in), which file is on and how far it had been *sent*. It is written at the start, every 5 s, and once more when the app closes in an orderly way. `createApp` reads it and goes on from there.
+While a show is on, `DATA_DIR/onair.json` holds the playlist as it is being played (with edits and requests put in), which file is on and how far it had been *sent*. It is written at the start, every 5 s, and once more when the app closes in an orderly way. `createApp` reads it and goes on from there.
 
 - **From what was sent, not what was heard:** listeners still play the 8 s they have in hand, and then get what follows. After a crash, up to 5 s are heard twice.
 - **It does not start by itself when** the host stopped the show (the file is removed), the app was away for more than 10 minutes, or the show was started this way 3 times without running for a minute (it may be what brings the app down).
