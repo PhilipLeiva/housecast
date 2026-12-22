@@ -843,3 +843,92 @@ describe('listener page icon', () => {
     expect(ICON_PNG.equals(readFileSync('public/apple-touch-icon.png'))).toBe(true);
   });
 });
+
+describe('listener page, a track and its sheet', () => {
+  const status = {
+    ...{ live: true, name: 'Radio', title: 'Song', id: 'aaa', album: 'Album', date: '1999-03-02', by: 'Ann', track: 1, listeners: 1 },
+    ...{ recent: [{ title: 'Old', artist: 'Bo', id: 'bbb', ago: 130 }], next: [] },
+  };
+  const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const on: Record<string, (e: { data: string }) => void> = {};
+  const tell = (type: string, data: unknown) => on[type]({ data: JSON.stringify(data) });
+  const row = (list: string) => document.querySelector<HTMLButtonElement>(`#${list} li button`)!;
+  const room = { you: { name: 'Guest 1', named: false }, people: [], guests: 1, chat: true, requests: true, ratings: true, mine: [] };
+  const show = async () => {
+    vi.stubGlobal(
+      'EventSource',
+      class {
+        addEventListener(type: string, f: (e: { data: string }) => void) {
+          on[type] = f;
+        }
+      },
+    );
+    await open(status);
+    tell('room', room);
+    await vi.waitFor(() => expect(row('now')).toBeTruthy());
+  };
+
+  it('opens with what is known about the track, and gives the focus back to its row', async () => {
+    await show();
+    row('played').focus();
+    row('played').click();
+    expect(el('track').hidden).toBe(false);
+    expect([text('track-title'), text('track-artist'), text('track-when'), text('track-by')]).toEqual([
+      'Old',
+      'Bo',
+      'Played 2 min ago',
+      '',
+    ]);
+    expect(document.activeElement).toBe(el('track-close'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect([el('track').hidden, document.activeElement]).toEqual([true, row('played')]);
+    row('now').click();
+    expect([text('track-meta'), text('track-when'), text('track-by')]).toEqual(['Album \u00b7 1999', 'Playing now', 'Requested by Ann']);
+    el('track').click(); // the dark area around the card
+    expect(el('track').hidden).toBe(true);
+  });
+
+  it('sends a choice, shows totals only once the server says so, and marks the row with your own', async () => {
+    await show();
+    row('now').click();
+    const like = el<HTMLButtonElement>('like');
+    expect([like.textContent, like.getAttribute('aria-pressed'), like.disabled]).toEqual(['Like', 'false', false]);
+    like.click();
+    const sent = () =>
+      JSON.parse(
+        String(
+          vi
+            .mocked(fetch)
+            .mock.calls.filter(([url]) => String(url).endsWith('.say'))
+            .at(-1)![1]!.body,
+        ),
+      );
+    await vi.waitFor(() => expect(sent()).toMatchObject({ type: 'rate', id: 'aaa', text: 1 }));
+    expect(like.textContent).toBe('Like');
+    tell('ratings', { aaa: { mine: 1, up: 1234, down: 1 } });
+    expect([like.textContent, like.getAttribute('aria-pressed'), like.getAttribute('aria-label')]).toEqual([
+      '1.2k',
+      'true',
+      'Like, 1234 likes',
+    ]);
+    expect(el('dislike').getAttribute('aria-label')).toBe('Dislike, 1 dislike');
+    expect(row('now').querySelector('.side')!.textContent).toBe('You liked this');
+    expect(row('played').querySelector('.side')!.textContent).toBe('2 min ago');
+    await new Promise((r) => setTimeout(r, 0));
+    like.click(); // again: taken back
+    await vi.waitFor(() => expect(sent()).toMatchObject({ text: 0 }));
+    tell('ratings', {});
+    expect([like.textContent, like.getAttribute('aria-pressed')]).toEqual(['Like', 'false']);
+  });
+
+  it('stays on its track when the list moves on, and has no buttons when the host turns likes off', async () => {
+    await show();
+    row('now').click();
+    Object.assign(status, { title: 'Next', id: 'ccc', track: 2 });
+    window.dispatchEvent(new Event('online'));
+    await vi.waitFor(() => expect(text('name')).toBe('Next'));
+    expect([text('track-title'), text('track-when'), el<HTMLButtonElement>('like').disabled]).toEqual(['Song', '', true]);
+    tell('room', { ...room, ratings: false });
+    expect([el('rate').hidden, el('rate-hint').hidden]).toEqual([true, true]);
+  });
+});

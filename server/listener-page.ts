@@ -120,8 +120,18 @@ body:not(.calm) .vol.glide #volume{transition:--v .25s}
 .words{flex:1;min-width:0}
 .words span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere;text-align:left;font-size:14px;line-height:1.35;color:var(--t1,#c4b5fd)}
 .words .title{-webkit-line-clamp:2;font-size:16px;font-weight:500;line-height:1.3;color:#fff}
-.side{flex:none;font-size:13px;font-variant-numeric:tabular-nums;color:var(--t1,#c4b5fd)}
-.side:empty{display:none}
+/* Positioned, so the text for screen readers stays inside: loose, it would widen the page from a screen that is out of view. */
+.side{position:relative;flex:none;display:flex;align-items:center;gap:6px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--t1,#c4b5fd)}
+.side[hidden],.side [hidden]{display:none}
+.side svg{display:block;width:14px;height:14px;fill:currentColor}
+.side .dots{width:20px;height:20px}
+.down svg,svg.down{transform:rotate(180deg)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* A row is one button, which opens the sheet of its track. */
+.songs .song{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:0;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .2s}
+.songs .song:active{background:#ffffff1f}
+.songs .song:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+@media (hover:hover){.songs .song:hover{background:#ffffff0f}}
 /* The song on now: the one raised surface of the screen. */
 #now{padding:12px;border-radius:20px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff14}
 #now h2{margin:0 0 10px;font-size:13px;font-weight:600;letter-spacing:0;color:var(--t1,#c4b5fd)}
@@ -216,15 +226,32 @@ body:not(.calm) .vol.glide #volume{transition:--v .25s}
 #settings-btn:focus-visible,#settings button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #settings-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 #settings-btn svg circle{fill:var(--c1,#1b1033)}
-#settings{position:fixed;inset:0;z-index:20;display:grid;align-items:end;justify-items:center;background:#000a}
-#settings[hidden]{display:none}
+#settings,#track{position:fixed;inset:0;z-index:20;display:grid;align-items:end;justify-items:center;background:#000a}
+#settings[hidden],#track[hidden]{display:none}
 .sheet{color-scheme:dark;width:100%;max-width:420px;max-height:88vh;overflow:auto;padding:18px 20px 26px;border:1px solid #ffffff22;border-radius:20px 20px 0 0;background:linear-gradient(160deg,var(--c2,#2a1458),var(--c1,#1b1033));box-shadow:0 -10px 50px #0008;text-align:left;animation:sheet .22s ease-out}
-@media (min-width:600px){#settings{align-items:center}.sheet{border-radius:20px;box-shadow:0 20px 60px #0008}}
+@media (min-width:600px){#settings,#track{align-items:center}.sheet{border-radius:20px;box-shadow:0 20px 60px #0008}}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .sheet h2{margin:0;font-size:20px}
+#track .sheet{text-align:center}
+#track .sheet-head{justify-content:flex-end;margin:0}
+#track-cover{position:relative;display:grid;place-items:center;width:min(180px,28vh);aspect-ratio:1;margin:0 auto 14px;overflow:hidden;border-radius:14px;background:#ffffff1a;color:#ffffff8c}
+#track-cover svg{width:44%;height:44%;fill:currentColor}
+#track h2{color:#fff;line-height:1.25;overflow-wrap:anywhere}
+#track p{margin:4px 0 0;font-size:14px;color:var(--t1,#c4b5fd);overflow-wrap:anywhere}
+#track p:empty{display:none}
+#track .hint{margin-top:10px;font-size:12px}
+#track .problem{color:#fecaca}
+#rate{display:flex;gap:12px;margin-top:18px}
+#rate[hidden],#rate-hint[hidden]{display:none}
+#rate button{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;border:1px solid #ffffff33;border-radius:99px;background:#ffffff14;color:#e9e5ff;font:inherit;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .2s,transform .12s}
+#rate svg{width:22px;height:22px;fill:currentColor}
+#rate button:active:not(:disabled){transform:scale(.96)}
+#rate button[aria-pressed=true]{background:#fff;border-color:#fff;color:#1b1033}
+#rate button:disabled{opacity:.35;cursor:default}
+#rate button:focus-visible,#track-close:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .sheet h3{margin:18px 0 4px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--t2,#a78bfa)}
-#settings-close{width:36px;height:36px;border:0;border-radius:50%;background:#ffffff14;color:#e9e5ff;font-size:16px;cursor:pointer}
-#settings-close:hover{background:#ffffff26}
+#settings-close,#track-close{width:36px;height:36px;border:0;border-radius:50%;background:#ffffff14;color:#e9e5ff;font-size:16px;cursor:pointer}
+#settings-close:hover,#track-close:hover{background:#ffffff26}
 .opt{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid #ffffff14;font-size:14px;cursor:pointer}
 .opt input{margin-top:3px;accent-color:#a855f7}
 .opt small{display:block;color:var(--t1,#c4b5fd);font-size:12px}
@@ -240,6 +267,8 @@ body:not(.calm) .vol.glide #volume{transition:--v .25s}
 @keyframes pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){body:not(.motion),body:not(.motion) *{animation:none!important;transition:none!important}body:not(.motion) #screens{scroll-behavior:auto}}
 
+/* A phone on its side: no room for the picture, which the row has shown, if Like and Dislike are to be seen. */
+@media (max-height:480px){#track .sheet{max-width:560px;max-height:96vh;padding:12px 20px 14px}#track-cover{display:none}#track h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#track p{margin-top:2px}#track .hint{margin-top:6px}#rate{margin-top:10px}}
 @media (max-height:600px){.songs+.songs{margin-top:18px}.songs h2{font-size:18px}.songs .cover{width:40px;height:40px}.songs .line{min-height:52px;padding:6px 0}#now{padding:10px}#now h2{margin-bottom:6px}#now .cover{width:52px;height:52px}#now .line{min-height:52px}#now .title{font-size:16px}}
 /* Playlist and Chat: a small play button, and no empty line under it, leave the height to the lists. 44px is the least that is easy to tap. */
 .small #play{width:44px;height:44px}
@@ -679,19 +708,124 @@ const countdown = () => {
   text('left', left > 0 ? countText(left) : 'Starting...');
   if (left <= 0 && !asked) { asked = true; setTimeout(refresh, 1000); }
 };
-const songLine = (song) => {
-  const li = document.createElement('li'), cover = document.createElement('div'), line = document.createElement('div'), words = document.createElement('div');
-  cover.className = 'cover'; line.className = 'line'; words.className = 'words';
+// ---- the settings and the sheet of a track: one opens at a time, keeps the focus inside and gives it back. ----
+let dialog = null, returnTo = null;
+const openDialog = (box, closer, from) => {
+  returnTo = from;
+  dialog = box;
+  box.hidden = false;
+  closer.focus();
+};
+const closeDialog = () => {
+  if (!dialog) return;
+  dialog.hidden = true;
+  if (dialog.id === 'settings') $('settings-btn').setAttribute('aria-expanded', 'false');
+  else opened = null;
+  dialog = null;
+  // A row that has left the list cannot take the focus back: the list does.
+  (returnTo && returnTo.isConnected ? returnTo : document.querySelector('.lists')).focus();
+};
+document.addEventListener('keydown', (e) => {
+  if (!dialog) return;
+  if (e.key === 'Escape') return closeDialog();
+  if (e.key !== 'Tab') return;
+  const items = [...dialog.querySelectorAll('button, input')].filter((el) => !el.disabled && !el.closest('[hidden]'));
+  const first = items[0], last = items[items.length - 1], at = items.indexOf(document.activeElement);
+  if (e.shiftKey && at <= 0) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (at < 0 || document.activeElement === last)) { e.preventDefault(); first.focus(); }
+});
+// The listener's choices and the totals of just those tracks, as the server last told them.
+let rated = {}, ratingsOn = true, connected = false, opened = null, rating = false;
+const coverInto = (box, src) => {
   // The note lies under the picture, so it shows where there is none or it does not load.
-  cover.append($('i-note').cloneNode(true));
-  cover.firstChild.removeAttribute('id');
-  if (song.src) {
-    const img = document.createElement('img');
-    img.alt = '';
-    img.addEventListener('error', () => img.remove());
-    img.src = song.src;
-    cover.append(img);
+  const note = $('i-note').cloneNode(true);
+  note.removeAttribute('id');
+  box.replaceChildren(note);
+  box.dataset.src = src || '';
+  if (!src) return;
+  const img = document.createElement('img');
+  img.alt = '';
+  img.addEventListener('error', () => img.remove());
+  img.src = src;
+  box.append(img);
+};
+const svg = (cls, path) => {
+  const make = (tag) => document.createElementNS('http://www.w3.org/2000/svg', tag);
+  const icon = make('svg'), line = make('path');
+  icon.setAttribute('viewBox', '0 0 24 24');
+  icon.setAttribute('aria-hidden', 'true');
+  if (cls) icon.setAttribute('class', cls);
+  line.setAttribute('d', path);
+  icon.append(line);
+  return icon;
+};
+const THUMB = 'M2 10h4v11H2zM8 10.500 12.500 3a2 2 0 0 1 2.400 2.500L14 9h5.500a2 2 0 0 1 2 2.400l-1.400 8a2 2 0 0 1-2 1.600H8z';
+// Only your own choice stands in a row, never the totals.
+const paintRow = (li) => {
+  const mine = rated[li.data.id] && rated[li.data.id].mine;
+  const mark = li.querySelector('.mine'), say = mine ? (mine > 0 ? 'You liked this' : 'You disliked this') : '';
+  mark.hidden = !mine;
+  mark.classList.toggle('down', mine < 0);
+  if (mark.lastChild.textContent !== say) mark.lastChild.textContent = say;
+  li.querySelector('.side').hidden = !mine && !li.querySelector('.ago').textContent && !li.querySelector('.dots');
+};
+const count = (n) => (n > 999 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : String(n));
+const WHERE = { now: () => 'Playing now', 'up-next': () => 'Up next', played: (song) => 'Played ' + agoText(song.ago) };
+const paintSheet = () => {
+  if (!opened) return;
+  const rows = [...document.querySelectorAll('.songs:not([hidden]) li')];
+  const same = (d) => (opened.id ? d.id === opened.id : d.title === opened.title);
+  const row = rows.find((li) => same(li.data) && li.data.where === opened.where) || rows.find((li) => same(li.data));
+  if (row) opened = row.data;
+  text('track-title', opened.title);
+  text('track-artist', opened.artist || '');
+  const album = opened.album && opened.album.trim().toLowerCase() !== opened.title.trim().toLowerCase() ? opened.album : '';
+  text('track-meta', [album, /^\\d{4}/.exec(opened.date || '')?.[0]].filter(Boolean).join(' \u00b7 '));
+  text('track-when', row ? WHERE[opened.where](opened) : '');
+  text('track-by', opened.by ? 'Requested by ' + opened.by : '');
+  if ($('track-cover').dataset.src !== (opened.src || '')) coverInto($('track-cover'), opened.src);
+  const show = ratingsOn && Boolean(opened.id), mine = rated[opened.id];
+  $('rate').hidden = $('rate-hint').hidden = !show;
+  for (const [id, value, word, total] of [['like', 1, 'Like', mine && mine.up], ['dislike', -1, 'Dislike', mine && mine.down]]) {
+    const b = $(id);
+    b.disabled = !connected || !row;
+    b.setAttribute('aria-pressed', String(Boolean(mine) && mine.mine === value));
+    b.setAttribute('aria-label', mine ? word + ', ' + total + ' ' + word.toLowerCase() + (total === 1 ? '' : 's') : word);
+    b.lastElementChild.textContent = mine ? count(total) : word;
   }
+};
+const paintRatings = () => {
+  for (const li of document.querySelectorAll('.songs li')) paintRow(li);
+  paintSheet();
+};
+const openTrack = (song, from) => {
+  opened = song;
+  text('rate-problem', '');
+  $('track-cover').dataset.src = '-';
+  paintSheet();
+  openDialog($('track'), $('track-close'), from);
+};
+const rate = async (value) => {
+  if (rating || !opened) return;
+  rating = true;
+  const mine = rated[opened.id] && rated[opened.id].mine;
+  const why = await say('rate', mine === value ? 0 : value, { id: opened.id });
+  rating = false;
+  text('rate-problem', why);
+};
+for (const [id, value] of [['like', 1], ['dislike', -1]]) {
+  $(id).prepend(svg(value < 0 ? 'down' : '', THUMB));
+  $(id).addEventListener('click', () => rate(value));
+}
+$('track-close').addEventListener('click', closeDialog);
+$('track').addEventListener('click', (e) => { if (e.target === $('track')) closeDialog(); });
+
+const songLine = (song) => {
+  const li = document.createElement('li'), open = document.createElement('button'), cover = document.createElement('span'), line = document.createElement('span'), words = document.createElement('span');
+  open.type = 'button'; open.className = 'song'; open.setAttribute('aria-haspopup', 'dialog');
+  open.addEventListener('click', () => openTrack(li.data, open));
+  cover.className = 'cover'; line.className = 'line'; words.className = 'words';
+  coverInto(cover, song.src);
   for (const [part, cls] of [[song.title, 'title'], [song.artist, 'artist']]) {
     if (!part) continue;
     const span = document.createElement('span');
@@ -700,10 +834,16 @@ const songLine = (song) => {
     span.textContent = part;
     words.append(span);
   }
-  const side = document.createElement('span');
+  const side = document.createElement('span'), mine = document.createElement('span'), ago = document.createElement('span');
   side.className = 'side';
+  mine.className = 'mine';
+  mine.hidden = true;
+  mine.append(svg('', THUMB), Object.assign(document.createElement('span'), { className: 'sr' }));
+  ago.className = 'ago';
+  side.append(mine, ago);
   line.append(words, side);
-  li.append(cover, line);
+  open.append(cover, line);
+  li.append(open);
   return li;
 };
 const agoText = (seconds) => {
@@ -725,12 +865,16 @@ const showSongs = (box, list, side) => {
   const ol = $(box).querySelector('ol'), before = [...ol.children];
   $(box).hidden = !list.length;
   const rows = list.map((song) => {
-    const key = JSON.stringify([song.title, song.artist, song.src]);
+    const key = JSON.stringify([song.id, song.title, song.artist, song.src]);
     const at = before.findIndex((li) => li.dataset.key === key);
     const li = at < 0 ? songLine(song) : before.splice(at, 1)[0];
     li.dataset.key = key;
-    const when = side(song), where = li.querySelector('.side');
-    if (where.textContent !== when) where.textContent = when;
+    li.data = { ...song, where: box };
+    const when = side(song), ago = li.querySelector('.ago');
+    if (ago.textContent !== when) ago.textContent = when;
+    // The song on now shows that there is more behind a tap.
+    if (box === 'now' && !li.querySelector('.dots')) li.querySelector('.side').append(svg('dots', 'M5 10.200a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zm7 0a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600zm7 0a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600z'));
+    paintRow(li);
     return li;
   });
   if (rows.length !== ol.children.length || rows.some((li, i) => li !== ol.children[i])) ol.replaceChildren(...rows);
@@ -771,10 +915,11 @@ const refresh = async () => {
       asked = false;
       if (startsAt) text('when', new Date(Date.now() + s.startsIn * 1000).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' }));
     }
-    showSongs('now', live && s.title ? [{ title: s.title, artist: s.artist, src: s.art ? base + '.art?t=' + encodeURIComponent(String(s.track)) : '' }] : [], () => '');
+    showSongs('now', live && s.title ? [{ id: s.id, title: s.title, artist: s.artist, album: s.album, date: s.date, by: s.by, src: s.art ? base + '.art?t=' + encodeURIComponent(String(s.track)) : '' }] : [], () => '');
     showSongs('up-next', live ? (s.next || []).map(withCover) : [], () => '');
     showSongs('played', (s.recent || []).slice(0, 5).map(withCover), (song) => agoText(song.ago));
     $('no-songs').hidden = !['now', 'up-next', 'played'].every((id) => $(id).hidden);
+    paintSheet();
     text('name', (live && s.title) || 'Live Radio');
     text('by', live && s.artist ? s.artist : '');
     text('sub', s.name && s.name.toLowerCase() !== 'radio' ? s.name : '');
@@ -897,9 +1042,9 @@ if (!/^[0-9a-f]{32}$/.test(me)) {
 }
 const ANSWERS = { waiting: 'Waiting for the host', downloading: 'On its way', added: 'Added', declined: 'Not this time', failed: 'Did not work' };
 const el = (tag, value, cls) => { const n = document.createElement(tag); n.textContent = value; if (cls) n.className = cls; return n; };
-const say = async (type, value) => {
+const say = async (type, value, more) => {
   try {
-    const r = await fetch(base + '.say', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: me, type, text: value }) });
+    const r = await fetch(base + '.say', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: me, type, text: value, ...more }) });
     if (r.ok) return '';
     return (await r.json()).error || 'That did not work. Try again.';
   } catch { return 'Could not send. Try again.'; }
@@ -934,6 +1079,9 @@ const showRoom = (s) => {
   $('party').hidden = false;
   $('no-party').hidden = true;
   buttons.forEach((b) => { b.disabled = false; });
+  connected = true;
+  ratingsOn = s.ratings !== false;
+  paintSheet();
   const total = s.people.length + s.guests, guests = Math.max(0, s.guests - (s.you.named ? 0 : 1));
   const names = s.people.filter((name) => name !== s.you.name).concat(guests ? guests + (guests === 1 ? ' guest' : ' guests') : []);
   text('count', total > 1 ? total + ' here now' : 'Here now');
@@ -1032,10 +1180,11 @@ const join = () => {
   source.addEventListener('open', () => { restored = false; });
   source.addEventListener('room', (e) => showRoom(JSON.parse(e.data)));
   source.addEventListener('station', refresh); // on or off air, or another song
+  source.addEventListener('ratings', (e) => { rated = JSON.parse(e.data); paintRatings(); });
   source.addEventListener('chat', (e) => showChat(JSON.parse(e.data)));
   // The browser reconnects by itself after a dropped line, but gives up after a refusal (full, or a replaced link).
   source.addEventListener('reaction', (e) => { const r = JSON.parse(e.data); rise(r.e, r.n); });
-  source.addEventListener('error', () => { buttons.forEach((b) => { b.disabled = true; }); if (source.readyState === 2) { $('party').hidden = $('ask-part').hidden = true; $('no-party').hidden = false; setTimeout(join, 15000); } });
+  source.addEventListener('error', () => { connected = false; paintSheet(); buttons.forEach((b) => { b.disabled = true; }); if (source.readyState === 2) { $('party').hidden = $('ask-part').hidden = true; $('no-party').hidden = false; setTimeout(join, 15000); } });
 };
 if (window.EventSource) join();
 else text('no-party', 'Chat and reactions do not work in this browser.');
@@ -1043,29 +1192,13 @@ else text('no-party', 'Chat and reactions do not work in this browser.');
 // ---- settings: options kept on this device only ----
 const panel = $('settings'), gear = $('settings-btn');
 const SAVED = ['volume', 'keepAwake', 'nickname', 'pref-quality', 'pref-colours', 'pref-calm', 'listenerKey'];
-let returnTo = null;
-const openSettings = () => {
-  returnTo = document.activeElement;
-  panel.hidden = false;
+gear.addEventListener('click', () => {
+  if (!panel.hidden) return closeDialog();
   gear.setAttribute('aria-expanded', 'true');
-  $('settings-close').focus();
-};
-const closeSettings = () => {
-  panel.hidden = true;
-  gear.setAttribute('aria-expanded', 'false');
-  (returnTo || gear).focus();
-};
-gear.addEventListener('click', () => (panel.hidden ? openSettings() : closeSettings()));
-$('settings-close').addEventListener('click', closeSettings);
-panel.addEventListener('click', (e) => { if (e.target === panel) closeSettings(); });
-panel.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') return closeSettings();
-  if (e.key !== 'Tab') return;
-  const items = [...panel.querySelectorAll('button, input')].filter((el) => !el.disabled && !el.closest('[hidden]'));
-  const first = items[0], last = items[items.length - 1];
-  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  openDialog(panel, $('settings-close'), gear);
 });
+$('settings-close').addEventListener('click', closeDialog);
+panel.addEventListener('click', (e) => { if (e.target === panel) closeDialog(); });
 $('keep-none').hidden = Boolean(navigator.wakeLock);
 
 const levelChoices = [...panel.querySelectorAll('input[name=quality]')];
@@ -1222,6 +1355,20 @@ export const LISTENER_PAGE = `<!doctype html>
   <audio id="audio" preload="none"></audio>
 </main>
 <div id="floaters" aria-hidden="true"></div>
+<div id="track" hidden>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="track-title">
+    <div class="sheet-head"><button id="track-close" type="button" aria-label="Close">&#x2715;</button></div>
+    <div id="track-cover" class="cover"></div>
+    <h2 id="track-title" dir="auto"></h2>
+    <p id="track-artist" dir="auto"></p>
+    <p id="track-meta" dir="auto"></p>
+    <p id="track-when"></p>
+    <p id="track-by" dir="auto"></p>
+    <div id="rate" role="group" aria-label="Rate this track" hidden><button id="like" type="button" aria-pressed="false" disabled><span>Like</span></button><button id="dislike" type="button" aria-pressed="false" disabled><span>Dislike</span></button></div>
+    <p id="rate-hint" class="hint" hidden>The host sees who chose what.</p>
+    <p id="rate-problem" class="problem" role="alert"></p>
+  </section>
+</div>
 <button id="settings-btn" type="button" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>
 </button>
