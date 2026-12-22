@@ -376,8 +376,6 @@ export const createParty = (settingsFile: string, ratingsFile = '', listed: () =
       for (const p of people.values()) for (const page of p.pages) write(page, 'station', 0);
       tellRatings();
     },
-    /** Other tracks are listed now: those a person has chosen on come with their totals. */
-    listChanged: () => tellRatings(),
     /** The number the page knows a track by. */
     trackId: (item: string) => ratings.id(item),
     hostSays: (raw: unknown): boolean => {

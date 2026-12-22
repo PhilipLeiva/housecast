@@ -18,11 +18,14 @@ export const createPlaylists = (cfg: ServerConfig) => {
     return { playlists, rev: raw.rev };
   };
 
+  let saved: (playlists: Playlist[]) => void = () => undefined;
+
   const writePlaylists = (playlists: Playlist[], rev: number): Playlists => {
     const next: Playlists = { playlists, rev };
     mkdirSync(cfg.dataDir, { recursive: true });
     writeFileSync(`${playlistsFile}.tmp`, JSON.stringify(next));
     renameSync(`${playlistsFile}.tmp`, playlistsFile);
+    saved(playlists);
     return next;
   };
 
@@ -46,7 +49,12 @@ export const createPlaylists = (cfg: ServerConfig) => {
     return send(res, 200, writePlaylists(playlists, current.rev + 1));
   };
 
-  return { file: playlistsFile, read: readPlaylists, write: writePlaylists, handle: handlePlaylists };
+  /** Called with the new lists after every save, whoever made it. */
+  const onSaved = (tell: typeof saved) => {
+    saved = tell;
+  };
+
+  return { file: playlistsFile, read: readPlaylists, write: writePlaylists, handle: handlePlaylists, onSaved };
 };
 
 export type PlaylistStore = ReturnType<typeof createPlaylists>;

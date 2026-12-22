@@ -14,6 +14,7 @@ import { HEAD_START_SECONDS, LEVELS, PROBE_BYTES, SOURCES, type Level } from './
 import { LISTENER_PAGE, LISTENER_PAGE_CSP } from './listener-page.ts';
 import { firstFrame, JOIN_BYTES, SEAM } from './mp3.ts';
 import { createShowFile, type SavedShow } from './onair.ts';
+import { advance, follow, queueNext, type Order } from './order.ts';
 import { createPacer, type Pacer } from './pace.ts';
 import type { Party } from './party.ts';
 
@@ -150,13 +151,11 @@ interface Track {
   seq: number;
 }
 
-interface Show {
+interface Show extends Order {
   name: string;
   playlistId: string;
-  items: string[];
-  /** How many of the next items were put there by `playNext`. */
-  queued: number;
-  index: number;
+  /** The playlist as last seen, to tell an edit from a save that changed something else. */
+  list: string[];
   encoder?: ChildProcess;
   /** When the encoder was started (`performance.now()`). */
   since: number;
@@ -224,11 +223,11 @@ export const createStation = (opts: StationOptions) => {
   const save = (current: Show) => {
     current.savedAt = performance.now();
     if (current.savedAt - current.begun > SETTLED) current.tries = 0;
-    const { name, playlistId, items, queued, index, tries } = current;
+    const { name, playlistId, items, queued, index, turn, tries } = current;
     const track = current.tracks.at(-1);
     const ahead = current.lostAt ? current.lostAhead - (Date.now() - current.lostAt) / 1000 : current.pacer.ahead();
     const sent = current.heard && track ? Math.max(0, (Date.now() - track.startedAt) / 1000 + ahead) : current.from;
-    showFile.write({ name, playlistId, items, queued, index, position: sent, at: Date.now(), tries });
+    showFile.write({ name, playlistId, items, queued, index, turn, position: sent, at: Date.now(), tries });
   };
   /** What went wrong in this show, newest first, for the host. */
   let problems: { text: string; times: number; at: number }[] = [];
@@ -334,7 +333,7 @@ export const createStation = (opts: StationOptions) => {
     // Unless something was skipped or added meanwhile: then a newer look is under way.
     if (current.look === look) {
       current.next = ahead.map((item) => songs.get(item)).filter((s) => s !== undefined);
-      if (show === current) opts.party?.listChanged();
+      if (show === current) opts.party?.stationChanged(); // the pages ask for the list again
     }
     // The pictures come last and one at a time: the names do not wait for them.
     for (const [song, file] of added) if (show === current) await drawCover(song, file);
@@ -519,8 +518,7 @@ export const createStation = (opts: StationOptions) => {
     if (!played && !current.cut) note(`Skipped a file that is gone or cannot be played: ${basename(current.items[current.index])}`);
     current.failed = played ? 0 : current.failed + (current.skipped ? 0 : 1);
     if (current.failed >= current.items.length) return stop('None of the files in the playlist could be played');
-    if (current.queued > 0) current.queued--;
-    current.index = (current.index + 1) % current.items.length; // a station goes round until stopped
+    Object.assign(current, advance(current));
     void play(current);
   };
 
@@ -578,7 +576,9 @@ export const createStation = (opts: StationOptions) => {
     error = '';
     problems = [];
     const current: Show = {
-      ...{ name, playlistId, items: [...items], index: saved?.index ?? 0, queued: saved?.queued ?? 0 },
+      ...{ name, playlistId, items: [...items], index: saved?.index ?? 0, queued: saved?.queued ?? 0, leaving: false },
+      // After a restart the playlist is looked at anew: it may have changed since.
+      ...{ turn: saved?.turn ?? items[saved?.index ?? 0], list: saved ? [] : items },
       ...{ from: saved?.position ?? 0, tries: saved ? saved.tries + 1 : 0, begun: performance.now(), savedAt: 0 },
       ...{ since: 0, lost: 0, lostAt: 0, lostAhead: 0, hungry: 0, blocked: 0, sounded: false, cut: false, skipped: false },
       ...{ failed: 0, tracks: [], seq: 0, heard: false, next: [], look: 0, songs: new Map() },
@@ -625,9 +625,18 @@ export const createStation = (opts: StationOptions) => {
     /** Play a file after the one on now (and after others added this way), if this playlist is on. */
     playNext: (playlistId: string, item: string) => {
       if (show?.playlistId !== playlistId) return;
-      show.queued++;
-      show.items.splice(show.index + show.queued, 0, item);
+      Object.assign(show, queueNext(show, item));
       void lookAhead(show).catch(() => undefined);
+    },
+    /** The playlist was saved: if it is on, the show follows. An empty one does not end the show. */
+    follow: (playlistId: string, list: string[]) => {
+      const current = show;
+      if (current?.playlistId !== playlistId || !list.length) return;
+      if (list.length === current.list.length && list.every((item, i) => item === current.list[i])) return;
+      current.list = list;
+      Object.assign(current, follow(current, list));
+      save(current);
+      void lookAhead(current).catch(() => undefined);
     },
     status: (): StationStatus => ({
       live: Boolean(show),

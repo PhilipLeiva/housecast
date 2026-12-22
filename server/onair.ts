@@ -10,6 +10,8 @@ export interface SavedShow {
   /** How many of the next items were put there by a request. */
   queued: number;
   index: number;
+  /** The last item played in its turn, if a request is on now. */
+  turn?: string;
   /** Seconds of the file that had been sent. Listeners play those out of what they have in hand. */
   position: number;
   /** When this was saved (ms since epoch): the show was on until then. */
@@ -33,12 +35,12 @@ export const createShowFile = (file: string) => ({
       if (!file || !existsSync(file)) return undefined;
       const raw = JSON.parse(readFileSync(file, 'utf8')) as Partial<SavedShow> | null;
       if (!raw || typeof raw.name !== 'string' || typeof raw.playlistId !== 'string') return undefined;
-      const { name, playlistId, items, queued, index, position, at, tries } = raw;
+      const { name, playlistId, items, queued, index, turn, position, at, tries } = raw;
       if (!Array.isArray(items) || !items.every((i) => typeof i === 'string')) return undefined;
       if (!whole(index) || index >= items.length || !whole(queued) || !whole(tries) || tries >= TRIES_MAX) return undefined;
       if (typeof position !== 'number' || !(position >= 0) || typeof at !== 'number') return undefined;
       if (Math.abs(now - at) > LATE_MS) return undefined;
-      return { name, playlistId, items, queued, index, position, at, tries };
+      return { name, playlistId, items, queued, index, position, at, tries, ...(typeof turn === 'string' && { turn }) };
     } catch {
       return undefined;
     }

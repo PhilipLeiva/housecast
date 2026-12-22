@@ -3,7 +3,7 @@ import { type IncomingMessage, type ServerResponse } from 'node:http';
 import { basename, extname, join } from 'node:path';
 import { mediaType } from '../lib/media.ts';
 import { isLink, isPublicLink, cleanLine, REQUEST_MAX } from '../lib/party.ts';
-import { addToPlaylist } from '../lib/playlists.ts';
+import { addToPlaylist, type Playlist } from '../lib/playlists.ts';
 import { readArtwork, readDuration, readInfo } from './tags.ts';
 import { drawThumb } from './thumbs.ts';
 import { readJson } from './json.ts';
@@ -54,6 +54,12 @@ export const createLive = (
         })
       : undefined;
   const listener = station && createListenServer(station);
+
+  /** The show on air follows edits of its playlist. One that was deleted is left as it was. */
+  const followPlaylists = (all: Playlist[]) => {
+    for (const p of all) station?.follow(p.id, p.items);
+  };
+  playlists.onSaved(followPlaylists);
 
   /** A saved playlist with something in it. */
   const playlistToPlay = (id: unknown) => {
@@ -204,5 +210,16 @@ export const createLive = (
     listener?.close();
   };
 
-  return { station, listener, handleStream, handleParty, resume: () => station?.resume(), close };
+  /** Go on with the show from before a restart, in the order its playlist has now. */
+  const resume = () => {
+    station?.resume();
+    if (!station?.status().live || !playlists.file) return;
+    try {
+      followPlaylists(playlists.read().playlists);
+    } catch (e) {
+      console.error('Playlists:', (e as Error).message); // the show goes on with the order it had
+    }
+  };
+
+  return { station, listener, handleStream, handleParty, resume, close };
 };

@@ -185,6 +185,47 @@ describe.skipIf(!hasFfmpeg)('live stream, when something fails', () => {
     expect(station!.status().live).toBe(false);
   }, 30_000);
 
+  it('follows its playlist when that is edited, without touching the song on now, also over a restart', async () => {
+    song(60);
+    for (const name of ['two', 'three', 'four']) copyFileSync(join(dir, 'one.mp3'), join(dir, `${name}.mp3`));
+    const showFile = join(dir, 'onair.json');
+    let told = 0;
+    const party = {
+      settings: () => ({ upNext: true }),
+      stationChanged: () => told++,
+      trackId: (item: string) => item,
+      reset: () => undefined,
+    } as unknown as Party;
+    await onAir({ showFile, party }, (s) => s.start('Mix', ['one.mp3', 'two.mp3', 'three.mp3'], 'p'));
+    const next = () => station!.status().next.map((s) => s.title);
+    await until(() => next().length === 2 && station!.status().health?.state === 'good');
+    const page = `http://127.0.0.1:${port(door!)}${station!.status().pagePath}.json`;
+    const { track } = await (await fetch(page)).json();
+
+    told = 0;
+    station!.follow('p', ['one.mp3', 'two.mp3', 'three.mp3']); // saved, but not changed
+    station!.follow('other', ['four.mp3']);
+    station!.follow('p', []);
+    expect([next(), told]).toEqual([['two', 'three'], 0]);
+
+    station!.follow('p', ['three.mp3', 'four.mp3', 'two.mp3']); // the song on now is removed
+    await until(() => next().join() === 'two,three,four');
+    expect(told).toBe(1); // the pages look again at once
+    const now = await (await fetch(page)).json();
+    expect(now).toMatchObject({ title: 'one', track }); // still the same play of it
+    expect(now.next.map((s: { title: string }) => s.title)).toEqual(['two', 'three', 'four']);
+
+    station!.suspend();
+    door!.close();
+    await onAir({ showFile }, (s) => s.resume());
+    station!.follow('p', ['three.mp3', 'four.mp3', 'two.mp3']);
+    expect(station!.status()).toMatchObject({ live: true, index: 2 });
+    await until(() => station!.status().title === 'one');
+    station!.skip();
+    await until(() => station!.status().title === 'two');
+    expect(station!.status().count).toBe(3); // the removed one is gone for good
+  }, 30_000);
+
   it('serves small covers of the listed songs, and of no other', async () => {
     song(2);
     copyFileSync(join(dir, 'one.mp3'), join(dir, 'two.mp3'));
@@ -192,7 +233,6 @@ describe.skipIf(!hasFfmpeg)('live stream, when something fails', () => {
     const party = {
       settings: () => hidden,
       stationChanged: () => undefined,
-      listChanged: () => undefined,
       trackId: (item: string) => item,
       reset: () => undefined,
     } as unknown as Party;
@@ -227,7 +267,6 @@ describe.skipIf(!hasFfmpeg)('live stream, when something fails', () => {
     const party = {
       settings: () => shown,
       stationChanged: () => undefined,
-      listChanged: () => undefined,
       trackId: (item: string) => item,
       reset: () => undefined,
     } as unknown as Party;
@@ -415,6 +454,12 @@ describe.skipIf(!hasFfmpeg)('live stream', () => {
     expect(await titles()).toEqual([]);
     await post('party', { action: 'settings', settings: { ...settings, upNext: true } });
 
+    // Edited while it is on: the show follows.
+    const { rev } = await (await fetch(`${api}/playlists`)).json();
+    const edited = { rev, playlists: [{ id: 'p', name: 'Mix', items: ['two.mp3', 'gone.mp3', 'one.mp3', 'gone too.mp3'] }] };
+    expect((await post('playlists', edited)).status).toBe(200);
+    expect((await status()).count).toBe(4);
+
     // A listener's request, once approved, joins the playlist on air and is played without waiting for the next round.
     const k = 'a'.repeat(32);
     const stay = new AbortController();
@@ -427,7 +472,7 @@ describe.skipIf(!hasFfmpeg)('live stream', () => {
     await post('party', { action: 'approve', id, text: asked.text, playlistId: 'p' });
     await until(() => ice!.seen.titles.includes('1 first'));
     expect(ice.seen.titles.indexOf('1 first') - playedBefore).toBeLessThanOrEqual(1);
-    expect((await status()).count).toBe(4);
+    expect((await status()).count).toBe(5); // in the show once, though the playlist has it at its end
     stay.abort();
 
     for (const other of ['/api/stream', '/', '/listen/wrong.mp3', '/listen/wrong', '/listen/wrong.json'])
