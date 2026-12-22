@@ -244,47 +244,56 @@ From the market review of 2026-12-15 (see [MARKET.md](MARKET.md)). The build is 
 | 122 | ✅ Listener page: redesign the Playlist screen | M | opus | Done 2026-12-19: now playing card, covers in up next and recently played, clear levels of text, an empty state, and a fade instead of a hard edge. Small covers come from a new listener address. Checked from 320x568 to 1280x720, on its side, with long and right-to-left titles and without covers. Works well on a real iPhone. The Player screen's title and artist then got the same type, and the play button shrinks on Playlist and Chat. Layout notes in [ARCHITECTURE.md](ARCHITECTURE.md). |
 | 124 | ✅ Listener page: redesign the volume control | S | opus | Done 2026-12-19: a bar without a knob that grows while used, a mute button, the level kept between visits. Hidden on iPhone and iPad, where a page cannot set the volume. Checked from 320x568 to 1280x720 with mouse, touch size and keyboard; not yet seen on a real iPhone. Notes in [ARCHITECTURE.md](ARCHITECTURE.md). |
 | 123 | ✅ Listener page: redesign the Chat screen | M | opus | Done 2026-12-19: bubbles grouped by person, your own at the right, the host marked, large emoji, one line for who is here and your name, a "New messages" button, and proper empty and chat-off screens. Checked from 320x568 to 1280x720, on its side, with long and right-to-left messages. Not yet tried on a real iPhone, above all typing with the keyboard open. Layout notes in [ARCHITECTURE.md](ARCHITECTURE.md). |
-| 140 | Listener page: like or dislike a track on the Playlist screen | M | sonnet | Added 2026-12-22, planned below. Thumbs up and thumbs down on each track; the totals take their place only once you have chosen; the host gets a line in the chat on the Party tab. |
+| 140 | Listener page: tap a track for its details, and like or dislike it | M | sonnet | Added 2026-12-22, planned below. The Playlist rows keep their layout; a tap opens a sheet with the track's details, Like and Dislike. Totals show only once you have chosen; the host gets one line per track in the chat on the Party tab. |
 
-### Plan for #140: like or dislike a track
+### Plan for #140: a sheet for each track, with like and dislike
 
-**What the listener sees**
+The goal: listeners feel part of the show and the host learns what they enjoy, without a busier page. So the list stays as it is, and everything new lives in a sheet opened by a tap. (A first plan put the buttons and totals in the rows; dropped on 2026-12-22 because it crowded them.)
 
-- Every row on the Playlist screen (now playing, up next, recently played) ends in a thumbs up and a thumbs down button.
-- After a choice, the two totals stand where the thumbs were, written `+12` and `-3` so they can be told apart without color. Your own choice is filled in.
-- The totals stay buttons: tapping the other one changes your mind. A choice cannot be taken back to "none", only switched. Totals then follow live as others choose.
-- "3 min ago" on played rows moves under the artist, to leave room for the buttons at 320 px.
-- The settings sheet says that the host sees your name with what you like or dislike.
+**The list**
+
+- The whole row is a button (now playing, up next, recently played), with a highlight while pressed. No counts and no rating buttons in it.
+- The now playing card has a quiet "more" sign (three dots) in its empty right side, as the hint that tracks can be opened.
+- A track you have rated shows a small thumb in the `.side` slot, beside "3 min ago" on played rows. It is your own choice only, never totals.
+
+**The sheet**
+
+- Slides up from the bottom over the player; the music goes on. On a wide screen it is a centered card.
+- Shows the cover, title, artist, album and year; "Playing now", "Up next" or "Played 12 min ago"; "Requested by Ana" if a listener asked for it. A line with nothing to say is left out.
+- Like and Dislike as two large buttons, at least 44 px high. After a choice each shows its total beside its icon, and yours is filled in. Tapping the other one switches; tapping yours again takes it back and hides the totals.
+- A short line under them says that the host sees who chose what.
+- Closes with a Close button, a tap outside or Escape. Dragging it down can come later; it must not be the only way.
+- Stays on the track it was opened for when the song changes, and its "Playing now" line follows. If the track leaves the list, the sheet stays open and the buttons are disabled.
 
 **What the host sees**
 
-- One line inside the chat on the Party tab, such as `Ana liked "Song title"` or `Guest 4 disliked "Song title"`, in the quiet style of a note, with the totals after it.
+- One line per track inside the chat on the Party tab, such as `Ana and 3 others liked "Song title" · 1 dislike`. It is rewritten in place, and moves to the end when somebody new rates the track. The full list of who chose what is in its tooltip and accessible description.
 - Only the host gets these lines. In the listeners' chat they would give the totals away before a person has chosen, and make a dislike public.
-- One line per person and track: changing your mind rewrites that line, so nobody can flood the chat by switching.
 - They are kept apart from the 40 chat messages, so ratings never push out what people wrote, and they still show when the chat is off.
-- A fourth switch under Listener page, "Likes and dislikes", on by default.
+- A fourth switch under Listener page, "Likes and dislikes", on by default. Off, the sheet still opens, with the details only.
 
 **Rules**
 
-- The server keeps the secret, not the page: totals are sent only to a person who has rated that track. Nothing about other tracks is sent, not even that ratings exist.
+- The server keeps the secret, not the page: totals are sent only to a person who has a choice on that track. Nothing about other tracks is sent, not even that ratings exist.
 - A rating never changes what plays. Listeners do not choose the music ([POSITIONING.md](POSITIONING.md#live-stream-of-your-own-playlists)).
 - A track gets a random id for the page. The file name and path are never sent.
 
 **Build steps**
 
 1. `server/ratings.ts` (new): the store. File in the library -> `{ id, votes: { <SHA-256 of the listener key>: 1 or -1 } }`, with no names. Kept in `DATA_DIR/ratings.json` with the write-then-rename used by `party.json`, so totals survive a rebuild; "Back up now" already copies `data/`. Limits: 500 votes per track, 2000 tracks, the longest unused dropped first. An unreadable file starts empty.
-2. `server/stream.ts`: `Listed` keeps its file and gets the `id`; `id` goes into `.json` for the song on now, `next` and `recent`. Expose the tracks a page lists now (as for `.cover`), so only those can be rated and hiding up next also blocks rating it.
-3. `server/party.ts`: `type: "rate"` in `say`, with the id and 1 or -1. Refuse when the switch is off (403), the value is wrong (400), the track is no longer listed (409) or the limits are passed (429: 10 in 10 s per person, 60 in 10 s in all). New event `ratings`, per person: `{ <id>: { mine, up, down } }` for listed tracks they have rated. Send it on connecting, when the station changes, and to those who have rated a track when its totals change.
-4. `lib/party.ts`, `server/live.ts`: message kind `rating` (host only, merged into `status()` by time) and the `ratings` switch. An older `party.json` without it means on.
-5. `server/listener-page.ts`: the buttons and the event. Update a row's buttons in place: the 5 s poll must not rebuild them, or keyboard focus and a tap in progress are lost. Add the id to the row's key. Disable the buttons while the event stream is down. After a refusal, put the thumbs back and say why.
-6. `components/ListenerRoom.tsx`: the rating lines (removable like any other) and the switch.
-7. Docs: ARCHITECTURE.md (Playlist screen, Listeners together, the API table), CHANGELOG.md, README.
+2. `server/stream.ts`: `Listed` keeps its file and gets `id`, `album` and `date` (from the tags already read for the title). They go into `.json` for the song on now, `next` and `recent`, with `by` for who requested it. Expose the tracks a page lists now (as for `.cover`), so only those can be rated and hiding up next also blocks rating it.
+3. `server/live.ts`: when a request becomes a file, remember file -> nickname, in memory only.
+4. `server/party.ts`: `type: "rate"` in `say`, with the id and 1, -1 or 0 (take back). Refuse when the switch is off (403), the value is wrong (400), the track is no longer listed (409) or the limits are passed (429: 10 in 10 s per person, 60 in 10 s in all). New event `ratings`, per person: `{ <id>: { mine, up, down } }` for listed tracks they have rated. Send it on connecting, when the station changes, and to those with a choice on a track when its totals change. The names for the host's line are kept in memory; after a restart it says "4 people".
+5. `lib/party.ts`, `server/live.ts`: message kind `rating` (host only, merged into `status()` by time) and the `ratings` switch. An older `party.json` without it means on.
+6. `server/listener-page.ts`: rows as buttons, the sheet, and the event. Give the settings panel's focus trap, Escape and return of focus to both instead of writing it twice. Use the id in the row's key, so the 5 s poll keeps the row and its focus; if the row is gone on closing, focus goes to the list. Reduce motion turns the slide off. The buttons are disabled while the event stream is down; a refusal puts the old state back and says why.
+7. `components/ListenerRoom.tsx`: the rating lines (removable like any other) and the switch.
+8. Docs: ARCHITECTURE.md (Playlist screen, Listeners together, the API table), CHANGELOG.md, README.
 
 **Checks**
 
-- Server tests: totals never reach someone who has not chosen, in any event or in `.json`; the listeners' chat never holds a rating line; switching moves one vote and leaves one line; a second tab of the same person shows the same choice; unlisted ids, floods and the switch off are refused; totals survive a restart; no path in anything sent.
-- Page tests: thumbs become totals after the server agrees, labels such as "Like, Song title" and "12 likes, you like this", and focus stays on the button across a poll.
-- In a browser: 320, 390, 768 and 1280 px and a phone on its side, long and right-to-left titles, totals over 999 (shown as 1.2k), 44 px touch height, two listeners at once.
+- Server tests: totals never reach someone without a choice, in any event or in `.json`, also after taking it back; the listeners' chat never holds a rating line; switching moves one vote and leaves one line; a second tab of the same person shows the same choice; unlisted ids, floods and the switch off are refused; totals survive a restart; no path in anything sent.
+- Page tests: a tap and the Enter key open the sheet for the right track; totals appear only after the server agrees; labels such as "Like, 12 likes, chosen"; focus stays in the sheet and returns to the row, also across a poll; the sheet survives a song change.
+- In a browser: 320, 390, 768 and 1280 px and a phone on its side, long and right-to-left titles, no cover, totals over 999 (shown as 1.2k). Swiping between screens and scrolling the list must not open a sheet. The rows must look as before when nothing is rated, apart from the three dots.
 
 **Known limit:** whoever clears the page's storage gets a new key and can vote again. That is the same trust as the rest of the listener page, where the link is the only key.
 
