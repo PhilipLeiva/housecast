@@ -8,7 +8,7 @@ import { readArtwork, readDuration, readInfo } from './tags.ts';
 import { drawThumb } from './thumbs.ts';
 import { readJson } from './json.ts';
 import { timedLines } from './lyrics.ts';
-import { createParty } from './party.ts';
+import { createParty, type ListedTrack, type Party } from './party.ts';
 import { createSchedule, MAX_AHEAD_MS } from './schedule.ts';
 import { createListenServer, createStation } from './stream.ts';
 import { parseRunRequest, type RunRequest } from './validate.ts';
@@ -24,12 +24,19 @@ export const createLive = (
   { playlists, resolveInside, tools, runner }: { playlists: PlaylistStore; resolveInside: ResolveInside; tools: Tools; runner: JobRunner },
 ) => {
   const { launch, busy } = runner;
-  const party = cfg.icecastUrl && cfg.icecastPassword ? createParty(cfg.dataDir ? join(cfg.dataDir, 'party.json') : '') : undefined;
+  const inData = (name: string) => (cfg.dataDir ? join(cfg.dataDir, name) : '');
+  /** Who asked for a file, for as long as the app runs. */
+  const requesters = new Map<string, string>();
+  const party: Party | undefined =
+    cfg.icecastUrl && cfg.icecastPassword
+      ? createParty(inData('party.json'), inData('ratings.json'), (): ListedTrack[] => station?.listed() ?? [])
+      : undefined;
   const station =
     cfg.icecastUrl && cfg.icecastPassword
       ? createStation({
           party,
           startsAt: (): number | undefined => schedule?.get()?.at,
+          requestedBy: (item) => requesters.get(item),
           ffmpeg: cfg.ffmpegBin,
           icecastUrl: cfg.icecastUrl,
           password: cfg.icecastPassword,
@@ -127,6 +134,7 @@ export const createLive = (
         const next = addToPlaylist(playlistId, file)(current.playlists);
         if (typeof next === 'string') return party?.setRequest(id, 'failed');
         playlists.write(next, current.rev + 1);
+        requesters.set(file, from);
         station?.playNext(playlistId, file);
         party?.setRequest(id, 'added');
         party?.note(`${from}'s request was added: ${basename(file, extname(file))}`);
@@ -150,7 +158,7 @@ export const createLive = (
       id?: unknown;
       text?: unknown;
       playlistId?: unknown;
-      settings?: { chat?: unknown; requests?: unknown; upNext?: unknown };
+      settings?: { chat?: unknown; requests?: unknown; upNext?: unknown; ratings?: unknown };
     } | null;
     try {
       body = (await readJson(req)) as typeof body;
@@ -162,10 +170,10 @@ export const createLive = (
       if (!party.hostSays(body?.text)) return send(res, 400, { error: 'Write something first' });
     } else if (action === 'delete') party.remove(body?.id);
     else if (action === 'settings') {
-      const { chat, requests, upNext } = body?.settings ?? {};
-      if (typeof chat !== 'boolean' || typeof requests !== 'boolean' || typeof upNext !== 'boolean')
+      const { chat, requests, upNext, ratings } = body?.settings ?? {};
+      if (typeof chat !== 'boolean' || typeof requests !== 'boolean' || typeof upNext !== 'boolean' || typeof ratings !== 'boolean')
         return send(res, 400, { error: 'Invalid settings' });
-      party.setSettings({ chat, requests, upNext });
+      party.setSettings({ chat, requests, upNext, ratings });
     } else if (action === 'decline' || action === 'approve') {
       const asked = party.request(body?.id);
       if (!asked || (asked.state !== 'waiting' && asked.state !== 'failed'))

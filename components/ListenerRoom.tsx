@@ -82,7 +82,11 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room }) => {
   const open = status.requests.filter((r) => r.state !== 'added' && r.state !== 'declined');
   const answered = status.requests.filter((r) => r.state === 'added' || r.state === 'declined').slice(-5);
   const set = (change: Partial<typeof settings>) => send({ action: 'settings', settings: { ...settings, ...change } });
-  const on = [settings.chat && 'Chat', settings.requests && 'Requests', settings.upNext && 'Up next'].filter(Boolean);
+  const on = [settings.chat && 'Chat', settings.requests && 'Requests', settings.upNext && 'Up next', settings.ratings && 'Likes'].filter(
+    Boolean,
+  );
+  // Likes are lines in the chat, and still arrive when the chat is off.
+  const lines = settings.chat ? status.messages : status.messages.filter((m) => m.kind === 'rating');
 
   return (
     <section aria-label="Listeners" className="overflow-hidden rounded-3xl border border-white/10 bg-white/5 text-left">
@@ -114,6 +118,12 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room }) => {
             description="The next three songs on the page"
             checked={settings.upNext}
             onChange={(upNext) => set({ upNext })}
+          />
+          <Toggle
+            label="Likes and dislikes"
+            description="Listeners rate tracks; you see who chose what"
+            checked={settings.ratings}
+            onChange={(ratings) => set({ ratings })}
           />
         </div>
       </details>
@@ -150,16 +160,21 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room }) => {
         </div>
       )}
 
-      {settings.chat && (
+      {(settings.chat || lines.length > 0) && (
         <div className={SECTION}>
-          <h4 className={HEADING}>Chat</h4>
-          {status.messages.length > 0 && (
+          <h4 className={HEADING}>{settings.chat ? 'Chat' : 'Likes'}</h4>
+          {lines.length > 0 && (
             <ul aria-label="Chat messages" className="max-h-72 overflow-auto panel-scroll divide-y divide-white/5">
-              {status.messages.map((m) => (
+              {lines.map((m) => (
                 <li key={m.id} className="flex items-start justify-between gap-2 text-sm text-slate-300">
-                  <span dir="auto" className="min-w-0 break-words py-2">
+                  <span
+                    dir="auto"
+                    title={m.detail}
+                    className={`min-w-0 break-words py-2 ${m.kind === 'rating' ? 'italic text-slate-400' : ''}`}
+                  >
                     {m.from && <b className={m.kind === 'host' ? 'text-amber-300' : 'text-slate-100'}>{m.from} </b>}
                     {m.text}
+                    {m.detail && <span className="sr-only"> ({m.detail})</span>}
                   </span>
                   <button
                     type="button"
@@ -174,25 +189,27 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room }) => {
               ))}
             </ul>
           )}
-          <form
-            className="flex gap-2"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (line.trim() && (await send({ action: 'say', text: line }))) setLine('');
-            }}
-          >
-            <input
-              aria-label="Message to listeners"
-              placeholder="Say something as Host"
-              value={line}
-              maxLength={MESSAGE_MAX}
-              onChange={(e) => setLine(e.target.value)}
-              className={`${FIELD} min-w-0 grow px-4 py-2 text-sm`}
-            />
-            <button type="submit" disabled={!line.trim()} className={button('secondary', 'md')}>
-              Send
-            </button>
-          </form>
+          {settings.chat && (
+            <form
+              className="flex gap-2"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (line.trim() && (await send({ action: 'say', text: line }))) setLine('');
+              }}
+            >
+              <input
+                aria-label="Message to listeners"
+                placeholder="Say something as Host"
+                value={line}
+                maxLength={MESSAGE_MAX}
+                onChange={(e) => setLine(e.target.value)}
+                className={`${FIELD} min-w-0 grow px-4 py-2 text-sm`}
+              />
+              <button type="submit" disabled={!line.trim()} className={button('secondary', 'md')}>
+                Send
+              </button>
+            </form>
+          )}
         </div>
       )}
       {error && (

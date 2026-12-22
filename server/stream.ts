@@ -86,6 +86,8 @@ export interface StationOptions {
   party?: Party;
   /** When the stream is planned to start (ms since epoch), if it is. */
   startsAt?: () => number | undefined;
+  /** Who asked for a playlist entry, if a listener did. */
+  requestedBy?: (item: string) => string | undefined;
 }
 
 /** A track as listed to people: what it is called, not which file it is. */
@@ -96,19 +98,23 @@ export interface Song {
 
 /** A song in a list of the listener page. Its small cover is drawn after its name is known. */
 interface Listed extends Song {
+  /** The playlist entry. Never sent. */
+  item: string;
+  album?: string;
+  date?: string;
   thumb?: { id: string; data: Buffer };
 }
 
 const RECENT_KEPT = 10;
 const NEXT_SHOWN = 3;
 
-const songOf = (item: string, tags: Tags | undefined): Song => ({
+const songOf = (item: string, tags: Tags | undefined): Listed => ({
+  item,
+  album: tags?.album?.trim() || undefined,
+  date: tags?.date?.trim() || undefined,
   title: tags?.title?.trim() || basename(item, extname(item)),
   artist: tags?.artist?.trim() ?? '',
 });
-/** As sent to a page: the picture by its number, to be asked for at `<token>.cover?c=`. */
-const shown = ({ title, artist, thumb }: Listed) => ({ title, artist, ...(thumb && { cover: thumb.id }) });
-
 export interface StationStatus {
   live: boolean;
   name: string;
@@ -298,6 +304,18 @@ export const createStation = (opts: StationOptions) => {
     return [...sent, ...show.next].slice(0, NEXT_SHOWN);
   };
   const playedBefore = () => recent.filter((r) => !show || r.endedAt <= Date.now());
+  /** The nickname of whoever asked for it, and the number the page knows the track by. */
+  const known = (item: string) => ({ id: opts.party?.trackId(item), by: opts.requestedBy?.(item) });
+  /** As sent to a page: the picture by its number, to be asked for at `<token>.cover?c=`. */
+  const shown = ({ item, title, artist, album, date, thumb }: Listed) => ({
+    ...{ title, artist, album, date, ...known(item) },
+    ...(thumb && { cover: thumb.id }),
+  });
+  /** Every track a page lists now. */
+  const listed = () => {
+    const on = onAir(show);
+    return [...(on ? [on.song] : []), ...comingUp(), ...playedBefore().map((r) => r.song)];
+  };
 
   /** Look up what comes after the file on now. */
   const lookAhead = async (current: Show) => {
@@ -314,7 +332,10 @@ export const createStation = (opts: StationOptions) => {
       if (song && file) added.push([song, file]);
     }
     // Unless something was skipped or added meanwhile: then a newer look is under way.
-    if (current.look === look) current.next = ahead.map((item) => songs.get(item)).filter((s) => s !== undefined);
+    if (current.look === look) {
+      current.next = ahead.map((item) => songs.get(item)).filter((s) => s !== undefined);
+      if (show === current) opts.party?.listChanged();
+    }
     // The pictures come last and one at a time: the names do not wait for them.
     for (const [song, file] of added) if (show === current) await drawCover(song, file);
   };
@@ -394,9 +415,9 @@ export const createStation = (opts: StationOptions) => {
     const seq = ++current.seq;
     const heardFrom = () => Date.now() + (Math.max(0, current.pacer.ahead()) - from) * 1000;
     const startedAt = heardFrom();
-    const known = current.songs.get(item);
-    const song: Listed = Object.assign(known ?? {}, songOf(item, tags));
-    if (!known) {
+    const before = current.songs.get(item);
+    const song: Listed = Object.assign(before ?? {}, songOf(item, tags));
+    if (!before) {
       current.songs.set(item, song);
       void drawCover(song, file);
     }
@@ -572,6 +593,8 @@ export const createStation = (opts: StationOptions) => {
   };
 
   return {
+    /** The tracks listeners can see now, by playlist entry. */
+    listed: () => listed().map(({ item, title }) => ({ item, title })),
     start: (name: string, items: string[], playlistId = '') => start(name, items, playlistId),
     stop: () => stop(),
     /** Go on with the show that was on when the app ended, if that was not long ago. */
@@ -659,6 +682,7 @@ export const createStation = (opts: StationOptions) => {
           elapsed: on ? Math.max(0, (Date.now() - on.startedAt) / 1000) : 0,
           length: on?.length ?? 0,
           artist: on?.tags.artist ?? '',
+          ...(on && known(on.song.item)),
           album: on?.tags.album ?? '',
           date: on?.tags.date ?? '',
           lyrics: Boolean(on?.tags.lyrics || on?.lines),
@@ -693,8 +717,7 @@ export const createStation = (opts: StationOptions) => {
       }
       if (path === `/listen/${token}.cover`) {
         // Only songs the page lists, so hiding what is up next hides its pictures too.
-        const listed = [...comingUp(), ...playedBefore().map((r) => r.song)];
-        const data = listed.find((song) => song.thumb && song.thumb.id === searchParams.get('c'))?.thumb?.data;
+        const data = listed().find((song) => song.thumb && song.thumb.id === searchParams.get('c'))?.thumb?.data;
         if (!data) return refuse(404, 'No cover art');
         // The number never stands for another picture, so the listener's own browser may keep it (a CDN may not).
         const keep = { 'Cache-Control': 'private, max-age=3600', 'Content-Security-Policy': 'sandbox' };

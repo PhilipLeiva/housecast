@@ -11,8 +11,10 @@ export interface PartyMessage {
   at: number;
   from: string;
   text: string;
-  /** `note` is written by the server itself, such as "Added: ..." */
-  kind: 'person' | 'host' | 'note';
+  /** `note` is written by the server itself, such as "Added: ..."; `rating` is a like or dislike, for the host only. */
+  kind: 'person' | 'host' | 'note' | 'rating';
+  /** Who chose what, for a `rating`. */
+  detail?: string;
 }
 
 export type RequestState = 'waiting' | 'downloading' | 'added' | 'declined' | 'failed';
@@ -30,6 +32,8 @@ export interface PartySettings {
   requests: boolean;
   /** Show listeners what plays next. */
   upNext: boolean;
+  /** Listeners can like and dislike tracks. */
+  ratings: boolean;
 }
 
 /** What the host sees. Listeners get the same without the requests of others. */

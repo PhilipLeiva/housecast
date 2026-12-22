@@ -189,7 +189,13 @@ describe.skipIf(!hasFfmpeg)('live stream, when something fails', () => {
     song(2);
     copyFileSync(join(dir, 'one.mp3'), join(dir, 'two.mp3'));
     const hidden = { upNext: false };
-    const party = { settings: () => hidden, stationChanged: () => undefined, reset: () => undefined } as unknown as Party;
+    const party = {
+      settings: () => hidden,
+      stationChanged: () => undefined,
+      listChanged: () => undefined,
+      trackId: (item: string) => item,
+      reset: () => undefined,
+    } as unknown as Party;
     const thumb = async (file: string) => (file.endsWith('two.mp3') ? Buffer.from('two') : undefined);
     await onAir({ thumb, party }, (s) => s.start('Mix', ['one.mp3', 'two.mp3'], 'p'));
     const page = `http://127.0.0.1:${port(door!)}${station!.status().pagePath}`;
@@ -218,7 +224,13 @@ describe.skipIf(!hasFfmpeg)('live stream, when something fails', () => {
     song(60);
     copyFileSync(join(dir, 'one.mp3'), join(dir, 'two.mp3'));
     const shown = { upNext: true };
-    const party = { settings: () => shown, stationChanged: () => undefined, reset: () => undefined } as unknown as Party;
+    const party = {
+      settings: () => shown,
+      stationChanged: () => undefined,
+      listChanged: () => undefined,
+      trackId: (item: string) => item,
+      reset: () => undefined,
+    } as unknown as Party;
     await onAir({ thumb: async () => Buffer.from('x'), party }, (s) => s.start('Mix', ['one.mp3', 'two.mp3'], 'p'));
     const page = `http://127.0.0.1:${port(door!)}${station!.status().pagePath}`;
     const id = async () => (await (await fetch(`${page}.json`)).json()).next[0]?.cover as string | undefined;
@@ -392,13 +404,13 @@ describe.skipIf(!hasFfmpeg)('live stream', () => {
     // Songs are sent ahead: a listener is told of one when it is heard, the host as soon as it is sent.
     expect(first.track).toBeLessThan(ice.seen.titles.length);
     await until(async () => (await played()).length >= 2);
-    expect(await played()).toContainEqual({ title: 'First song', artist: 'Ann', ago: expect.any(Number) });
+    expect(await played()).toContainEqual(expect.objectContaining({ title: 'First song', artist: 'Ann', ago: expect.any(Number) }));
     const titles = async () => (await (await fetch(`${open}${pagePath}.json`)).json()).next.map((s: { title: string }) => s.title);
     await until(async () => {
       const next = await titles();
       return next.length > 0 && next.length <= 3 && next.every((t: string) => ['First song', 'two'].includes(t));
     });
-    const settings = { chat: true, requests: true, upNext: false };
+    const settings = { chat: true, requests: true, upNext: false, ratings: true };
     await post('party', { action: 'settings', settings });
     expect(await titles()).toEqual([]);
     await post('party', { action: 'settings', settings: { ...settings, upNext: true } });

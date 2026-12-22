@@ -1,6 +1,6 @@
-// The people listening to the live stream: nicknames, emoji reactions, a short chat and song requests. Reached from two sides: the
+// The people listening to the live stream: nicknames, emoji reactions, likes, a short chat and song requests. Reached from two sides: the
 // listener port (anyone with the secret link, through `events` and `say`) and the signed-in host (`/api/party`).
-// Everything lives in memory, except the two switches. Whatever a listener sends is limited in size and rate, kept as
+// Everything lives in memory, except the switches and the totals of likes (ratings.ts). Whatever a listener sends is limited in size and rate, kept as
 // plain text, and shown with textContent; a request does nothing until the host approves it.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -19,6 +19,7 @@ import {
   type SongRequest,
 } from '../lib/party.ts';
 import { readJson } from './json.ts';
+import { createRatings, type Vote } from './ratings.ts';
 
 /** Pages open at once. A little above the 25 who can listen: a page can be open without playing. */
 export const PAGES_MAX = 100;
@@ -35,6 +36,21 @@ const REQUESTS_KEPT = 60;
 const WAITING_MAX = 30;
 const WAITING_PER_PERSON = 3;
 const PING_MS = 20_000;
+const RATING_LINES_KEPT = 40;
+
+/** A track listeners can see now. */
+export interface ListedTrack {
+  item: string;
+  title: string;
+}
+
+/** The host's line about one track: who has chosen since the app started. */
+interface RatingLine {
+  id: number;
+  at: number;
+  title: string;
+  who: Map<string, { name: string; vote: Vote }>;
+}
 
 /** At most `count` in `ms`. Each person has their own, and one more for everyone together stops many fake people. */
 const limiter = (count: number, ms: number) => {
@@ -58,6 +74,7 @@ interface Person {
   mayRename: () => boolean;
   mayAsk: () => boolean;
   mayReact: () => boolean;
+  mayRate: () => boolean;
   reactedAt: number;
 }
 
@@ -84,17 +101,36 @@ class Refused extends Error {
 const fold = (name: string) => name.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
 
 const readSettings = (file: string): PartySettings => {
-  const on = { chat: true, requests: true, upNext: true };
+  const on = { chat: true, requests: true, upNext: true, ratings: true };
   try {
     const raw = file && existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Partial<PartySettings>) : {};
-    return { chat: raw.chat !== false, requests: raw.requests !== false, upNext: raw.upNext !== false };
+    return { chat: raw.chat !== false, requests: raw.requests !== false, upNext: raw.upNext !== false, ratings: raw.ratings !== false };
   } catch {
     return on;
   }
 };
 
-/** `settingsFile` empty keeps the switches in memory. */
-export const createParty = (settingsFile: string) => {
+/** The host's line, such as `Ana and 3 others liked "Song" \u00b7 1 dislike`, and who chose what. */
+const ratingText = (line: RatingLine, total: { up: number; down: number }) => {
+  const named = (vote: Vote) => [...line.who.values()].filter((w) => w.vote === vote).map((w) => w.name);
+  const [likers, dislikers] = [named(1), named(-1)];
+  const subject = (names: string[], count: number) => {
+    const last = names.at(-1);
+    if (!last) return count === 1 ? '1 person' : `${count} people`;
+    return count === 1 ? last : `${last} and ${count - 1} ${count === 2 ? 'other' : 'others'}`;
+  };
+  const text = total.up
+    ? `${subject(likers, total.up)} liked "${line.title}"${total.down ? ` \u00b7 ${total.down} ${total.down === 1 ? 'dislike' : 'dislikes'}` : ''}`
+    : `${subject(dislikers, total.down)} disliked "${line.title}"`;
+  const detail = [likers.length && `Liked: ${likers.join(', ')}`, dislikers.length && `Disliked: ${dislikers.join(', ')}`];
+  return { text, detail: detail.filter(Boolean).join('. ') };
+};
+
+/** An empty file name keeps the switches, or the ratings, in memory. `listed` gives the tracks listeners see now. */
+export const createParty = (settingsFile: string, ratingsFile = '', listed: () => ListedTrack[] = () => []) => {
+  const ratings = createRatings(ratingsFile);
+  /** By file, the one rated by somebody new last at the end. */
+  const ratingLines = new Map<string, RatingLine>();
   const people = new Map<string, Person>();
   let messages: Written[] = [];
   let requests: Asked[] = [];
@@ -105,6 +141,7 @@ export const createParty = (settingsFile: string) => {
   const everyoneRenames = limiter(60, 60_000);
   const everyoneReacts = limiter(40, 1000);
   const everyoneAsks = limiter(30, 10 * 60_000);
+  const everyoneRates = limiter(60, 10_000);
 
   const nameOf = (p: Person) => p.name || `Guest ${p.guest}`;
   const here = () => [...people.values()].filter((p) => p.pages.size > 0);
@@ -133,6 +170,22 @@ export const createParty = (settingsFile: string) => {
   const chat = (key: string) => (settings.chat ? recent().map((m) => ({ ...plain(m), ...(m.key === key && { mine: true }) })) : []);
   const tellChat = () => {
     for (const [key, p] of people) for (const page of p.pages) write(page, 'chat', chat(key));
+  };
+  /** For one person: the totals of the tracks they have chosen on, and of no other. */
+  const rated = (key: string) => {
+    if (!settings.ratings) return {};
+    const chosen = listed().flatMap(({ item }) => {
+      const mine = ratings.mine(item, key);
+      return mine ? [[ratings.id(item), { mine, ...ratings.totals(item) }] as const] : [];
+    });
+    return Object.fromEntries(chosen);
+  };
+  const tellRatings = (only?: (key: string) => boolean) => {
+    for (const [key, p] of people)
+      if (p.pages.size && (!only || only(key))) {
+        const mine = rated(key);
+        for (const page of p.pages) write(page, 'ratings', mine);
+      }
   };
 
   const forget = () => {
@@ -168,6 +221,7 @@ export const createParty = (settingsFile: string) => {
         mayRename: limiter(6, 60_000),
         mayAsk: limiter(5, 10 * 60_000),
         mayReact: limiter(8, 5000),
+        mayRate: limiter(10, 10_000),
       };
       person = { guest: ++guests, name: '', pages: new Set(), seen: Date.now(), reactedAt: 0, ...limits };
       people.set(key, person);
@@ -188,6 +242,7 @@ export const createParty = (settingsFile: string) => {
     });
     write(res, 'chat', chat(key));
     tellRoom();
+    write(res, 'ratings', rated(key));
   };
 
   const rename = (p: Person, raw: unknown) => {
@@ -219,6 +274,32 @@ export const createParty = (settingsFile: string) => {
     for (const o of people.values()) for (const page of o.pages) write(page, 'reaction', { e, n: p.name });
   };
 
+  const rate = (key: string, p: Person, id: unknown, choice: unknown) => {
+    if (!settings.ratings) throw new Refused(403, 'The host has turned likes off');
+    if (choice !== 1 && choice !== -1 && choice !== 0) throw new Refused(400, 'Bad request');
+    const track = listed().find((t) => ratings.id(t.item) === id);
+    if (!track) throw new Refused(409, 'That track is no longer on the list');
+    if (!p.mayRate() || !everyoneRates()) throw new Refused(429, 'Slow down a little');
+    const before = ratings.mine(track.item, key);
+    if ((before ?? 0) === choice) return tellRatings((k) => k === key);
+    if (!ratings.vote(track.item, key, choice)) throw new Refused(429, 'This track cannot take more votes');
+
+    const line = ratingLines.get(track.item) ?? { id: ++lastId, at: 0, title: track.title, who: new Map() };
+    const fresh = !line.who.has(key);
+    line.who.delete(key);
+    if (choice !== 0) line.who.set(key, { name: nameOf(p), vote: choice });
+    // Somebody new moves the line to the end; a change of mind rewrites it where it is.
+    if (fresh && choice !== 0) {
+      line.at = Date.now();
+      ratingLines.delete(track.item);
+    }
+    const total = ratings.totals(track.item);
+    if (total.up + total.down === 0) ratingLines.delete(track.item);
+    else if (line.at) ratingLines.set(track.item, line);
+    while (ratingLines.size > RATING_LINES_KEPT) ratingLines.delete(ratingLines.keys().next().value!);
+    tellRatings((k) => k === key || ratings.mine(track.item, k) !== undefined);
+  };
+
   const ask = (key: string, p: Person, raw: unknown) => {
     if (!settings.requests) throw new Refused(403, 'The host is not taking requests');
     const text = cleanLine(raw, REQUEST_MAX + 1);
@@ -239,7 +320,10 @@ export const createParty = (settingsFile: string) => {
     tellRoom();
   };
 
-  /** POST `{ k, type: 'name' | 'chat' | 'request' | 'react', text }` (for `react`, the number of the emoji), from a page that has `events` open. */
+  /**
+   * POST `{ k, type: 'name' | 'chat' | 'request' | 'react' | 'rate', text }`, from a page that has `events` open. For
+   * `react`, `text` is the number of the emoji; for `rate` it is 1, -1 or 0, and `id` names the track.
+   */
   const say = async (req: IncomingMessage, res: ServerResponse, headers: Record<string, string>) => {
     const reply = (code: number, body: unknown) =>
       res.writeHead(code, { ...headers, 'Content-Type': 'application/json' }).end(JSON.stringify(body));
@@ -247,13 +331,14 @@ export const createParty = (settingsFile: string) => {
     if (!(req.headers['content-type'] ?? '').startsWith('application/json'))
       return reply(415, { error: 'Content-Type must be application/json' });
     try {
-      const body = (await readJson(req, 4096)) as { k?: unknown; type?: unknown; text?: unknown } | null;
+      const body = (await readJson(req, 4096)) as { k?: unknown; type?: unknown; text?: unknown; id?: unknown } | null;
       const person = typeof body?.k === 'string' ? people.get(body.k) : undefined;
       if (!person || person.pages.size === 0) throw new Refused(403, 'Not connected. Try again in a moment.');
       if (body?.type === 'name') rename(person, body.text);
       else if (body?.type === 'chat') talk(body.k as string, person, body.text);
       else if (body?.type === 'request') ask(body.k as string, person, body.text);
       else if (body?.type === 'react') react(person, body.text);
+      else if (body?.type === 'rate') rate(body.k as string, person, body.id, body.text);
       else throw new Refused(400, 'Bad request');
       return reply(200, { ok: true });
     } catch (e) {
@@ -267,7 +352,16 @@ export const createParty = (settingsFile: string) => {
     return {
       people: now.filter((p) => p.name).map((p) => p.name),
       guests: now.filter((p) => !p.name).length,
-      messages: recent().map(plain),
+      messages: [
+        ...recent().map(plain),
+        ...[...ratingLines].map(([item, line]): PartyMessage => ({
+          id: line.id,
+          at: line.at,
+          from: '',
+          kind: 'rating',
+          ...ratingText(line, ratings.totals(item)),
+        })),
+      ].sort((a, b) => a.at - b.at || a.id - b.id),
       requests: requests.map(({ id, at, from, text, state }) => ({ id, at, from, text, state })),
       settings,
     };
@@ -280,7 +374,12 @@ export const createParty = (settingsFile: string) => {
     /** Something about the station changed: the pages ask for it now instead of at their next look. */
     stationChanged: () => {
       for (const p of people.values()) for (const page of p.pages) write(page, 'station', 0);
+      tellRatings();
     },
+    /** Other tracks are listed now: those a person has chosen on come with their totals. */
+    listChanged: () => tellRatings(),
+    /** The number the page knows a track by. */
+    trackId: (item: string) => ratings.id(item),
     hostSays: (raw: unknown): boolean => {
       const text = cleanLine(raw, MESSAGE_MAX);
       if (text) add('Host', text, 'host');
@@ -288,6 +387,7 @@ export const createParty = (settingsFile: string) => {
     },
     remove: (id: unknown) => {
       messages = messages.filter((m) => m.id !== id);
+      for (const [item, line] of ratingLines) if (line.id === id) ratingLines.delete(item);
       tellChat();
     },
     note: (text: string) => {
@@ -300,9 +400,10 @@ export const createParty = (settingsFile: string) => {
     },
     settings: () => settings,
     setSettings: (next: PartySettings) => {
-      settings = { chat: next.chat, requests: next.requests, upNext: next.upNext };
+      settings = { chat: next.chat, requests: next.requests, upNext: next.upNext, ratings: next.ratings };
       tellRoom();
       tellChat();
+      tellRatings();
       if (!settingsFile) return;
       try {
         mkdirSync(dirname(settingsFile), { recursive: true });
@@ -317,6 +418,7 @@ export const createParty = (settingsFile: string) => {
       for (const p of people.values()) for (const page of p.pages) page.destroy();
       people.clear();
       messages = [];
+      ratingLines.clear();
     },
     close: () => {
       clearInterval(ping);
