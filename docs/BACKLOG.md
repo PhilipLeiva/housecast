@@ -297,6 +297,17 @@ The goal: listeners feel part of the show and the host learns what they enjoy, w
 
 **Known limit:** whoever clears the page's storage gets a new key and can vote again. That is the same trust as the rest of the listener page, where the link is the only key.
 
+## P2: hosting from the Party tab
+
+One thing to settle first, because #141, #143 and #144 all meet it: a show plays a copy of the playlist made at Go live, so edits made during a show only count the next time. The host will expect a reordered or added track to be heard in this show.
+
+| # | Item | Size | Model | Notes |
+|---|------|------|-------|-------|
+| 141 | Party playlists: drag and drop to reorder | M | sonnet | Added 2026-12-22. An open playlist only has up and down buttons, one step at a time. Add a drag handle per track, for mouse and touch, and keep the buttons for the keyboard. The player's queue view already reorders by dragging: reuse it. Needs a "move to position" change beside `movePlaylistItem` in `lib/playlists.ts`, by path so that it can be replayed on a newer copy. Decide whether it also reorders the show on air. |
+| 142 | Radio: crossfade between tracks | L | opus | Added 2026-12-22. Today one ffmpeg decodes one file at a time into the encoder; a crossfade needs two files decoded at once and mixed. Settle first: length and an on/off setting, skip and very short tracks, files of unknown length, and when the page changes title, cover and timed lyrics during the overlap. Must not weaken stall detection, the silence filler or going on after a restart ([STREAMING.md](STREAMING.md)). |
+| 143 | Radio: skip to a chosen track | M | sonnet | Added 2026-12-22. The host can only skip to the next track. While a show is on, let the host pick any track of its playlist to play now: a new `/api/stream` action beside `skip`. Settle what happens to approved requests waiting to play next, and show which track is on. Listeners never get this: they do not choose the music ([POSITIONING.md](POSITIONING.md#live-stream-of-your-own-playlists)). |
+| 144 | Party playlists: add tracks from the Party tab | M | sonnet | Added 2026-12-22. An open playlist can only be reordered and trimmed; adding means going to the Download tab and using the playlist button beside a file. Add an "Add tracks" button that lists the downloaded files with a search and lets the host tick several. `addToPlaylist` takes one file, so add a change for several at once. Decide whether they also join the show on air, as approved requests do (`playNext`). |
+
 ## P2: subscriptions
 
 | # | Item | Size | Model | Notes |
