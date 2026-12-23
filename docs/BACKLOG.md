@@ -123,6 +123,7 @@ Proposal and reasoning in [MEDIA_PLAN.md](MEDIA_PLAN.md). #50 to #56 are done (t
 |---|------|------|-------|-------|
 | 63 | ✅ Player controls jump when the track changes | S | — | Done: the old cover stays until the next loads, the full window keeps a fixed-size layout, and the open Details panel no longer collapses. |
 | 113 | ✅ A long folder path widens the page on a phone | S | — | Done 2026-12-17: folder paths wrap in the Run panel, Settings, the backup panel and the run-on-your-computer notice. Checked in a browser at 320 px (the notice was not on screen there). |
+| 148 | Lyrics lookup: save to the tags and the .lrc in one go | S | sonnet | Added 2026-12-22. In the player's Details, Find lyrics closes its results after either button, so having both the words in the file and a timed `.lrc` takes two lookups (`setLyricsResults(null)` in `fillLyrics` and `saveTimed`, `components/TrackDetails.tsx`). Two parts: keep the results open after a choice, with a mark on what was used and a way to close them; and add a "Save both" button on timed results that writes the `.lrc` and the lyrics tag at once. Save both changes only the lyrics tag, so other unsaved edits stay in the form, and if one of the two fails it says which was saved. Results without timing keep only Use lyrics. Check a narrow screen: three buttons per result. |
 
 ## Decisions needed
 
