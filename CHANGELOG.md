@@ -24,6 +24,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - `scripts/refresh-cookies.ps1` writes `cookies/cookies.txt` from the cookies of Firefox on your PC (YouTube and Google only by default), and `scripts/schedule-refresh-cookies.ps1` runs it every few hours.
 
 ### Changed
+- The app opens faster over slow lines: the page is sent packed (about 130 KB instead of 440 KB) and its files are kept by the browser until the next update. It also carries a content policy that limits what it can load.
 - Every tab has its own colors: open Help and the page fades to green, History to amber, Settings to sky, Download to blue and Party to pink, each with a second color in the corner of the background and on every other group title. While a show is on, the Party tab still follows the cover. The Dark theme shows the same colors dimmed.
 - Party tab: while a show is on, the whole page takes its colors from the cover, fading from track to track, like the page your listeners have. The live card is that player too: a large cover, the title and artist, and Skip as the round button with the time as a ring around it, beside a list of what is up next with covers. Stop stream moved to the top corner, away from Skip. Choose track opens in place of Up next and shows covers, titles and artists. The chat has the listeners' bubbles, with yours at the right, and stays at the newest message.
 - Party tab: the listen link is now "Invite listeners": the link with Copy link beside it, Share where your browser offers it, and Open listener page (was Open player). The audio link for radio apps and New link are under Link options, each with what it does. New link asks first and says how many people it cuts off.
@@ -40,6 +41,9 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Notes tab: the same grouped style. Your notes fill one card, with whether they are saved at its foot; the links found in them follow as a list, each with its state and larger Use and Run here buttons.
 
 ### Fixed
+- Radio apps such as VLC show the song title from the start of a show; before, it could be missing until the next track.
+- A file that cannot be read while it is sent no longer stops the server, and a live show with it.
+- After an update, a tab that was still open gets a clear error for an old file instead of a page in its place.
 - No more white or gray strip behind the status bar on an iPhone, on the listener page and in the app: it takes the page's color.
 - Library on a phone: file names were squeezed into a few letters a line beside the buttons. The buttons now sit under the name when there is no room.
 - Player: removing or moving a track near the top of a long queue froze the page (12 seconds at 500 tracks, longer with more). It is instant now, also with thousands of tracks.

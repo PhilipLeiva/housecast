@@ -36,7 +36,8 @@ Housecast is a React 19 + Vite 6 + Tailwind 4 single-page app that builds `yt-dl
 | `components/FileList.tsx` | The files of the Library: tap a media row to play, add to queue, add to a playlist, download, move to the trash. Long lists are drawn 100 rows at a time (`hooks/useRowBatches.ts`, shared with `AddTracks`); playing a row still queues every playable file. A media row shows artist and title from the file's tags (`FileText`, read through `lib/trackInfo.ts` once the row is on screen), else the file name; the row's hover text is its path. |
 | `index.css` motion | `.view-enter` brings a screen in (fill `backwards`, so no transform lingers to trap fixed children); `details::details-content` animates every collapsible where the browser supports it. Tailwind `animate-in` classes need a plugin this project does not have, so do not use them. |
 | `components/RunPanel.tsx` | The Run here card: one "Start download" button, progress, the result line, folded Log and Past runs rows. **Show in Library** opens the Library with the files of the run first and outlined (`shownFiles` in `App`, until another tab is opened), because a file that was there before keeps its old date and could be far down. `hadAlready` (`lib/progress.ts`) reads the log and the result line says "Already downloaded"; renders only if `GET /api/health` succeeds. |
-| `server/app.ts` | `createApp(config)`: dependency-free `node:http` server. It holds only the server, sign-in, the Host/Origin check, static files and the route table (about 250 lines); every feature is a module it wires up. A factory so tests can start it with a fake yt-dlp. |
+| `server/app.ts` | `createApp(config)`: dependency-free `node:http` server. It holds only the server, sign-in, the Host/Origin check and the route table (about 250 lines); every feature is a module it wires up. A factory so tests can start it with a fake yt-dlp. |
+| `server/static.ts` | The built page: content policy (`PAGE_CSP`), gzip, and caching (files under `/assets/` for good, as their names carry a hash; the page itself is asked for again on every visit). A new outside address the page loads from, such as another site's player in `lib/embed.ts`, must be added to `PAGE_CSP`, and nothing inline may go into `index.html`. |
 | `server/config.ts`, `server/http.ts` | `ServerConfig` and `configFromEnv`; `send`, the one JSON reply helper. |
 | `server/library.ts`, `lib/library.ts` | The record of each file: its dates and where it came from. See "Library records" below. |
 | `server/playlists.ts`, `history.ts`, `backup-api.ts` | One module per saved thing: playlists, saved history with run outcomes, link check and pictures, and the "Back up now" route. Each is `createX(cfg)` and returns its handlers. |
@@ -321,6 +322,8 @@ Env vars: `PORT` (8080), `HOST`, `DOWNLOAD_DIR`, `STATIC_DIR`, `YTDLP_BIN`, `MAX
 
 Put it in the module that owns the thing (or a new `server/<name>.ts` with a `createX(cfg, deps)` factory that returns its handlers), then add one line to the route table in `handleApi` in `server/app.ts`. Modules never import each other's internals: what they share is passed in (`resolveInside` for any path under the download folder, `launch` and `busy` for starting a download, the `PlaylistStore`). Node runs these files as they are, so import types with `type` and use no enums or parameter properties. The server tests start the whole app (`createApp`), so they cover every module.
 
+Send files with `sendStream` (`server/http.ts`), never `createReadStream(...).pipe(res)`: without an error listener, one unreadable file ends the server and the show with it.
+
 ## Tag lookup
 
 Runs on the server, only when the button is pressed, and sends artist and title only. Result cards have `dir="auto"` (as the lyrics results do), so an Arabic or Hebrew match is right-aligned with its button on the left, while a Latin transliteration from Apple in the same list is not. Results are never applied without review, because a search for a remix returns the original. Text fields only: Apple's terms license its artwork and previews for promoting its store, so do not add them. Apple allows about 20 searches a minute. MusicBrainz asks for at most one a second and often answers 503, so that is retried once; it supplies no genre. Tests point `lookupSources` at a local fake.
@@ -343,7 +346,7 @@ The project ships neither (rule in [POSITIONING.md](POSITIONING.md)). The owner'
 The `icecast` image contains Icecast from Alpine and neither program.
 
 - **The built image does contain yt-dlp and ffmpeg.** That is fine on the owner's machine, but pushing it to a registry would be distributing them. `housecast` in `compose.yaml` is a local name, not a registry address.
-- **CI builds the image** (`ci.yml`, and weekly in `image-refresh.yml`) on GitHub's machines to test it, then throws it away. Both workflows have a read-only token, so they cannot publish a package or a release.
+- **CI builds the image** (`ci.yml`, and weekly in `image-refresh.yml`) on GitHub's machines to test it, then throws it away. `ci.yml` also starts both containers with `compose.yaml`, waits for their health checks and runs `scripts/check-containers.mjs`. Both workflows have a read-only token, so they cannot publish a package or a release.
 - **Guard:** `tests/distribution.test.ts` fails if a program or archive is tracked in git, an npm dependency carries either program, or a workflow gets write access or a publish step.
 - **Audit of 2026-12-20:** no binary or archive in the whole git history, no release, no CI artifact, no public GitHub package and no publish step in any past workflow. Private GitHub packages could not be listed (the login lacks `read:packages`).
 
@@ -397,6 +400,7 @@ Test gotchas:
 - A new request made when a view opens shifts the call order in UI tests that read `fetch` calls by index. Answer by URL in new tests.
 - A size limit has to hold at every layer: send a maximum-size value through the real route, not only through the validator.
 - The tag tests run real ffmpeg and are the slow ones. While working, run the files you touched (`npx vitest run tests/ui.test.tsx`), then `npm test` before pushing.
+- Tests use half the cores and get 30 seconds (`test` in `vite.config.ts`): many start ffmpeg, and the stream tests measure sound in real time, so a crowded machine made them fail. Do not run the two stream test files beside other heavy work, and in new ones wait for the sound instead of for a set second.
 - Outside services are pointed at local fakes (`lookupSources`). Fixtures use invented lyrics and no personal names or paths.
 
 ## Known issues

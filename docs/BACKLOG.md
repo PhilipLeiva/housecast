@@ -109,6 +109,7 @@ Proposal and reasoning in [MEDIA_PLAN.md](MEDIA_PLAN.md). #50 to #56 are done (t
 |---|------|------|-------|-------|
 | 60 | ✅ Backup script for a self-hosted install | S | — | Done: `scripts/backup.ps1` copies notes, job history, `.env` files and downloads into dated folders. Restore steps in [ARCHITECTURE.md](ARCHITECTURE.md). Scheduled weekly by `scripts/schedule-backup.ps1`; keeps the 2 newest and verifies them. |
 | 61 | ✅ "Back up now" button on the Settings tab | M | — | Done: `server/backup.ts` copies notes, job history, downloads and settings to `BACKUP_DIR`, verified, 2 kept. |
+| 169 | ✅ Code and infrastructure check-up | M | opus | Done 2026-12-23: the app page has a content policy, gzip and caching (`server/static.ts`); an unreadable file no longer ends the server; a song title that Icecast refuses is sent again; Icecast has a health check; CI starts both containers and checks them; Dependabot watches the base images; tests no longer time out on a busy computer. Checked on a copy of both containers with a show on, and in a browser on every tab with playback and a Vimeo preview. The CI steps have not run on GitHub yet. |
 
 ## P3: sending links from the browser
 

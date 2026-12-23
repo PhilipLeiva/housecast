@@ -149,6 +149,10 @@ node scripts/check-stream.mjs <listen link> 300 128
 - It counts as a listener. Its link is the secret one, so do not paste its command line anywhere.
 - Do this after every change to pacing, levels, bursts, ffmpeg or the Docker setup.
 
+`scripts/check-containers.mjs [page address] [app container]` checks that both containers are up and have what they need. It changes nothing.
+
+**Titles.** Icecast answers 400 to a title for a stream it does not have yet, at the start of a show and after a lost connection. `announce` in `server/stream.ts` sends it again every second, up to 10 times, unless a newer title comes.
+
 **Causing failures on purpose.** Never on the station that is on air: start copies of both images on their own network, with `./server` and `./lib` mounted over the app's to test without building. While `check-stream` runs:
 
 | To test | Do |
