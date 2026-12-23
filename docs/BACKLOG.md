@@ -355,14 +355,14 @@ Decided 2026-12-22 by the owner: changes to a playlist reach the show that is pl
 
 ## P1: uploads, and downloading as a plugin
 
-Asked for 2026-12-23 by the owner: files can be uploaded, and downloading becomes a plugin that can be installed later. Settings gets one menu for the app and one per plugin. Build in this order; each step can be released alone.
+Asked for 2026-12-23 by the owner: files can be uploaded, and downloading becomes a plugin that can be installed later. Settings and Help each get one menu for the app and one per plugin, and History shows uploads as well as downloads. Build in this order; each step can be released alone.
 
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
 | 161 | Library tab: the file list gets its own place | M | sonnet | The list sits inside the Download page (`RunPanel`), so it would disappear with the plugin. Move it to a new main tab, Library, and lift the limit of 500 files. Planned below. |
-| 162 | Upload files into the library | M | sonnet | Button and drag and drop on the Library tab, with progress. Needs #161. Planned below. |
+| 162 | Upload files into the library, with a history | L | sonnet | Button and drag and drop on the Library tab, with progress, and uploads on the History tab. Needs #161. Planned below. |
 | 163 | Downloading as a plugin: the server part | L | opus | Move jobs, link check, history and cookies to `plugins/download/` behind a small plugin contract. Nothing changes for the user. Planned below. |
-| 164 | Downloading as a plugin: the page part, with a Settings menu per plugin | L | opus | Download and History tabs, Help sections and settings come from the plugin. Moves saved settings to a new format. Needs #161 and #163. Planned below. |
+| 164 | Downloading as a plugin: the page part, with a Settings and a Help menu per plugin | L | opus | The Download tab, its rows in History, its help and its settings come from the plugin. Moves saved settings to a new format. Needs #161 and #163. Planned below. |
 | 165 | Install or leave out the download plugin | M | opus | One setting at build time decides; without it the image has no yt-dlp and no deno. Needs #164. Planned below. |
 
 ### Plan for #161 to #165: uploads and the download plugin
@@ -371,8 +371,8 @@ Asked for 2026-12-23 by the owner: files can be uploaded, and downloading become
 
 | Stays in the app | Moves to `plugins/download/` |
 |---|---|
-| Library, Party, Settings, Help (the general parts) | Download and History tabs, the download parts of Help |
-| `files`, `library`, `tags`, `lyrics`, `lookups`, `playback`, `playlists`, `stream`, `backup` | `jobs`, `linkinfo`, `history`, `cookie-view`, `validate`, link pictures |
+| Library, Party, History, Settings and Help tabs, with the app's own part of each | Download tab, and its part of History, Settings and Help |
+| Upload history, `files`, `library`, `tags`, `lyrics`, `lookups`, `playback`, `playlists`, `stream`, `backup` | `jobs`, `linkinfo`, `history` (links), `cookie-view`, `validate`, link pictures |
 | Theme, settings file, backup | Settings groups **Downloads** and **Sign-in**, the command builder, `#url=` links and the browser extension |
 
 **#161 Library tab**
@@ -394,7 +394,18 @@ Asked for 2026-12-23 by the owner: files can be uploaded, and downloading become
 - Library record: `addedAt` and `source.from: 'upload'`. **Not** `uploadedAt`: that already means the day a site published the item.
 - Progress per file, cancel, and a summary. Uploads go on while visiting other tabs; leaving the page asks first. Needs `XMLHttpRequest`, as `fetch` reports no upload progress.
 - Two traps: Node ends any request after 5 minutes (`requestTimeout`), so raise that for slow lines while keeping `headersTimeout`; and a tunnel or proxy can have its own size limit (Cloudflare: 100 MB on the free plan), so error 413 needs a clear message.
+- History: see below. Help gets an "Add your own files" part: how to upload, which types, the size limit, and what the messages mean.
 - Later, not now: uploads that resume, folders, `.lrc` files.
+
+**History, for uploads and downloads (#162, then #164)**
+
+- The History tab belongs to the app. The app supplies the uploads, the plugin supplies the links. One list, newest first, pinned links on top as now.
+- An upload row: file name, size, when, and how it ended: added, added as "Name (2)", already in the library, cancelled, or failed with the reason. Pressing an added one opens it in the Library; a file deleted since then says so. A failed upload cannot be run again from here, since the browser does not keep the file: the row says to choose it again.
+- Files uploaded together are one row that opens to its files, so an album does not push everything else out.
+- Filters: All, Uploads, Downloads, Failed. Uploads and Downloads show only when both kinds can occur, so without the plugin it is All and Failed.
+- Stored apart, in `/data/uploads.json` (the last 200 files), not in `history.json`, whose rows are links with commands. Without the plugin the links are hidden, not deleted.
+- "Clear history" says what it clears and follows the filter. It never deletes files from the library.
+- "Keep history" in the Download menu goes on covering links only. Uploads get their own switch, "Keep upload history", in the Housecast menu, on by default. It is in the container only: nothing can be uploaded without one.
 
 **#163 Server part**
 
@@ -407,9 +418,14 @@ Asked for 2026-12-23 by the owner: files can be uploaded, and downloading become
 
 **#164 Page part and Settings**
 
-- The plugin lists its main tab, More tabs, Help sections and settings page; `App.tsx` and `Header.tsx` build the tabs from that instead of naming them.
-- Settings opens as a list, like Settings on a phone: **Housecast** (Appearance, Back up and move), then **Plugins** with one row each. A row opens that menu; from tablet width the list stays beside it.
+- The plugin lists its main tab, its history rows, its help page and its settings page; `App.tsx` and `Header.tsx` build the tabs from that instead of naming them.
+- Settings opens as a list, like Settings on a phone: **Housecast** (Appearance, Keep upload history, Back up and move), then **Plugins** with one row each. A row opens that menu; from tablet width the list stays beside it.
 - The **Download** menu has the groups Downloads and Sign-in exactly as they are now, Keep history included.
+- **Help works the same way**, with the same list component: **Housecast**, then **Plugins** with one row each.
+  - Housecast: How Housecast works (new text: today's covers only downloading), Add your own files, Party, and When something goes wrong with upload and radio questions.
+  - Download: Run here and Copy to my terminal (today's How Housecast works), Download step by step, Set up your computer (or Your own terminal), Send pages here, and today's two questions under When something goes wrong, which are both about downloading.
+  - The app's help and the line under the title do not name yt-dlp; the plugin's help does. "Setup Required" in the header comes from the plugin and opens its help page directly.
+- With no plugin there is no list to choose from: Settings and Help open straight on the Housecast page, with a Plugins row that says how to add one (#165).
 - Reset works per menu. One settings file still holds everything, and old files can still be imported.
 - Saved settings: a new format with an `app` part and one part per plugin, under a new key. The old key is read once and left alone, so going back a version loses nothing. Settings of a plugin that is not installed are kept, also on export.
 
@@ -430,7 +446,7 @@ Asked for 2026-12-23 by the owner: files can be uploaded, and downloading become
 | Only a switch that hides downloading | Not a plugin: yt-dlp would still be in every copy. |
 | Plugins by others | A public contract has to stay stable, and a plugin can do anything the app can. Only the project's own for now. |
 
-**Checks:** all existing tests pass with the plugin, and the app's own without it. Uploads: too large, wrong type with a media name, cut off midway, a full disk, the same file twice, names in other scripts, during a live show (`scripts/check-stream.mjs`), and from a real iPhone. Settings from an older version and an older settings file. Screens at 320, 390, 768 and 1100 px, with three main tabs and with two.
+**Checks:** all existing tests pass with the plugin, and the app's own without it. Uploads: too large, wrong type with a media name, cut off midway, a full disk, the same file twice, names in other scripts, during a live show (`scripts/check-stream.mjs`), and from a real iPhone. History with uploads only, downloads only and both, an upload of 100 files, and after the plugin is removed and put back. Settings from an older version and an older settings file. Screens at 320, 390, 768 and 1100 px, with three main tabs and with two.
 
 ## P2: library records
 
