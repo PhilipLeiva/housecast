@@ -152,8 +152,8 @@ const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) 
         <div className={CELL}>
           <p className={TITLE}>Playlists</p>
           <p className={TEXT}>
-            Name a playlist, add files with the list button next to them, then play, reorder (drag or arrows) or export it as M3U8. These are your own lists,
-            not a site's playlists.{' '}
+            Name a playlist, add files with the list button next to them, then play, reorder (drag or arrows) or export it as M3U8. These
+            are your own lists, not a site's playlists.{' '}
             {container
               ? 'The container keeps them, and after a download of several files you can save them all as one.'
               : 'Without the container they are kept in this browser by file name: open the files again to play them.'}
