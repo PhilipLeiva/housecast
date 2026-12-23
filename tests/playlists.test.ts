@@ -9,6 +9,7 @@ import {
   freeName,
   matchEntries,
   movePlaylistItem,
+  movePlaylistItemTo,
   parseM3u8,
   parsePlaylists,
   renamePlaylist,
@@ -48,6 +49,13 @@ describe('order and M3U8', () => {
   it('moves a file one step and ignores a step off the end', () => {
     expect(ok(movePlaylistItem('a', 'two.mp3', -1)(list))[0].items).toEqual(['two.mp3', 'a/one.mp3']);
     expect(ok(movePlaylistItem('a', 'two.mp3', 1)(list))[0].items).toEqual(list[0].items);
+  });
+  it('moves a file to a place, and leaves the list alone if the file has gone', () => {
+    const long: Playlist[] = [{ id: 'a', name: 'Mix', items: ['1.mp3', '2.mp3', '3.mp3'] }];
+    expect(ok(movePlaylistItemTo('a', '1.mp3', 2)(long))[0].items).toEqual(['2.mp3', '3.mp3', '1.mp3']);
+    expect(ok(movePlaylistItemTo('a', '3.mp3', -4)(long))[0].items).toEqual(['3.mp3', '1.mp3', '2.mp3']);
+    expect(ok(movePlaylistItemTo('a', '1.mp3', 9)(long))[0].items).toEqual(['2.mp3', '3.mp3', '1.mp3']);
+    expect(ok(movePlaylistItemTo('a', 'gone.mp3', 0)(long))).toEqual(long);
   });
   it('reads back what it writes', () => {
     const { name, entries } = parseM3u8(toM3u8(list[0]));

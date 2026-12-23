@@ -113,6 +113,7 @@ The user's own playlists; unrelated to yt-dlp's playlist options. `lib/playlistS
 Behaviour:
 
 - Names are chosen by the user: trimmed, 1 to 80 characters, unique ignoring case. A file appears once per playlist. Limits are in `lib/playlists.ts`.
+- Reordering: the arrows (`movePlaylistItem`) or dragging the handle (`movePlaylistItemTo`). The drag is `hooks/useDragReorder.ts`, shared with the player's queue (pointer events, so it works on touch); a playlist uses its `page` mode, where the window scrolls near an edge, on pointer movement only. A dropped order is shown while it is saved, so the row does not jump back. The handle is hidden from screen readers; the arrows are the keyboard way.
 - The whole list is stored with a revision, like notes. The browser applies each change as a function of the list, so on a conflict it reloads and applies the same change again.
 - A file that is gone shows as not found (or "open the file") and is skipped when playing; it is not removed. Not judged when the container's file list is at its 500 limit.
 - M3U8 export writes paths relative to the downloads folder. Import in the container matches by path, else by a file name only one file has; in the browser it keeps file names. The export button is hidden in the demo, whose frame blocks downloads.

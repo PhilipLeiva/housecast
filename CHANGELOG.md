@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- Party tab: drag a file in an open playlist to reorder it, with a mouse or a finger. The arrow buttons stay.
 - Download tab: a link you already have is skipped before anything is downloaded, matched by the video's id, so another form of the same link counts too. The page names the file and can download it again, replacing it. In a playlist only the items you have are skipped. Audio and video count separately, and a deleted or trashed file does not count.
 - The container now keeps a record of each file: when it was uploaded, released, downloaded and edited, and the link, site and channel it came from. Nothing shows it yet; it is there for features to come, such as sorting by date. With "Keep history" off, only the dates are recorded.
 - Live stream: changes to a playlist reach the show that is playing it at once. Reorder, add or remove tracks and the show and "Up next" follow; the track that is playing is never cut, and approved requests still play next. The playlist on air is marked, with a line about this when you open it, and Help has the details.

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { HiArrowDownTray, HiChevronDown, HiChevronUp, HiPencil, HiPlay, HiSignal, HiTrash, HiXMark } from 'react-icons/hi2';
+import React, { useRef, useState } from 'react';
+import { HiArrowDownTray, HiBars2, HiChevronDown, HiChevronUp, HiPencil, HiPlay, HiSignal, HiTrash, HiXMark } from 'react-icons/hi2';
 import { IS_DEMO } from '../constants';
+import { useDragReorder } from '../hooks/useDragReorder';
 import { trackFromFile, type Player } from '../hooks/usePlayer';
 import type { PlaylistStore } from '../hooks/usePlaylists';
 import {
@@ -9,6 +10,7 @@ import {
   freeName,
   matchEntries,
   movePlaylistItem,
+  movePlaylistItemTo,
   parseM3u8,
   removeFromPlaylist,
   renamePlaylist,
@@ -55,12 +57,29 @@ const Row: React.FC<Props & { playlist: Playlist }> = ({ playlist, files, player
   const known = new Set(files.map((f) => f.path));
   const missing = (path: string) => Boolean(local || files.length < LIST_LIMIT) && !known.has(path);
   const playable = playlist.items.filter((i) => !missing(i));
-  const { name, items } = playlist;
+  const { name } = playlist;
+  /** The order just dropped, shown while it is being saved, so the row does not jump back. */
+  const [dropped, setDropped] = useState<string[] | null>(null);
+  const items = dropped ?? playlist.items;
+  const listRef = useRef<HTMLOListElement>(null);
 
   const track = (path: string) => local?.(path) ?? trackFromFile(path);
   const play = (path?: string) => player.play(playable.map(track), path ? playable.indexOf(path) : 0);
   const change = async (next: Change) => setError(await store.apply(next));
   const toggle = (next: typeof mode) => setMode(mode === next ? 'closed' : next);
+  const { drag, offset, handleProps } = useDragReorder({
+    listRef,
+    count: items.length,
+    gap: 0,
+    page: true,
+    onMove: async (from, to) => {
+      const next = movePlaylistItemTo(playlist.id, items[from], to);
+      const shown = next([{ ...playlist, items }]);
+      if (typeof shown !== 'string') setDropped(shown[0].items);
+      await change(next);
+      setDropped(null);
+    },
+  });
 
   return (
     <li className="rounded-xl bg-white/[0.03] p-1.5">
@@ -158,10 +177,24 @@ const Row: React.FC<Props & { playlist: Playlist }> = ({ playlist, files, player
         </p>
       )}
       {mode === 'open' && (
-        <ol aria-label={`Files in ${name}`} className="panel-swap pt-1">
+        <ol ref={listRef} aria-label={`Files in ${name}`} className="panel-swap pt-1">
           {items.length === 0 && <li className="px-2 py-1 text-xs text-slate-500">Empty. Use the playlist button next to a file.</li>}
           {items.map((path, i) => (
-            <li key={path} className="flex items-center gap-1 pl-2">
+            <li
+              key={path}
+              style={offset(i) ? { transform: `translateY(${offset(i)}px)` } : undefined}
+              className={`group flex items-center gap-1 rounded-lg ${
+                drag?.from === i ? 'relative z-10 bg-slate-700 shadow-xl shadow-black/50' : drag ? 'transition-transform duration-200' : ''
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                title="Drag to reorder"
+                {...handleProps(i)}
+                className={`self-stretch grid place-items-center w-7 shrink-0 touch-none select-none text-slate-600 group-hover:text-slate-400 ${drag ? 'cursor-grabbing' : 'cursor-grab'}`}
+              >
+                <HiBars2 className="w-4 h-4" />
+              </span>
               <button
                 type="button"
                 disabled={missing(path)}

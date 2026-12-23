@@ -864,6 +864,24 @@ describe('playlists', () => {
     expect(await screen.findByRole('button', { name: 'Play playlist Commute' })).toBeTruthy();
   });
 
+  it('reorders a playlist by dragging a file', async () => {
+    let saved = { playlists: [{ id: 'a', name: 'Mix', items: ['1.mp3', '2.mp3', '3.mp3'] }], rev: 1 };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') saved = { ...JSON.parse(init.body as string), rev: saved.rev + 1 };
+        return { ok: true, status: 200, json: async () => saved };
+      }),
+    );
+    render(<Harness />);
+    await userEvent.click(await screen.findByRole('button', { name: /^Mix/ }));
+    const handle = screen.getByRole('list', { name: 'Files in Mix' }).querySelector('[title="Drag to reorder"]')!;
+    fireEvent.pointerDown(handle, { button: 0, clientY: 10 });
+    fireEvent.pointerMove(handle, { clientY: 122 }); // two rows down
+    fireEvent.pointerUp(handle);
+    await waitFor(() => expect(saved.playlists[0].items).toEqual(['2.mp3', '3.mp3', '1.mp3']));
+  });
+
   it('says that the show follows edits, only in the playlist that is on air', async () => {
     const saved = {
       playlists: [

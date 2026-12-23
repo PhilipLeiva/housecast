@@ -84,6 +84,17 @@ export const movePlaylistItem =
       return { ...p, items };
     });
 
+/** To a place in the list, counted from 0. By path, like `movePlaylistItem`. */
+export const movePlaylistItemTo =
+  (id: string, path: string, to: number): Change =>
+  (all) =>
+    all.map((p) => {
+      if (p.id !== id || !p.items.includes(path)) return p;
+      const items = p.items.filter((i) => i !== path);
+      items.splice(Math.max(0, to), 0, path);
+      return { ...p, items };
+    });
+
 const oneLine = (text: string) => text.replace(/[\r\n]+/g, ' ');
 const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 

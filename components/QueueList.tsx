@@ -1,10 +1,9 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { HiBars2, HiChevronDown, HiChevronUp, HiXMark } from 'react-icons/hi2';
+import { useDragReorder } from '../hooks/useDragReorder';
 import type { Queue, Track } from '../lib/queue';
 import Thumb from './Thumb';
 
-/** Row height plus the gap, for when the page cannot be measured. */
-const ROW = 56;
 const SMALL_BUTTON =
   'shrink-0 grid place-items-center w-7 h-8 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer transition active:scale-90 disabled:opacity-20 disabled:cursor-default disabled:hover:bg-transparent';
 
@@ -23,8 +22,6 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
   const listRef = useRef<HTMLOListElement>(null);
   /** The arrow to focus again once its row has moved, so it can be pressed repeatedly from the keyboard. */
   const refocus = useRef<{ at: number; up: boolean } | null>(null);
-  const [drag, setDrag] = useState<{ from: number; to: number; dy: number; row: number } | null>(null);
-  const grabbedAt = useRef(0);
   const tops = useRef(new Map<string, number>());
 
   // The same file may be queued twice, so number the repeats; a key by position would not follow a move.
@@ -64,44 +61,15 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
     listRef.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' });
   }, []);
 
-  /** Pointer events rather than HTML drag and drop, which touch screens largely lack. */
-  const startDrag = (e: React.PointerEvent, from: number) => {
-    if (e.button > 0) return;
-    e.preventDefault();
-    try {
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-    } catch {
-      // No such pointer (a synthetic event): the drag still works while it stays over the handle.
-    }
-    const row = e.currentTarget.closest('li')!.getBoundingClientRect().height;
-    grabbedAt.current = e.clientY + (listRef.current?.scrollTop ?? 0);
-    setDrag({ from, to: from, dy: 0, row: row ? row + 4 : ROW });
-  };
-  const moveDrag = (e: React.PointerEvent) => {
-    const list = listRef.current;
-    if (!drag || !list) return;
-    const box = list.getBoundingClientRect();
-    if (e.clientY > box.bottom - 24) list.scrollTop += 8;
-    else if (e.clientY < box.top + 24) list.scrollTop -= 8;
-    const dy = e.clientY + list.scrollTop - grabbedAt.current;
-    const to = Math.min(queue.tracks.length - 1, Math.max(0, drag.from + Math.round(dy / drag.row)));
-    setDrag({ ...drag, to, dy });
-  };
-  const endDrag = () => {
-    if (drag && drag.to !== drag.from) {
+  const { drag, offset, handleProps } = useDragReorder({
+    listRef,
+    count: queue.tracks.length,
+    gap: 4,
+    onMove: (from, to) => {
       tops.current.clear(); // the rows are already where they are going
-      onMove(drag.from, drag.to);
-    }
-    setDrag(null);
-  };
-  /** How far a row steps aside to leave room for the one being dragged. */
-  const offset = (i: number) => {
-    if (!drag) return 0;
-    if (i === drag.from) return drag.dy;
-    if (i > drag.from && i <= drag.to) return -drag.row;
-    if (i < drag.from && i >= drag.to) return drag.row;
-    return 0;
-  };
+      onMove(from, to);
+    },
+  });
 
   return (
     <>
@@ -136,10 +104,7 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
               <span
                 aria-hidden="true"
                 title="Drag to reorder"
-                onPointerDown={(e) => startDrag(e, i)}
-                onPointerMove={moveDrag}
-                onPointerUp={endDrag}
-                onPointerCancel={() => setDrag(null)}
+                {...handleProps(i)}
                 className={`self-stretch grid place-items-center w-8 shrink-0 touch-none text-slate-600 group-hover:text-slate-400 ${drag ? 'cursor-grabbing' : 'cursor-grab'}`}
               >
                 <HiBars2 className="w-4 h-4" />
