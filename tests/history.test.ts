@@ -6,6 +6,9 @@ import {
   applyOp,
   cleanSnapshot,
   formatDuration,
+  endAttempt,
+  needsRetry,
+  upgradeHistory,
   parseHistory,
   parseOp,
   type HistoryEntry,
@@ -98,5 +101,50 @@ describe('saved history', () => {
     expect(summariseLink({ _type: 'playlist', title: 'Mix', entries: [{}, {}] })).toEqual({ title: 'Mix', count: 2 });
     expect(summariseLink({ _type: 'playlist', title: 'Big', playlist_count: 500, entries: [{}] })).toEqual({ title: 'Big', count: 500 });
     expect([summariseLink({}), summariseLink(null), summariseLink({ title: 5 })]).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe('outcomes and links to pick up', () => {
+  const tried = (url: string, at: number, status: 'done' | 'failed', command = 'c'): HistoryEntry =>
+    e(url, command, { at, attempts: [{ id: `${url}-${at}`, at, status }] });
+
+  it('keeps a failed link past the recent limit until a run of it downloads it', () => {
+    let list = addEntry([], tried('https://x.example/bad', 1, 'failed'));
+    for (let i = 0; i < HISTORY_LIMIT + 5; i++) list = addEntry(list, e(`https://x.example/${i}`));
+    expect(list.some((x) => x.url.endsWith('/bad'))).toBe(true);
+    list = addEntry(list, tried('https://x.example/bad', 2, 'done', 'again'));
+    expect(list.filter(needsRetry(list))).toEqual([]);
+    for (let i = 0; i < HISTORY_LIMIT; i++) list = addEntry(list, e(`https://x.example/n${i}`));
+    expect(list.some((x) => x.url.endsWith('/bad'))).toBe(false);
+  });
+
+  it('keeps every try of an entry, takes over a link without a command, and records how a run ended', () => {
+    let list = addEntry([], e('https://x.example/a', '', { via: 'note' }));
+    list = addEntry(list, e('https://x.example/a', 'c', { attempts: [{ id: '1', at: 1, status: 'running' }] }));
+    expect(list).toHaveLength(1);
+    list = endAttempt(list, '1', 'failed', 'ERROR: no');
+    // Using it again must not forget what happened.
+    list = addEntry(list, e('https://x.example/a', 'c'));
+    expect(list[0].attempts).toEqual([{ id: '1', at: 1, status: 'failed', error: 'ERROR: no' }]);
+  });
+
+  it('brings over the old notes and the outcomes of the jobs still known', () => {
+    const list = upgradeHistory(
+      [e('https://x.example/ran', 'c', { at: 5 }), e('https://x.example/copied', 'c', { at: 4, via: 'copy' })],
+      { text: 'https://x.example/noted some words https://x.example/copied https://x.example/ran', at: 3 },
+      [
+        { id: 'a', url: 'https://x.example/ran', at: 5, status: 'done' },
+        { id: 'b', url: 'https://x.example/lost', at: 2, status: 'failed' },
+        { id: 'c', url: 'https://x.example/fixed', at: 1, status: 'failed' },
+        { id: 'd', url: 'https://x.example/fixed', at: 2, status: 'done' },
+      ],
+    );
+    expect(list.map((x) => [x.url.split('/').pop(), x.via])).toEqual([
+      ['ran', 'run'],
+      ['copied', 'note'],
+      ['noted', 'note'],
+      ['lost', 'run'],
+    ]);
+    expect(list.filter(needsRetry(list)).map((x) => x.url.split('/').pop())).toEqual(['copied', 'noted', 'lost']);
   });
 });

@@ -1,11 +1,21 @@
 // Saved history, the small pictures of checked links, and the link check (what a site says a link is, without downloading it).
 import { type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isValidUserAgent } from '../lib/args.ts';
-import { applyOp, parseHistory, parseOp, type HistoryEntry } from '../lib/history.ts';
+import {
+  addEntry,
+  applyOp,
+  endAttempt,
+  parseHistory,
+  parseOp,
+  upgradeHistory,
+  type Attempt,
+  type AttemptStatus,
+  type HistoryEntry,
+} from '../lib/history.ts';
 import { lookupLink } from './linkinfo.ts';
 import { readJson } from './json.ts';
 import { createThumbs } from './thumbs.ts';
@@ -20,6 +30,64 @@ export const createHistory = (cfg: ServerConfig) => {
   /** Throws if the file exists but cannot be read, so that it is never overwritten with an empty list. */
   const readHistory = (): HistoryEntry[] =>
     existsSync(historyFile) ? parseHistory(JSON.parse(readFileSync(historyFile, 'utf8')) as unknown) : [];
+
+  const writeHistory = (before: HistoryEntry[], entries: HistoryEntry[], cleared = false) => {
+    mkdirSync(cfg.dataDir, { recursive: true });
+    writeFileSync(`${historyFile}.tmp`, JSON.stringify(entries));
+    renameSync(`${historyFile}.tmp`, historyFile);
+    thumbs?.tidy(before, entries, cleared);
+  };
+  /** A change made by the server itself. A history that cannot be read or written never stops a download. */
+  const update = (change: (list: HistoryEntry[]) => HistoryEntry[]) => {
+    if (!historyFile) return;
+    try {
+      const before = readHistory();
+      writeHistory(before, change(before));
+    } catch (e) {
+      console.error('Could not save the history:', (e as Error).message);
+    }
+  };
+
+  /** A run was started from the page: keep its link with the command and options used. */
+  const started = (url: string, record: unknown, id: string, at: number) => {
+    const op = parseOp({ op: 'add', entry: { ...(record as object), at, url, via: 'run', attempts: [{ id, at, status: 'running' }] } });
+    if (op?.op === 'add') update((list) => addEntry(list, op.entry));
+  };
+  const ended = (id: string, status: AttemptStatus, error?: string) => {
+    if (!historyFile || !existsSync(historyFile)) return;
+    update((list) => endAttempt(list, id, status, error?.slice(0, 300)));
+  };
+
+  /**
+   * At the start: brings over, once, the links of the old Notes tab and the outcomes of the jobs still known; and marks
+   * runs that a restart cut off. notes.json stays where it is.
+   */
+  const upgrade = (jobs: readonly (Attempt & { url: string })[]) => {
+    if (!historyFile) return;
+    const marker = join(cfg.dataDir, 'history-upgraded');
+    const notesFile = join(cfg.dataDir, 'notes.json');
+    try {
+      const before = readHistory();
+      let entries = before;
+      if (!existsSync(marker)) {
+        let notes = { text: '', at: Date.now() };
+        if (existsSync(notesFile)) {
+          const raw = JSON.parse(readFileSync(notesFile, 'utf8')) as { text?: unknown } | null;
+          if (typeof raw?.text !== 'string') throw new Error('notes.json is not valid');
+          notes = { text: raw.text, at: Math.round(statSync(notesFile).mtimeMs) };
+        }
+        // With history cleared or switched off, job links stay out of it.
+        entries = upgradeHistory(entries, notes, before.length ? jobs : []);
+      }
+      for (const e of entries)
+        for (const a of e.attempts ?? [])
+          if (a.status === 'running') entries = endAttempt(entries, a.id, 'failed', 'Interrupted: the server restarted.');
+      if (entries !== before && JSON.stringify(entries) !== JSON.stringify(before)) writeHistory(before, entries);
+      if (!existsSync(marker) && existsSync(cfg.dataDir)) writeFileSync(marker, `${new Date().toISOString()}\n`);
+    } catch (e) {
+      console.error('Could not bring the notes into the history:', (e as Error).message);
+    }
+  };
 
   /** Links are being remembered: with "Keep history" off and the list cleared there are none. */
   const keepsLinks = (): boolean => {
@@ -46,10 +114,7 @@ export const createHistory = (cfg: ServerConfig) => {
     // No await between reading and writing: two changes cannot interleave.
     const before = readHistory();
     const entries = applyOp(before, op);
-    mkdirSync(cfg.dataDir, { recursive: true });
-    writeFileSync(`${historyFile}.tmp`, JSON.stringify(entries));
-    renameSync(`${historyFile}.tmp`, historyFile);
-    thumbs?.tidy(before, entries, op.op === 'clear');
+    writeHistory(before, entries, op.op === 'clear');
     return send(res, 200, { entries });
   };
 
@@ -122,5 +187,5 @@ export const createHistory = (cfg: ServerConfig) => {
     }
   };
 
-  return { keepsLinks, handle: handleHistory, thumb: handleThumb, linkInfo: handleLinkInfo };
+  return { keepsLinks, started, ended, upgrade, handle: handleHistory, thumb: handleThumb, linkInfo: handleLinkInfo };
 };

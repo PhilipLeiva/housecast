@@ -1,10 +1,30 @@
 import { useCallback, useEffect, useState } from 'react';
-import { HISTORY_KEY, applyOp, parseHistory, type HistoryEntry, type HistoryOp, type LinkInfo, type Snapshot } from '../lib/history';
+import {
+  HISTORY_KEY,
+  applyOp,
+  parseHistory,
+  upgradeHistory,
+  type HistoryEntry,
+  type HistoryOp,
+  type LinkInfo,
+  type Snapshot,
+} from '../lib/history';
+import { NOTES_KEY } from '../lib/notes';
 import { getHistory, sendHistoryOp } from '../lib/runner';
+
+const NOTES_DONE = `${HISTORY_KEY}-has-notes`;
+const POLL_MS = 3000;
 
 const readLocal = (): HistoryEntry[] => {
   try {
-    return parseHistory(window.localStorage.getItem(HISTORY_KEY));
+    const list = parseHistory(window.localStorage.getItem(HISTORY_KEY));
+    const notes = window.localStorage.getItem(NOTES_KEY);
+    if (!notes || window.localStorage.getItem(NOTES_DONE)) return list;
+    // Once: the links written in the old Notes tab. The text itself stays stored.
+    const merged = upgradeHistory(list, { text: notes, at: Date.now() }, []);
+    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(merged));
+    window.localStorage.setItem(NOTES_DONE, '1');
+    return merged;
   } catch {
     return [];
   }
@@ -34,6 +54,19 @@ export const useHistory = (server: boolean, keep: boolean) => {
       live = false;
     };
   }, [server]);
+
+  // While a run is going, look again for how it ended.
+  const running = server && store.list.some((e) => e.attempts?.some((a) => a.status === 'running'));
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => {
+      getHistory().then(
+        (list) => setStore({ server: true, list }),
+        () => undefined,
+      );
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [running]);
 
   useEffect(() => {
     if (store.server) return;

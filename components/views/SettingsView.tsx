@@ -155,7 +155,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
             description={
               config.keepHistory
                 ? `Links you copy or run are remembered, with their title if you checked them. Pin one to keep it.${container ? ' The container also records where each file came from.' : ''}`
-                : `No new links are recorded${container ? ', also not for the files you download' : ''}. Clear what is already there from the History list on the Download tab.`
+                : `No new links are recorded${container ? ', also not for the files you download' : ''}. Clear what is already there on the History tab.`
             }
           />
         </div>

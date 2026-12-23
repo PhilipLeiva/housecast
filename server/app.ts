@@ -7,7 +7,6 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { readJson } from './json.ts';
-import { createNotes } from './notes.ts';
 import { createPlaylists } from './playlists.ts';
 import { createBackupApi } from './backup-api.ts';
 import { createHistory } from './history.ts';
@@ -90,18 +89,18 @@ export const createApp = (cfg: ServerConfig): App => {
   };
 
   // ---- the parts: each one is a module that owns its own files and routes ----
-  const notes = createNotes(cfg);
   const playlists = createPlaylists(cfg);
   const history = createHistory(cfg);
   const library = createLibrary(cfg, { tools, busy: () => runner.running(), keepsLinks: history.keepsLinks });
   const runner = createJobs(cfg, {
-    notes,
+    history,
     have: library.have,
     onFiles: (...run) => {
       library.downloaded(...run);
       void library.sync();
     },
   });
+  history.upgrade(runner.attempts());
   const files = createFiles(cfg, { playlists, editing, library });
   const { resolveInside } = files;
   const playback = createPlayback(cfg, { resolveInside, tools });
@@ -165,7 +164,6 @@ export const createApp = (cfg: ServerConfig): App => {
     if (!authed) return send(res, 401, { error: 'Sign in required' });
 
     if (path === '/api/cookies' && method === 'GET') return cookieView.handle(req, res);
-    if (path === '/api/notes' && (method === 'GET' || method === 'POST')) return await notes.handle(req, res);
     if (path === '/api/playlists' && (method === 'GET' || method === 'POST')) return await playlists.handle(req, res);
     if (path === '/api/stream' && (method === 'GET' || method === 'POST')) return await live.handleStream(req, res);
     if (path === '/api/party' && (method === 'GET' || method === 'POST')) return await live.handleParty(req, res);

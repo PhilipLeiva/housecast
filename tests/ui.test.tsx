@@ -518,7 +518,9 @@ describe('more options', () => {
     render(<App />);
     await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
     await user.click(screen.getByRole('button', { name: /Copy Command/ }));
-    expect((await screen.findByText('History')).closest('summary')!.textContent).toBe('History1');
+    await user.click(screen.getByRole('button', { name: 'History' }));
+    expect(await screen.findByRole('radio', { name: 'All 1' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'History' }));
     expect(writeText).toHaveBeenCalledWith(document.querySelector('code')!.textContent);
   });
 });
@@ -563,7 +565,9 @@ describe('copied command', () => {
     await user.click(screen.getByRole('button', { name: /Copy Command/ }));
     expect(exec).toHaveBeenCalledWith('copy');
     expect(screen.getByText('Command copied')).toBeTruthy();
-    expect((await screen.findByText('History')).closest('summary')!.textContent).toBe('History1');
+    await user.click(screen.getByRole('button', { name: 'History' }));
+    expect(await screen.findByRole('radio', { name: 'All 1' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'History' }));
     // Another command: it has not been copied.
     await user.type(screen.getByLabelText('Media URL'), 'w');
     expect(screen.queryByText('Command copied')).toBeNull();
@@ -578,7 +582,8 @@ describe('copied command', () => {
     await user.click(screen.getByRole('button', { name: /Copy Command/ }));
     expect(await screen.findByText(/The command is selected/)).toBeTruthy();
     expect(window.getSelection()?.toString()).toBe(document.querySelector('code')!.textContent);
-    expect(screen.queryByText('History')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'History' }));
+    expect(screen.getByText('No links yet.')).toBeTruthy();
   });
 });
 
@@ -757,16 +762,16 @@ describe('user agent setting', () => {
   });
 });
 
-describe('Notes', () => {
-  it('saves what is typed in the browser and puts a link back in the URL box', async () => {
+describe('History tab', () => {
+  it('brings the links of the old notes into the failed ones and puts one back in the URL box', async () => {
+    localStorage.setItem('dl-commander-notes', 'later: https://example.com/v');
     render(<App />);
-    await userEvent.click(screen.getByRole('button', { name: 'Notes' }));
-    const box = await screen.findByRole('textbox', { name: 'Notes' });
-    await vi.waitFor(() => expect((box as HTMLTextAreaElement).disabled).toBe(false));
-    await userEvent.type(box, 'later: https://example.com/v');
-    await vi.waitFor(() => expect(localStorage.getItem('dl-commander-notes')).toBe('later: https://example.com/v'), { timeout: 3000 });
-    await userEvent.click(screen.getByRole('button', { name: 'Use https://example.com/v' }));
+    await userEvent.click(screen.getByRole('button', { name: 'History' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Failed 1' }));
+    expect(screen.getByText('From your notes', { exact: false })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Use again https://example.com/v' }));
     expect(screen.getByDisplayValue('https://example.com/v')).toBeTruthy();
+    expect(localStorage.getItem('dl-commander-notes')).toBe('later: https://example.com/v');
   });
 });
 

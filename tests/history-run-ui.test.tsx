@@ -10,7 +10,7 @@ const reply = (body: unknown) => new Response(JSON.stringify(body), { status: 20
 const server = (health: Record<string, unknown>) =>
   vi.fn(async (url: string, init?: RequestInit) => {
     if (url === '/api/health') return reply(health);
-    if (url === '/api/notes') return reply({ text: `try ${LINK}`, rev: 1 });
+    if (url === '/api/history') return reply({ entries: [{ at: 1, url: LINK, command: '', via: 'note' }] });
     if (url === '/api/jobs' && init?.method === 'POST') return reply({ id: 'job1' });
     return new Response('{}', { status: 404 });
   });
@@ -31,20 +31,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('running a note link', () => {
+describe('running a link from History', () => {
   it('offers Run here in the container and starts the download once', async () => {
     const fetchMock = server({ ok: true, loggedIn: true, authRequired: false });
     vi.stubGlobal('fetch', fetchMock);
     render(<App />);
-    await userEvent.click(screen.getByRole('button', { name: /notes/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'History' }));
     await userEvent.click(await screen.findByRole('button', { name: `Run ${LINK} here` }));
     await waitFor(() => expect(posts(fetchMock)).toHaveLength(1));
     expect(String(posts(fetchMock)[0][1]!.body)).toContain(LINK);
     expect((screen.getByRole('textbox', { name: 'Media URL' }) as HTMLInputElement).value).toBe(LINK);
 
     // Leaving the tab and coming back must not run it again.
-    await userEvent.click(screen.getByRole('button', { name: /notes/i }));
-    await userEvent.click(screen.getByRole('button', { name: `Use ${LINK}` }));
+    await userEvent.click(screen.getByRole('button', { name: 'History' }));
+    await userEvent.click(await screen.findByRole('button', { name: `Use again ${LINK}` }));
     // The first run is still going, so the page shows it rather than offering to start another.
     await screen.findByRole('button', { name: /^Cancel$/ });
     expect(posts(fetchMock)).toHaveLength(1);
@@ -92,7 +92,8 @@ describe('running a note link', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     localStorage.setItem('dl-commander-notes', LINK);
     render(<App />);
-    await userEvent.click(screen.getByRole('button', { name: /notes/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'History' }));
+    await screen.findByRole('button', { name: `Use again ${LINK}` });
     expect(screen.queryByRole('button', { name: /here$/ })).toBeNull();
   });
 });

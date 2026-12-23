@@ -1,9 +1,9 @@
 import React from 'react';
 import { IS_DEMO } from '../constants';
-import { HiArrowDownTray, HiCog6Tooth, HiPencilSquare, HiQuestionMarkCircle, HiSignal, HiSparkles } from 'react-icons/hi2';
+import { HiArrowDownTray, HiClock, HiCog6Tooth, HiQuestionMarkCircle, HiSignal, HiSparkles } from 'react-icons/hi2';
 
 export type MainView = 'download' | 'party';
-export type View = MainView | 'settings' | 'metadata' | 'notes' | 'help';
+export type View = MainView | 'settings' | 'metadata' | 'history' | 'help';
 
 interface HeaderProps {
   view: View;
@@ -28,10 +28,10 @@ const TABS = [
     on: 'bg-emerald-500 border-emerald-400 text-slate-950',
   },
   {
-    view: 'notes',
-    label: 'Notes',
-    short: 'Notes',
-    Icon: HiPencilSquare,
+    view: 'history',
+    label: 'History',
+    short: 'History',
+    Icon: HiClock,
     hover: 'hover:text-amber-300 hover:border-amber-400/60 hover:bg-amber-500/15',
     on: 'bg-amber-500 border-amber-400 text-slate-950',
   },

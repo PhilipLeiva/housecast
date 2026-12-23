@@ -14,7 +14,7 @@ import { yieldToStream } from './priority.ts';
 import { parseRunRequest, type RunRequest } from './validate.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ServerConfig } from './config.ts';
-import type { NoteStore } from './notes.ts';
+import type { Attempt, AttemptStatus } from '../lib/history.ts';
 
 const MAX_LOG_LINES = 5000;
 const SAVED_LOG_LINES = 300;
@@ -25,8 +25,6 @@ const KILL_GRACE_MS = 5000;
 // more player client (web_safari), which gets through noticeably more often than yt-dlp's defaults.
 const BOT_CHECK = /confirm you.{1,3}re not a bot/i;
 const MAX_ATTEMPTS = 3;
-/** A link that has failed this many tries in a row is written into the notes, to try again later. */
-const FAILS_BEFORE_NOTE = 3;
 const RETRY_ARGS = ['--extractor-args', 'youtube:player_client=default,web_safari'];
 /** What yt-dlp prints for an item its download archive holds: the id, then the title if it got that far. */
 const SKIPPED = /^\[download\] ([^\s:]+): (?:.* )?has already been recorded in the archive$/;
@@ -66,11 +64,15 @@ const isStatus = (v: unknown): v is Status => v === 'running' || v === 'done' ||
 export const createJobs = (
   cfg: ServerConfig,
   {
-    notes,
+    history,
     onFiles,
     have,
   }: {
-    notes: NoteStore;
+    /** Keeps the runs started from the page, and how they ended. */
+    history: {
+      started: (url: string, record: unknown, id: string, at: number) => void;
+      ended: (id: string, status: AttemptStatus, error?: string) => void;
+    };
     onFiles?: (reports: Report[], startedAt: number, keepSource: boolean) => void;
     /** Archive lines of what is here already, each with its file; audio files or video files. */
     have?: (audio: boolean) => Promise<Map<string, string>>;
@@ -165,17 +167,6 @@ export const createJobs = (
     onFiles?.(reports, job.startedAt, job.keepSource !== false);
   };
 
-  /** Failed tries for this link since it last downloaded, across this job and earlier ones. Cancelled runs do not count. */
-  const failedTries = (url: string) => {
-    let total = 0;
-    for (const j of [...jobs.values()].reverse()) {
-      if (j.url !== url) continue;
-      if (j.status === 'done') break;
-      if (j.status === 'failed') total += j.tries ?? 1;
-    }
-    return total;
-  };
-
   /** Remove the run's download archive; with "archive.txt" on, what yt-dlp added to it goes there first. */
   const closeSkipList = (job: Job) => {
     const list = job.skipList;
@@ -199,11 +190,7 @@ export const createJobs = (
     job.cookiesCopy = undefined;
     closeSkipList(job);
     collectFiles(job);
-    if (status === 'failed') {
-      const tries = failedTries(job.url);
-      if (tries >= FAILS_BEFORE_NOTE && notes.noteFailedLink(job.url, tries))
-        addLine(job, `(Failed ${tries} times. The link is saved in Notes to try again later.)`);
-    }
+    history.ended(job.id, status, status === 'failed' ? failureOf(job) : undefined);
     emit(job, 'end', { status, exitCode: code, files: job.files });
     for (const l of job.listeners) l.end();
     job.listeners.clear();
@@ -378,6 +365,16 @@ export const createJobs = (
     ...(j.status === 'failed' ? { error: failureOf(j) } : {}),
   });
 
+  /** The finished jobs, as attempts for the history. */
+  const attempts = (): (Attempt & { url: string })[] =>
+    [...jobs.values()].map((j) => ({
+      url: j.url,
+      id: j.id,
+      at: j.startedAt,
+      status: j.status,
+      ...(j.status === 'failed' ? { error: failureOf(j) } : {}),
+    }));
+
   /** GET /api/jobs: every job, newest first. */
   const handleList = (res: ServerResponse) => send(res, 200, [...jobs.values()].map(summary).reverse());
 
@@ -396,7 +393,11 @@ export const createJobs = (
       const run = parseRunRequest(body); // throws on invalid input
       const here = run.again ? undefined : await have?.(run.isAudioOnly);
       if (busy()) return send(res, 429, { error: 'Too many running jobs' });
-      return send(res, 201, summary(launch(run, undefined, here)));
+      const job = launch(run, undefined, here);
+      // Left out by the page when "Keep history" is off.
+      const record = (body as { record?: unknown }).record;
+      if (record) history.started(job.url, record, job.id, job.startedAt);
+      return send(res, 201, summary(job));
     } catch (e) {
       return send(res, 400, { error: (e as Error).message });
     }
@@ -444,7 +445,7 @@ export const createJobs = (
     }
   };
 
-  return { jobs, launch, busy, running, handleList, handleStart, handleOne, stopAll };
+  return { jobs, attempts, launch, busy, running, handleList, handleStart, handleOne, stopAll };
 };
 
 export type JobRunner = ReturnType<typeof createJobs>;

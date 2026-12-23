@@ -2,7 +2,7 @@
 .SYNOPSIS
   Back up what a self-hosted Housecast install cannot rebuild, and verify the copy.
 .DESCRIPTION
-  Creates a dated folder holding the container's /data (notes and job history), the
+  Creates a dated folder holding the container's /data (history and job history), the
   git-ignored .env files and the downloads folder. Every copied file is compared with
   its source by SHA-256, and only a verified backup is kept; then older ones are removed.
   Each run adds a line to backup.log in the destination.

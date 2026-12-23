@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { AddressInfo } from 'node:net';
+import type { HistoryEntry } from '../lib/history';
 import { configFromEnv, createApp, type App, type ServerConfig } from '../server/app';
 
 /** Alive and not a zombie (a killed orphan waits to be reaped by init, which is not "running"). */
@@ -161,25 +162,36 @@ describe('container server with a fake yt-dlp', () => {
     expect(blocked.lines.at(-1)).toContain('cookies.txt');
   });
 
-  it('saves a link in the notes after three failed tries, once', async () => {
+  it('keeps runs sent by the page in the history, with how they ended', async () => {
     const s = await start({ retryDelayMs: 0, dataDir: join(dir, 'data') });
-    const run = async (url: string) => {
-      const { id } = await (await s.post('/api/jobs', { url })).json();
+    const run = async (url: string, record?: unknown) => {
+      const { id } = await (await s.post('/api/jobs', { url, record })).json();
       return s.waitDone(id);
     };
-    const notes = async () => (await (await s.call('/api/notes')).json()).text as string;
+    const entries = async () => (await (await s.call('/api/history')).json()).entries as HistoryEntry[];
 
-    await run('https://example.com/fail');
-    await run('https://example.com/fail');
-    expect(await notes()).toBe('');
-    const third = await run('https://example.com/fail');
-    expect(third.lines.at(-1)).toContain('saved in Notes');
-    await run('https://example.com/fail');
-    expect((await notes()).match(/https:\/\/example\.com\/fail/g)).toHaveLength(1);
+    await run('https://example.com/quiet'); // "Keep history" off: nothing is sent
+    expect(await entries()).toEqual([]);
+    await run('https://example.com/fail', { command: 'c' });
+    await run('https://example.com/fail', { command: 'c' });
+    const [kept] = await entries();
+    expect(kept).toMatchObject({ url: 'https://example.com/fail', command: 'c', via: 'run' });
+    expect(kept.attempts).toHaveLength(2);
+    expect(kept.attempts![0]).toMatchObject({ status: 'failed' });
+    expect(kept.attempts![0].error).toContain('ERROR:');
+  });
 
-    // One run that the bot check blocks already makes three tries.
-    await run('https://example.com/botcheck-always');
-    expect(await notes()).toContain('https://example.com/botcheck-always (failed 3 times');
+  it('brings the old notes into the history once, and leaves the notes file', async () => {
+    const data = join(dir, 'data');
+    mkdirSync(data, { recursive: true });
+    const notes = JSON.stringify({ text: 'https://example.com/later', rev: 3 });
+    writeFileSync(join(data, 'notes.json'), notes);
+    const s = await start({ dataDir: data });
+    const { entries } = await (await s.call('/api/history')).json();
+    expect(entries).toMatchObject([{ url: 'https://example.com/later', via: 'note' }]);
+    expect(existsSync(join(data, 'history-upgraded'))).toBe(true);
+    expect(readFileSync(join(data, 'notes.json'), 'utf8')).toBe(notes);
+    expect((await s.call('/api/notes')).status).toBe(404);
   });
 
   it('cancel works while waiting to retry', async () => {

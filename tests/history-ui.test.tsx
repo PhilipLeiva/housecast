@@ -31,14 +31,14 @@ describe('history panel', () => {
     render(
       <HistoryPanel history={[plain, titled]} where="container" keep onUse={onUse} onPin={onPin} onRemove={onRemove} onClear={noop} />,
     );
-    expect(screen.getByText('History').closest('summary')!.textContent).toBe('History2, 1 pinned');
+    expect(screen.getByRole('radio', { name: 'All 2' })).toBeTruthy();
     expect(screen.getByText(/The Band · 3:35/)).toBeTruthy();
     expect(screen.getByText(/Kept on your container/)).toBeTruthy();
     const rows = screen.getAllByRole('listitem');
     expect(rows[0].textContent).toContain('A song'); // pinned first
     expect(rows[1].textContent).toContain('https://example.com/plain');
 
-    await user.click(screen.getAllByRole('button', { name: 'Use again' })[0]);
+    await user.click(screen.getByRole('button', { name: 'Use again A song' }));
     expect(onUse).toHaveBeenCalledWith(titled);
     // one text color only: with two, the stylesheet's order decides and the grey one won
     const colors = (name: string) => screen.getByRole('button', { name }).className.match(/(?<!\S)text-\w+-\d+/g);
@@ -63,11 +63,43 @@ describe('history panel', () => {
     expect(container.querySelector('img')).toBeNull();
   });
 
-  it('says when history is off, and stays out of the way when there is nothing to show', () => {
-    const { container, rerender } = render(
+  it('shows how each try ended and filters to the failed links, one row each', async () => {
+    const user = userEvent.setup();
+    const onRun = vi.fn();
+    const broken = entry({
+      url: 'https://example.com/broken',
+      attempts: [
+        { id: '2', at: 2, status: 'failed', error: 'ERROR: gone' },
+        { id: '1', at: 1, status: 'cancelled' },
+      ],
+    });
+    const older = entry({ url: broken.url, command: 'other', attempts: [{ id: '0', at: 0, status: 'failed' }] });
+    const fine = entry({ url: 'https://example.com/fine', attempts: [{ id: '3', at: 3, status: 'done' }] });
+    render(
+      <HistoryPanel
+        history={[fine, broken, older]}
+        where="container"
+        keep
+        onUse={noop}
+        onRun={onRun}
+        onPin={noop}
+        onRemove={noop}
+        onClear={noop}
+      />,
+    );
+    expect(screen.getByText('ERROR: gone')).toBeTruthy();
+    expect(screen.getByText('1 earlier try')).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: 'Failed 1' }));
+    expect(screen.queryByText(fine.url)).toBeNull();
+    await user.click(screen.getByRole('button', { name: `Run ${broken.url} here` }));
+    expect(onRun).toHaveBeenCalledWith(broken);
+  });
+
+  it('says when history is off and when there is nothing to show', () => {
+    const { rerender } = render(
       <HistoryPanel history={[]} where="browser" keep onUse={noop} onPin={noop} onRemove={noop} onClear={noop} />,
     );
-    expect(container.textContent).toBe('');
+    expect(screen.getByText('No links yet.')).toBeTruthy();
     rerender(<HistoryPanel history={[entry()]} where="browser" keep={false} onUse={noop} onPin={noop} onRemove={noop} onClear={noop} />);
     expect(screen.getByText(/History is off in Settings/)).toBeTruthy();
     expect(screen.getByText(/Stored only in this browser/)).toBeTruthy();

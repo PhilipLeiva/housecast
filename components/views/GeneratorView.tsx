@@ -4,7 +4,6 @@ import type { OS, WindowsTerminal } from '../../constants';
 import type { AppConfig } from '../../types';
 import CommandPaths from '../CommandPaths';
 import DownloadOptions from '../DownloadOptions';
-import HistoryPanel from '../HistoryPanel';
 import LinkCheck from '../LinkCheck';
 import LinkPreview, { type PreviewSite } from '../LinkPreview';
 import { useHistory } from '../../hooks/useHistory';
@@ -12,7 +11,7 @@ import type { Player } from '../../hooks/usePlayer';
 import type { RunJob } from '../../hooks/useRunJob';
 import { isMusicLink } from '../../lib/args';
 import { buildYtDlpCommand } from '../../lib/commands';
-import { snapshotOf, type HistoryEntry, type LinkInfo } from '../../lib/history';
+import { snapshotOf, type LinkInfo } from '../../lib/history';
 import ModeNotice from '../ModeNotice';
 import RunPanel from '../RunPanel';
 import Segmented from '../Segmented';
@@ -63,18 +62,13 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
   // Without a container there is only the command. While that is still being checked, show nothing for a user who chose Run here.
   const showRun = Boolean(health) && config.downloadMode === 'run';
   const showCommand = health ? config.downloadMode === 'copy' : health === null || config.downloadMode === 'copy';
-  const { history, error: historyError, record, setInfo, pin, remove, clear } = useHistory(server, config.keepHistory);
+  const { history, record, setInfo } = useHistory(server, config.keepHistory);
   /** What a check just found, until the link changes. History supplies what was found before. */
   const [checked, setChecked] = useState<{ url: string; info: LinkInfo } | null>(null);
   const url = config.url.trim();
   const known = checked?.url === url ? checked.info : history.find((e) => e.url === url && e.info)?.info;
   const options = () => snapshotOf(config as unknown as Record<string, unknown>);
-  const save = (command: string, via: HistoryEntry['via']) => record(config.url, command, via, { info: known, options: options() });
-  /** Put back the link and the options it was used with. The settings that are not about the link stay as they are. */
-  const reuse = (e: HistoryEntry) => {
-    updateConfig('url', e.url);
-    for (const [key, value] of Object.entries(e.options ?? {})) updateConfig(key as keyof AppConfig, value as never);
-  };
+  const saveCopy = (command: string) => record(config.url, command, 'copy', { info: known, options: options() });
 
   const handlePaste = async () => {
     try {
@@ -219,7 +213,7 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
             <div className="px-3 sm:px-8 pt-5 sm:pt-8">
               <TargetEnvironment os={os} terminal={terminal} setTarget={setTarget} />
             </div>
-            <TerminalOutput config={config} os={os} winTerminal={terminal} onCopy={(c) => save(c, 'copy')} />
+            <TerminalOutput config={config} os={os} winTerminal={terminal} onCopy={saveCopy} />
             <CommandPaths config={config} updateConfig={updateConfig} />
           </div>
         )}
@@ -232,19 +226,9 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
             job={job}
             runRequest={runRequest}
             onRunRequestHandled={onRunRequestHandled}
-            onRun={() => save(buildYtDlpCommand(config, os, terminal), 'run')}
+            record={() => ({ command: buildYtDlpCommand(config, os, terminal), info: known, options: options() })}
           />
         )}
-        <HistoryPanel
-          history={history}
-          where={server ? 'container' : 'browser'}
-          keep={config.keepHistory}
-          error={historyError}
-          onUse={reuse}
-          onPin={pin}
-          onRemove={remove}
-          onClear={clear}
-        />
       </section>
     </div>
   );

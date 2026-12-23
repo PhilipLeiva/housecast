@@ -1,5 +1,5 @@
 // Browser-side client for the container API (server/index.ts).
-import type { HistoryEntry, HistoryOp, LinkInfo } from './history';
+import type { HistoryEntry, HistoryOp, LinkInfo, RunRecord } from './history';
 import type { Sidecar } from './lyrics';
 import type { LyricsLookupResult } from './lyricsLookup';
 import type { LookupResult } from './lookup';
@@ -87,6 +87,8 @@ export const startJob = async (
   config: CommandConfig & { keepHistory?: boolean },
   useCookiesFile = false,
   again = false,
+  /** Kept in the history with how the run ends; left out with "Keep history" off. */
+  record?: RunRecord,
 ): Promise<{ id: string }> => {
   const body = {
     url: config.url,
@@ -113,6 +115,7 @@ export const startJob = async (
     useCookiesFile,
     keepSource: config.keepHistory,
     again,
+    record: config.keepHistory === false ? undefined : record,
   };
   const res = await fetch('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));

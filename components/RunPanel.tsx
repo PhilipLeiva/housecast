@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import type { RunRecord } from '../lib/history';
 import { HiArrowDownTray, HiChevronRight, HiStop } from 'react-icons/hi2';
 import type { CommandConfig } from '../types';
 import { looksLikePlaylist } from '../lib/args';
@@ -48,14 +49,15 @@ interface Props {
   player: Player;
   /** The run on screen; held by `App` so it survives a visit to another tab. */
   job: RunJob;
-  onRun?: () => void;
+  /** What the history keeps about a run started now. */
+  record?: () => RunRecord;
   /** A link to start as soon as it is the one in the box, as if "Run here" had been pressed. */
   runRequest?: string | null;
   onRunRequestHandled?: () => void;
 }
 
 /** Shown only when the app is served by the container server (GET /api/health succeeds). */
-const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, onRun, runRequest, onRunRequestHandled }) => {
+const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record, runRequest, onRunRequestHandled }) => {
   const { jobId, status, lines, made, error } = job;
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [past, setPast] = useState<JobSummary[]>([]);
@@ -129,7 +131,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, onRun,
 
   const run = async () => {
     setWarnedKey(null);
-    if (await job.start(config, useCookies && Boolean(health.cookiesFile))) onRun?.();
+    await job.start(config, useCookies && Boolean(health.cookiesFile), record?.());
   };
 
   const onRunClick = () => {
@@ -146,9 +148,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, onRun,
   const empty = !config.url.trim();
   const kept = status === 'done' ? keptFiles(lines, made) : [];
   const nothingNew = kept.length > 0 && kept.length === made.length;
-  const downloadAgain = async () => {
-    if (await job.again?.()) onRun?.();
-  };
+  const downloadAgain = () => void job.again?.();
   // The files of the run on screen come first: one that was there before keeps its old date, so it would be far down.
   const ofRun = new Set(made);
   const listed = [...files.filter((f) => ofRun.has(f.path)), ...files.filter((f) => !ofRun.has(f.path))];

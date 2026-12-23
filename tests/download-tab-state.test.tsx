@@ -33,7 +33,6 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       if (url === '/api/health') return reply({ ok: true, loggedIn: true, authRequired: false });
-      if (url === '/api/notes') return reply({ text: '', rev: 1 });
       if (url === '/api/jobs' && init?.method === 'POST') return reply({ id: 'job1' });
       return new Response('{}', { status: 404 });
     }),
@@ -52,7 +51,7 @@ describe('a download while you visit another tab', () => {
     await screen.findByRole('button', { name: /^Cancel$/ });
     act(() => FakeSource.all[0].emit('line', 'saving the first track'));
 
-    await userEvent.click(screen.getByRole('button', { name: /notes/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'History' }));
     expect(screen.queryByRole('textbox', { name: 'Media URL' })).toBeNull();
     // The job goes on while the tab is out of sight.
     act(() => FakeSource.all[0].emit('line', 'saving the second track'));

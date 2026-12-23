@@ -6,22 +6,22 @@ import PlayerBar from './components/PlayerBar';
 import GeneratorView from './components/views/GeneratorView';
 import HelpView from './components/views/HelpView';
 import MetadataView from './components/views/MetadataView';
-import NotesView from './components/views/NotesView';
+import HistoryView from './components/views/HistoryView';
 import PartyView from './components/views/PartyView';
 import SettingsView from './components/views/SettingsView';
 import { useHealth } from './hooks/useHealth';
 import { useIncomingUrl } from './hooks/useIncomingUrl';
 import { useLocalFiles } from './hooks/useLocalFiles';
-import { useNotes } from './hooks/useNotes';
 import { usePlayer } from './hooks/usePlayer';
 import { useRunJob } from './hooks/useRunJob';
 import { useSettings } from './hooks/useSettings';
 import { useResolvedTheme } from './hooks/useTheme';
+import type { HistoryEntry } from './lib/history';
 import { EMPTY_METADATA, type MetadataFields } from './types';
 
 const App = () => {
   const [view, setView] = useState<View>('download');
-  // The main tab to return to when Help, Notes and the other screens are closed.
+  // The main tab to return to when Help, History and the other screens are closed.
   const [home, setHome] = useState<MainView>('download');
   // Party stays mounted once opened, hidden on other tabs, so coming back to it does not load it from blank again.
   const [partyOpened, setPartyOpened] = useState(false);
@@ -48,7 +48,6 @@ const App = () => {
   const job = useRunJob();
   // Kept here so files you opened stay open while you switch tabs.
   const localFiles = useLocalFiles();
-  const notes = useNotes(health);
   // A link another tab asked to have run; the Download tab starts it once and clears this.
   const [runRequest, setRunRequest] = useState<string | null>(null);
   // Sites whose own player may be shown for a link. Memory only: a reload asks again.
@@ -57,6 +56,12 @@ const App = () => {
   // Kept here so the AI Metadata tab keeps its content while you switch tabs.
   const [metadata, setMetadata] = useState<MetadataFields>(EMPTY_METADATA);
   const [inputFilename, setInputFilename] = useState('input.mp4');
+
+  /** Put back a link and the options it was used with. The settings that are not about the link stay as they are. */
+  const reuse = (e: HistoryEntry) => {
+    updateConfig('url', e.url);
+    for (const [key, value] of Object.entries(e.options ?? {})) updateConfig(key as keyof typeof config, value as never);
+  };
 
   return (
     <div
@@ -102,19 +107,20 @@ const App = () => {
               setInputFilename={setInputFilename}
             />
           )}
-          {view === 'notes' && (
-            <NotesView
-              notes={notes}
-              onUse={(url) => {
-                updateConfig('url', url);
+          {view === 'history' && (
+            <HistoryView
+              health={health}
+              keep={config.keepHistory}
+              onUse={(entry) => {
+                reuse(entry);
                 show('download');
               }}
               onRun={
                 health?.ok && health.loggedIn
-                  ? (url) => {
-                      updateConfig('url', url);
+                  ? (entry) => {
+                      reuse(entry);
                       updateConfig('downloadMode', 'run');
-                      setRunRequest(url);
+                      setRunRequest(entry.url);
                       show('download');
                     }
                   : undefined
