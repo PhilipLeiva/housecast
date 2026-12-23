@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { HiArrowTopRightOnSquare, HiForward, HiQueueList, HiScale, HiSignal, HiStop } from 'react-icons/hi2';
 import type { Station } from '../hooks/useStation';
+import { CROSSFADES } from '../lib/party';
 import type { Playlist } from '../lib/playlists';
 import CopyButton from './CopyButton';
 import PlannedStart from './PlannedStart';
+import Segmented from './Segmented';
 import StreamHealth from './StreamHealth';
 import { button, FIELD } from './ui';
 
@@ -55,6 +57,8 @@ const GoLive: React.FC<{ playlists: Playlist[]; send: Station['send'] }> = ({ pl
     </form>
   );
 };
+
+const FADES = CROSSFADES.map((s) => ({ value: String(s), label: s ? `${s} s` : 'Off', name: s ? `${s} s of crossfade` : 'Off' }));
 
 const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
 
@@ -160,6 +164,23 @@ const LiveStation: React.FC<{ station: Station; playlists: Playlist[] }> = ({ st
             {problem}
           </p>
         )}
+      </div>
+
+      <div className="flex flex-col gap-3 border-t border-white/10 px-5 sm:px-8 py-4 sm:flex-row sm:items-center sm:gap-6">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-slate-200">Crossfade</p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {status.crossfade ? 'Each track blends into the next. Skip fades quickly.' : 'Tracks play one after the other, as they are.'}
+          </p>
+        </div>
+        <div className="sm:w-64 sm:shrink-0">
+          <Segmented
+            label="Crossfade"
+            options={FADES}
+            value={String(status.crossfade)}
+            onChange={(seconds) => void send({ action: 'crossfade', seconds: Number(seconds) })}
+          />
+        </div>
       </div>
 
       <div className="border-t border-white/10 px-5 sm:px-8 py-4">

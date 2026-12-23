@@ -171,6 +171,10 @@ const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) 
               goes on from its new place. Approved requests play next, then the playlist goes on where it was. Deleting or emptying the
               playlist does not end the show; Stop does.
             </p>
+            <p className={TEXT}>
+              Crossfade blends the end of each track into the next. It is off at first; leave it off for albums that run without gaps. You
+              can change it during a show.
+            </p>
           </div>
         )}
       </Group>

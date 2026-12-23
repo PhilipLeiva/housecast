@@ -289,6 +289,8 @@ export interface StreamStatus {
   path: string;
   pagePath: string;
   error: string;
+  /** Seconds over which one track blends into the next; 0 is off. */
+  crossfade: number;
   port: number;
   publicUrl: string | null;
 }
@@ -297,6 +299,7 @@ export type StreamCommand =
   | { action: 'start'; playlistId: string }
   | { action: 'schedule'; playlistId: string; at: number }
   | { action: 'jump'; item: string }
+  | { action: 'crossfade'; seconds: number }
   | { action: 'unschedule' | 'skip' | 'stop' | 'newLink' };
 
 const asJson = async <T>(res: Response): Promise<T> => {

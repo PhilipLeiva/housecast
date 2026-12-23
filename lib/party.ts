@@ -89,3 +89,7 @@ export const isPublicLink = (text: string): boolean => {
     return false;
   }
 };
+
+/** Seconds of crossfade a host can choose; 0 is off. */
+export const CROSSFADES = [0, 3, 6, 9];
+export const isCrossfade = (n: unknown): n is number => CROSSFADES.includes(n as number);

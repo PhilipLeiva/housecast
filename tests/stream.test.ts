@@ -2,7 +2,6 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { get, type Server } from 'node:http';
-import { createServer, type AddressInfo, type Server as TcpServer, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -10,63 +9,9 @@ import { configFromEnv, createApp, type App } from '../server/app';
 import { HEAD_START_SECONDS, LEVELS, PROBE_BYTES, SOURCES } from '../server/levels';
 import type { Party } from '../server/party';
 import { createListenServer, createStation, type Station, type StationOptions } from '../server/stream';
+import { fakeIcecast, listen, port, until } from './fixtures/fake-icecast';
 
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
-const port = (s: Server | TcpServer) => (s.address() as AddressInfo).port;
-const listen = (s: Server | TcpServer) => new Promise<void>((ok) => s.listen(0, '127.0.0.1', ok));
-
-/**
- * Just enough Icecast: takes the source's PUT and passes the bytes on to whoever GETs the mount. Plain sockets,
- * because ffmpeg sends the audio with neither a length nor chunking, which Node's HTTP server does not accept.
- */
-const fakeIcecast = () => {
-  const listeners = new Map<Socket, string>();
-  const open = new Set<Socket>();
-  const seen = { auth: '', titles: [] as string[], mounts: new Set<string>(), titled: new Set<string>() };
-  const server = createServer((socket) => {
-    open.add(socket);
-    socket.on('error', () => undefined);
-    socket.on('close', () => listeners.delete(socket));
-    let head = '';
-    let source = '';
-    socket.on('data', (d: Buffer) => {
-      if (source) return listeners.forEach((mount, l) => mount === source && l.write(d));
-      head += d.toString('latin1');
-      if (!head.includes('\r\n\r\n')) return;
-      const [method, target] = head.split(' ');
-      if (method === 'PUT') {
-        source = target;
-        seen.mounts.add(target);
-        seen.auth = /authorization: (.*)\r\n/i.exec(head)?.[1] ?? '';
-        socket.write('HTTP/1.1 100 Continue\r\n\r\n');
-      } else if (target.startsWith('/admin/metadata')) {
-        const told = new URL(target, 'http://x').searchParams;
-        seen.titled.add(told.get('mount')!);
-        if (told.get('mount') === '/live.mp3') seen.titles.push(told.get('song')!);
-        socket.end('HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n');
-      } else {
-        if (!seen.mounts.has(target)) return socket.end('HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n');
-        socket.write('HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\n\r\n');
-        listeners.set(socket, target);
-      }
-    });
-  });
-  /** Icecast restarts: everybody is cut off. */
-  const drop = () => open.forEach((o) => o.destroy());
-  const close = () => {
-    drop();
-    server.close();
-  };
-  return { server, seen, drop, close };
-};
-
-const until = async (test: () => boolean | Promise<boolean>) => {
-  for (let i = 0; i < 100; i++) {
-    if (await test()) return;
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error('timed out');
-};
 
 let app: App | undefined;
 let ice: ReturnType<typeof fakeIcecast> | undefined;
@@ -496,7 +441,10 @@ describe.skipIf(!hasFfmpeg)('live stream', () => {
 
     for (const other of ['/api/stream', '/', '/listen/wrong.mp3', '/listen/wrong', '/listen/wrong.json'])
       expect((await fetch(open + other)).status).toBe(404);
+    for (const seconds of [4, '3', null]) expect((await post('stream', { action: 'crossfade', seconds })).status).toBe(400);
+    expect((await (await post('stream', { action: 'crossfade', seconds: 6 })).json()).crossfade).toBe(6);
     await post('stream', { action: 'newLink' });
+    expect(JSON.parse(readFileSync(join(dir, 'stream.json'), 'utf8'))).toMatchObject({ crossfade: 6 }); // a new link keeps it
     expect((await status()).path).not.toBe(path);
     expect((await fetch(open + path)).status).toBe(404);
     expect([(await fetch(open + pagePath)).status, (await fetch(`${open}${pagePath}.json`)).status]).toEqual([404, 404]);

@@ -7,8 +7,10 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { createServer, request, type ClientRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { basename, dirname, extname } from 'node:path';
 import type { StreamHealth } from '../lib/runner.ts';
+import { isCrossfade } from '../lib/party.ts';
 import { toPlainText, type LyricLine } from '../lib/lyrics.ts';
 import type { Tags } from '../lib/tags.ts';
+import { createCrossfade, type Crossfade, type Slice } from './crossfade.ts';
 import { ICON_PNG, ICON_SVG } from './icon.ts';
 import { HEAD_START_SECONDS, LEVELS, PROBE_BYTES, SOURCES, type Level } from './levels.ts';
 import { LISTENER_PAGE, LISTENER_PAGE_CSP } from './listener-page.ts';
@@ -28,6 +30,8 @@ const RUN = randomBytes(4).toString('hex');
 const PCM = ['-f', 's16le', '-ar', '44100', '-ac', '2'];
 const FRAME = 4;
 const BYTES_PER_SECOND = 44100 * FRAME;
+/** Seconds of the fade when the host cuts a track short, while crossfade is on. */
+const QUICK_FADE = 1;
 /** One loudness for every file, so a quiet download is not followed by a loud one. */
 const LEVEL = ['-af', 'loudnorm=I=-16:TP=-1.5:LRA=11'];
 
@@ -135,6 +139,8 @@ export interface StationStatus {
   /** Path of the listener page: the address to share, which plays in the browser. */
   pagePath: string;
   error: string;
+  /** Seconds over which one track blends into the next; 0 is off. */
+  crossfade: number;
 }
 
 /** A file being sent. Listeners hear it some seconds later, so what they are told about it comes from `onAir`. */
@@ -148,6 +154,10 @@ interface Track {
   art?: { type: string; data: Buffer };
   /** When listeners hear it begin (ms since epoch) and its length in seconds, if known. */
   startedAt: number;
+  /** Seconds after that until the pages show it: half of the fade it comes in with. */
+  shownAfter: number;
+  /** Players such as VLC were told its name. */
+  announced: boolean;
   length?: number;
   /** Counts the files played, so a page can tell two tracks with the same title apart. */
   seq: number;
@@ -170,11 +180,16 @@ interface Show extends Order {
   beat?: ReturnType<typeof setInterval>;
   /** Since when there is no music to send (`performance.now()`); 0 if there is. */
   hungry: number;
+  /** Since when nothing was sent, although it was due. Not the same as `hungry`: a slow file may give some, but not enough to send. */
+  starved: number;
   /** Since when the encoder takes no more; 0 if it does. */
   blocked: number;
   /** Goes on with the file on now once the encoder takes data again. */
   resume?: () => void;
   decoder?: ChildProcess;
+  crossfade: Crossfade;
+  /** The entry of the last track in `recent`, while the end of it waits to be blended with the next. */
+  ending?: { endedAt: number };
   /** Counts the calls to `play`, so that one overtaken while it looked its file up gives way. */
   plays: number;
   /** The one being heard, then those already being sent; the last is the file on now. */
@@ -203,16 +218,22 @@ interface Show extends Order {
   songs: Map<string, Listed | undefined>;
 }
 
-/** What listeners hear now. */
-const onAir = (show: Show | undefined): Track | undefined =>
-  show?.tracks.filter((t) => t.startedAt <= Date.now()).at(-1) ?? show?.tracks[0];
+/** When the pages show a track (ms since epoch): when it is heard, or halfway through the fade it comes in with. */
+const shownAt = (track: Track) => track.startedAt + track.shownAfter * 1000;
 
-const readToken = (file: string): string | undefined => {
+/** What listeners hear now. */
+const onAir = (show: Show | undefined): Track | undefined => show?.tracks.filter((t) => shownAt(t) <= Date.now()).at(-1) ?? show?.tracks[0];
+
+/** What is kept in the token file: the secret of the listen link, and the crossfade. */
+const readKept = (file: string): { token: string; crossfade: number } => {
   try {
-    const token = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { token?: unknown }).token : undefined;
-    return typeof token === 'string' && /^[\w-]{16,}$/.test(token) ? token : undefined;
+    const raw = file && existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as { token?: unknown; crossfade?: unknown }) : {};
+    return {
+      token: typeof raw.token === 'string' && /^[\w-]{16,}$/.test(raw.token) ? raw.token : '',
+      crossfade: isCrossfade(raw.crossfade) ? raw.crossfade : 0,
+    };
   } catch {
-    return undefined;
+    return { token: '', crossfade: 0 };
   }
 };
 
@@ -221,7 +242,7 @@ export const createStation = (opts: StationOptions) => {
   let error = '';
   /** Newest first. Outlives a show, so the last song can still be looked up after it. */
   let recent: { song: Listed; endedAt: number }[] = [];
-  let token = (opts.tokenFile && readToken(opts.tokenFile)) || '';
+  let { token, crossfade } = readKept(opts.tokenFile);
   const listeners = new Map<ServerResponse, Level>();
   const showFile = createShowFile(opts.showFile ?? '');
   const save = (current: Show) => {
@@ -252,19 +273,22 @@ export const createStation = (opts: StationOptions) => {
     };
   };
 
+  const keep = () => {
+    if (!opts.tokenFile) return;
+    try {
+      mkdirSync(dirname(opts.tokenFile), { recursive: true });
+      writeFileSync(`${opts.tokenFile}.tmp`, JSON.stringify({ token, crossfade }));
+      renameSync(`${opts.tokenFile}.tmp`, opts.tokenFile);
+    } catch (e) {
+      console.error('Could not save the stream link:', (e as Error).message);
+    }
+  };
   const newToken = () => {
     token = randomBytes(18).toString('base64url');
     for (const l of listeners.keys()) l.destroy(); // whoever had the old link is cut off
     opts.party?.reset();
     recent = [];
-    if (!opts.tokenFile) return;
-    try {
-      mkdirSync(dirname(opts.tokenFile), { recursive: true });
-      writeFileSync(`${opts.tokenFile}.tmp`, JSON.stringify({ token }));
-      renameSync(`${opts.tokenFile}.tmp`, opts.tokenFile);
-    } catch (e) {
-      console.error('Could not save the stream link:', (e as Error).message);
-    }
+    keep();
   };
   if (!token) newToken();
 
@@ -282,7 +306,9 @@ export const createStation = (opts: StationOptions) => {
 
   const announceTrack = (current: Show) => {
     const track = current.tracks.at(-1);
-    if (track) announce(track.tags.artist ? `${track.tags.artist} - ${track.title}` : track.title);
+    if (!track) return;
+    track.announced = true;
+    announce(track.tags.artist ? `${track.tags.artist} - ${track.title}` : track.title);
   };
 
   /** The file on now is over: put it in the list of what was played. */
@@ -290,8 +316,10 @@ export const createStation = (opts: StationOptions) => {
     if (!current.heard) return;
     current.heard = false;
     const { song } = current.tracks.at(-1)!;
-    const endedAt = Date.now() + current.pacer.ahead() * 1000;
-    recent = [{ song, endedAt }, ...recent].slice(0, RECENT_KEPT);
+    const waiting = current.crossfade.waiting();
+    const entry = { song, endedAt: Date.now() + (current.pacer.ahead() + waiting / BYTES_PER_SECOND) * 1000 };
+    current.ending = waiting ? entry : undefined; // corrected once it is known when the next one comes in
+    recent = [entry, ...recent].slice(0, RECENT_KEPT);
   };
 
   const drawCover = async (song: Listed, file: string) => {
@@ -343,9 +371,10 @@ export const createStation = (opts: StationOptions) => {
     for (const [song, file] of added) if (show === current) await drawCover(song, file);
   };
 
-  /** End the file on now at once, with what was read of it but not yet sent. */
+  /** End the file on now at once, with what was read of it but not yet sent (except for a quick fade, if crossfade is on). */
   const cut = (current: Show | undefined) => {
     if (current) current.cut = true;
+    current?.crossfade.cut();
     current?.decoder?.kill('SIGKILL');
     current?.decoder?.stdout?.destroy();
   };
@@ -368,7 +397,27 @@ export const createStation = (opts: StationOptions) => {
   /** Tell the pages when listeners hear this file begin. */
   const tellWhenHeard = (current: Show, track: Track) => {
     const tell = () => show === current && onAir(current) === track && opts.party?.stationChanged();
-    setTimeout(tell, Math.max(0, track.startedAt - Date.now()) + 50).unref();
+    setTimeout(tell, Math.max(0, shownAt(track) - Date.now()) + 50).unref();
+  };
+
+  /** Hand audio to the encoder. False if it wants no more for now, undefined if there is none. */
+  const sendAudio = (current: Show, { data, begins }: Slice): boolean | undefined => {
+    if (begins !== undefined) {
+      const track = current.tracks.at(-1)!;
+      current.heard = current.sounded = true;
+      track.startedAt = Date.now() + (Math.max(0, current.pacer.ahead()) - current.from) * 1000;
+      track.shownAfter = begins / BYTES_PER_SECOND / 2;
+      current.from = 0;
+      if (current.ending) current.ending.endedAt = shownAt(track);
+      current.ending = undefined;
+      tellWhenHeard(current, track);
+      const name = () => show === current && current.tracks.at(-1) === track && !track.announced && announceTrack(current);
+      if (begins) setTimeout(name, track.shownAfter * 1000).unref();
+      else name();
+    }
+    current.starved = 0;
+    current.pacer.add(data.length);
+    return current.encoder?.stdin?.write(data);
   };
 
   /** Called several times a second: covers for a file or an encoder that has stopped giving or taking data. */
@@ -385,9 +434,7 @@ export const createStation = (opts: StationOptions) => {
       current.encoder?.kill('SIGKILL');
       return;
     }
-    if (!current.hungry) return;
-    const hungry = now - current.hungry;
-    if (hungry > STUCK && current.decoder) {
+    if (current.hungry && now - current.hungry > STUCK && current.decoder) {
       console.error('Stream: a file gives no sound, going on with the next');
       note(`Skipped a file that hung: ${basename(current.items[current.index])}`);
       current.hungry = now;
@@ -395,8 +442,13 @@ export const createStation = (opts: StationOptions) => {
     }
     // Before the first sound nobody is waiting for the rest of a song, so silence would only delay the start.
     const short = LOW_SECONDS - current.pacer.ahead();
-    if (short <= 0 || hungry < (current.sounded ? 2 * BEAT : 5000)) return;
-    const bytes = Math.ceil((short + BEAT / 1000) * 44100) * FRAME;
+    if (short <= 0 || !current.starved || now - current.starved < (current.sounded ? 2 * BEAT : 5000)) return;
+    const { starved } = current;
+    let bytes = Math.ceil((short + BEAT / 1000) * 44100) * FRAME;
+    // What was held back for a fade comes first: better the end of a song as it is than silence.
+    for (let slice; bytes > 0 && (slice = current.crossfade.take(true, bytes)); bytes -= slice.data.length) sendAudio(current, slice);
+    current.starved = starved; // this was not the file on now: the next beat goes on with it
+    if (bytes <= 0) return;
     current.pacer.add(bytes);
     if (current.sounded) note('Silence was sent because a file was slow to come');
     current.encoder?.stdin?.write(Buffer.alloc(bytes));
@@ -410,6 +462,7 @@ export const createStation = (opts: StationOptions) => {
     // Begun near its end, a file may have nothing left to play: not a fault.
     current.cut = current.skipped = from > 0;
     current.hungry ||= performance.now();
+    current.starved ||= performance.now();
     const file = await within(5000, opts.resolve(item));
     if (stale()) return; // stopped, replaced or jumped elsewhere while looking the file up
     if (!file) return next(current, false);
@@ -418,20 +471,21 @@ export const createStation = (opts: StationOptions) => {
     const tags = await within(3000, opts.tags?.(file));
     if (stale()) return;
     const seq = ++current.seq;
-    const heardFrom = () => Date.now() + (Math.max(0, current.pacer.ahead()) - from) * 1000;
-    const startedAt = heardFrom();
+    // A guess until it sounds: the end of the track before may still have to be sent.
+    const waiting = current.crossfade.waiting() / BYTES_PER_SECOND;
+    const startedAt = Date.now() + (Math.max(0, current.pacer.ahead()) + waiting - from) * 1000;
     const before = current.songs.get(item);
     const song: Listed = Object.assign(before ?? {}, songOf(item, tags));
     if (!before) {
       current.songs.set(item, song);
       void drawCover(song, file);
     }
-    const track: Track = { title: song.title, tags: tags ?? {}, song, startedAt, seq };
+    const track: Track = { title: song.title, tags: tags ?? {}, song, startedAt, shownAfter: 0, announced: false, seq };
     const heard = onAir(current);
     current.tracks = [...current.tracks.slice(heard ? current.tracks.indexOf(heard) : 0), track];
     current.next = current.next.slice(1); // until the look-up is done
     void lookAhead(current).catch(() => undefined);
-    announceTrack(current);
+    if (!waiting) announceTrack(current);
     void opts
       .duration?.(file)
       .then((length) => {
@@ -471,52 +525,65 @@ export const createStation = (opts: StationOptions) => {
     );
     current.decoder = decoder;
     let rest = Buffer.alloc(0);
-    decoder.stdout!.on('data', (chunk: Buffer) => {
-      // Only whole sample frames go on, so skipping mid-file cannot swap or shift the channels.
-      const data = Buffer.concat([rest, chunk]);
-      const whole = data.length - (data.length % FRAME);
-      rest = data.subarray(whole);
-      if (!whole || show !== current || current.seq !== seq) return;
-      if (!current.heard) {
-        current.heard = current.sounded = true;
-        current.from = 0;
-        track.startedAt = heardFrom();
-        tellWhenHeard(current, track);
-      }
-      current.hungry = 0;
-      current.pacer.add(whole);
-      decoder.stdout!.pause();
-      const more = () => {
-        if (show !== current || current.decoder !== decoder) return;
-        const wait = current.pacer.wait();
-        if (wait) return void setTimeout(more, Math.min(wait, BEAT));
+    let [closed, over] = [false, false];
+    /** Send what is ready, at the speed of the clock. When nothing is left, read on, or go on to the next file. */
+    const pump = (): void => {
+      if (show !== current || current.decoder !== decoder || over) return;
+      const slice = current.crossfade.take();
+      if (!slice) {
+        if (closed) return done();
         current.hungry = performance.now();
-        decoder.stdout!.resume();
-      };
+        current.starved ||= performance.now();
+        return void decoder.stdout!.resume();
+      }
       // Called by the encoder that takes the data, or by the one that replaces it. Once only.
       const resume = () => {
         if (current.resume !== resume) return;
         current.resume = undefined;
         current.blocked = 0;
-        more();
+        whenDue();
       };
       current.resume = resume;
       const input = current.encoder?.stdin;
-      if (input?.write(data.subarray(0, whole))) return resume();
+      if (sendAudio(current, slice)) return resume();
       current.blocked = performance.now();
       input?.once('drain', resume);
+    };
+    const whenDue = (): void => {
+      if (show !== current || current.decoder !== decoder) return;
+      const wait = current.pacer.wait();
+      if (wait) setTimeout(whenDue, Math.min(wait, BEAT));
+      else pump();
+    };
+    decoder.stdout!.on('data', (chunk: Buffer) => {
+      // Only whole sample frames go on, so skipping mid-file cannot swap or shift the channels.
+      const data = Buffer.concat([rest, chunk]);
+      const whole = data.length - (data.length % FRAME);
+      rest = data.subarray(whole);
+      if (!whole || show !== current || current.seq !== seq || current.decoder !== decoder) return;
+      current.hungry = 0;
+      current.crossfade.push(data.subarray(0, whole));
+      decoder.stdout!.pause();
+      pump();
     });
-    let over = false;
     const done = () => {
       if (over) return;
       over = true;
-      if (show !== current || current.decoder !== decoder) return; // ended for another file, already on its way
       const { heard } = current;
+      current.crossfade.next();
       remember(current);
       next(current, heard);
     };
-    decoder.on('error', done);
-    decoder.on('close', done);
+    const end = () => {
+      if (closed) return;
+      closed = true;
+      if (show !== current || current.decoder !== decoder) return; // ended for another file, already on its way
+      current.hungry = 0;
+      current.crossfade.end();
+      pump();
+    };
+    decoder.on('error', end);
+    decoder.on('close', end);
   };
 
   const next = (current: Show, played: boolean): void => {
@@ -586,9 +653,10 @@ export const createStation = (opts: StationOptions) => {
       // After a restart the playlist is looked at anew: it may have changed since.
       ...{ turn: saved?.turn ?? items[saved?.index ?? 0], list: saved ? [] : items },
       ...{ from: saved?.position ?? 0, tries: saved ? saved.tries + 1 : 0, begun: performance.now(), savedAt: 0 },
-      ...{ since: 0, lost: 0, lostAt: 0, lostAhead: 0, hungry: 0, blocked: 0, sounded: false, cut: false, skipped: false },
+      ...{ since: 0, lost: 0, lostAt: 0, lostAhead: 0, hungry: 0, starved: 0, blocked: 0, sounded: false, cut: false, skipped: false },
       ...{ failed: 0, tracks: [], seq: 0, plays: 0, heard: false, next: [], look: 0, songs: new Map() },
       pacer: createPacer(BYTES_PER_SECOND, HEAD_START_SECONDS),
+      crossfade: createCrossfade(crossfade * BYTES_PER_SECOND, QUICK_FADE * BYTES_PER_SECOND),
     };
     show = current;
     save(current); // at once: a crash on the way up has to count as a try
@@ -628,15 +696,23 @@ export const createStation = (opts: StationOptions) => {
       const current = show;
       if (!current?.items.includes(item)) return false;
       if (current.items[current.index] === item) return true;
-      remember(current);
       cut(current);
+      remember(current);
       current.decoder = undefined;
-      Object.assign(current, jump(current, item), { from: 0, hungry: 0, next: [] });
+      Object.assign(current, jump(current, item), { from: 0, hungry: 0, starved: 0, next: [] });
       save(current);
       void play(current);
       return true;
     },
     newLink: newToken,
+    /** Seconds over which tracks blend into each other, 0 for off. Also for the show on air. False if it is not one of the choices. */
+    setCrossfade: (seconds: unknown): boolean => {
+      if (!isCrossfade(seconds)) return false;
+      crossfade = seconds;
+      show?.crossfade.setFade(seconds * BYTES_PER_SECOND);
+      keep();
+      return true;
+    },
     /** Tell the host why something that happened by itself did not work. */
     report: (problem: string) => {
       error = problem;
@@ -671,6 +747,7 @@ export const createStation = (opts: StationOptions) => {
       path: `/listen/${token}.mp3`,
       pagePath: `/listen/${token}`,
       error,
+      crossfade,
     }),
     /** For the listener port. */
     listen: (req: IncomingMessage, res: ServerResponse) => {

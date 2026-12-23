@@ -81,7 +81,7 @@ export const createLive = (
       }
     });
 
-  /** GET: what is on. POST `{ action }`: start a playlist, skip, jump to a track, stop, or make a new listen link. */
+  /** GET: what is on. POST `{ action }`: start a playlist, skip, jump to a track, stop, set the crossfade, or make a new listen link. */
   const handleStream = async (req: IncomingMessage, res: ServerResponse) => {
     if (!station) return send(res, 404, { error: 'Streaming is not set up' });
     const reply = () =>
@@ -94,7 +94,7 @@ export const createLive = (
     if (req.method === 'GET') return reply();
     if (!(req.headers['content-type'] ?? '').startsWith('application/json'))
       return send(res, 415, { error: 'Content-Type must be application/json' });
-    let body: { action?: unknown; playlistId?: unknown; at?: unknown; item?: unknown } | null;
+    let body: { action?: unknown; playlistId?: unknown; at?: unknown; item?: unknown; seconds?: unknown } | null;
     try {
       body = (await readJson(req)) as typeof body;
     } catch (e) {
@@ -115,6 +115,8 @@ export const createLive = (
     else if (body?.action === 'skip') station.skip();
     else if (body?.action === 'jump') {
       if (typeof body.item !== 'string' || !station.jump(body.item)) return send(res, 409, { error: 'That track is not in the show' });
+    } else if (body?.action === 'crossfade') {
+      if (!station.setCrossfade(body.seconds)) return send(res, 400, { error: 'Unknown crossfade length' });
     } else if (body?.action === 'stop') station.stop();
     else if (body?.action === 'newLink') station.newLink();
     else return send(res, 400, { error: 'Unknown action' });

@@ -40,6 +40,21 @@ const said = () =>
     .map((el) => el.textContent)
     .join('');
 
+describe('crossfade', () => {
+  it('is off at first, and one press sets it, on air or not', async () => {
+    const status = { ...station.status!, crossfade: 0 };
+    const view = render(<LiveStation station={{ ...station, status }} playlists={[]} />);
+    const off = screen.getByRole('radio', { name: 'Off' }) as HTMLInputElement;
+    expect(off.checked).toBe(true);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('radio', { name: '6 s of crossfade' }));
+    });
+    expect(station.send).toHaveBeenCalledWith({ action: 'crossfade', seconds: 6 });
+    view.rerender(<LiveStation station={{ ...station, status: { ...status, live: true, crossfade: 6 } }} playlists={[]} />);
+    expect((screen.getByRole('radio', { name: '6 s of crossfade' }) as HTMLInputElement).checked).toBe(true);
+  });
+});
+
 describe('stream health', () => {
   const show = (health: StreamHealth) => {
     const status = { ...station.status!, live: true, name: 'Mix', title: 'Song', health };
