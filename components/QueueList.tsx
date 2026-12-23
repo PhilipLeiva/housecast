@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { HiBars2, HiChevronDown, HiChevronUp, HiXMark } from 'react-icons/hi2';
 import { useDragReorder } from '../hooks/useDragReorder';
+import { useTrackTags } from '../hooks/useTrackTags';
 import type { Queue, Track } from '../lib/queue';
 import Thumb from './Thumb';
 
@@ -17,6 +18,23 @@ interface Props {
 }
 
 const kind = (track: Track) => (track.file ?? track.id).split('.').pop()?.toUpperCase();
+
+/** A queued track's title and artist, from its tags once read, else its file name. */
+const QueueText: React.FC<{ track: Track; active: boolean; playing: boolean }> = ({ track, active, playing }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const tags = useTrackTags(track.file, ref);
+  return (
+    <span ref={ref} className="min-w-0">
+      <span dir="auto" className={`block truncate text-sm ${active ? 'font-semibold text-emerald-300' : 'text-slate-200'}`}>
+        {tags?.title || track.title}
+      </span>
+      <span className="block truncate text-slate-500">
+        {active ? `${playing ? 'Now playing' : 'Paused'} · ` : ''}
+        {tags?.artist ? <bdi>{tags.artist}</bdi> : kind(track)}
+      </span>
+    </span>
+  );
+};
 
 const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, onClear }) => {
   const listRef = useRef<HTMLOListElement>(null);
@@ -125,15 +143,7 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
                     </span>
                   )}
                 </span>
-                <span className="min-w-0">
-                  <span className={`block truncate text-sm ${active ? 'font-semibold text-emerald-300' : 'text-slate-200'}`}>
-                    {t.title}
-                  </span>
-                  <span className="block truncate text-slate-500">
-                    {active ? `${playing ? 'Now playing' : 'Paused'} · ` : ''}
-                    {kind(t)}
-                  </span>
-                </span>
+                <QueueText track={t} active={active} playing={playing} />
               </button>
               {([true, false] as const).map((up) => (
                 <button

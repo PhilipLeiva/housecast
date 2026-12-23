@@ -8,6 +8,7 @@ import type { Playlists } from './playlists';
 import { IS_DEMO } from '../constants';
 import type { CommandConfig } from '../types';
 import type { MediaInfo, Tags } from './tags';
+import { forgetTrackTags } from './trackInfo';
 
 export interface Health {
   ok: boolean;
@@ -148,8 +149,16 @@ const asInfo = async (res: Response): Promise<MediaInfo> => {
   return data;
 };
 export const getMediaInfo = async (path: string) => asInfo(await fetch(tagsUrl(path)));
-export const saveTags = async (path: string, tags: Tags) =>
-  asInfo(await fetch(tagsUrl(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags }) }));
+export const saveTags = async (path: string, tags: Tags) => {
+  const res = await fetch(tagsUrl(path), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tags }),
+  });
+  const info = await asInfo(res);
+  forgetTrackTags(path);
+  return info;
+};
 
 export const lookupTags = async (artist: string, title: string): Promise<LookupResult> => {
   const res = await fetch('/api/lookup', {

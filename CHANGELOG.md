@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- Playlists: **Show covers** gives each file of an open playlist its cover, title and artist, and marks the one in the player. The choice is remembered. The player's queue now shows titles and artists from the tags too. Needs the container.
 - Party tab: drag a file in an open playlist to reorder it, with a mouse or a finger. The arrow buttons stay.
 - Download tab: a link you already have is skipped before anything is downloaded, matched by the video's id, so another form of the same link counts too. The page names the file and can download it again, replacing it. In a playlist only the items you have are skipped. Audio and video count separately, and a deleted or trashed file does not count.
 - The container now keeps a record of each file: when it was uploaded, released, downloaded and edited, and the link, site and channel it came from. Nothing shows it yet; it is there for features to come, such as sorting by date. With "Keep history" off, only the dates are recorded.

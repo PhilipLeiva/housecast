@@ -1,9 +1,22 @@
 import React, { useRef, useState } from 'react';
-import { HiArrowDownTray, HiBars2, HiChevronDown, HiChevronUp, HiPencil, HiPlay, HiSignal, HiTrash, HiXMark } from 'react-icons/hi2';
+import {
+  HiArrowDownTray,
+  HiBars2,
+  HiChevronDown,
+  HiChevronUp,
+  HiPencil,
+  HiPhoto,
+  HiPlay,
+  HiSignal,
+  HiTrash,
+  HiXMark,
+} from 'react-icons/hi2';
 import { IS_DEMO } from '../constants';
 import { useDragReorder } from '../hooks/useDragReorder';
 import { trackFromFile, type Player } from '../hooks/usePlayer';
 import type { PlaylistStore } from '../hooks/usePlaylists';
+import { useTrackTags } from '../hooks/useTrackTags';
+import { loadCovers, saveCovers } from '../lib/coversPref';
 import {
   createPlaylist,
   deletePlaylist,
@@ -19,8 +32,10 @@ import {
   type Playlist,
 } from '../lib/playlists';
 import type { Track } from '../lib/queue';
+import { artworkUrl } from '../lib/runner';
 import PlaylistNameForm from './PlaylistNameForm';
 import { newId } from './PlaylistPicker';
+import Thumb from './Thumb';
 import { button, ICON_BUTTON } from './ui';
 
 /** The server lists at most this many files; past it, a file not in the list may still exist. */
@@ -50,7 +65,71 @@ const download = (playlist: Playlist) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-const Row: React.FC<Props & { playlist: Playlist }> = ({ playlist, files, player, store, local, onGoLive, livePlaylistId }) => {
+interface FileProps {
+  path: string;
+  /** Show the cover, with the title and artist from the file's tags. */
+  covers: boolean;
+  /** This is the file in the player. */
+  current: boolean;
+  missing: boolean;
+  /** The file is one opened on this computer, or would be. */
+  local: boolean;
+  onPlay: () => void;
+}
+
+/** What a row of an open playlist says about its file; pressing it plays from there. */
+const FileButton: React.FC<FileProps> = ({ path, covers, current, missing, local, onPlay }) => {
+  const ref = useRef<HTMLButtonElement>(null);
+  const stored = covers && !local && !missing;
+  const tags = useTrackTags(stored ? path : undefined, ref);
+  const note = missing ? (local ? ' (open the file to play it)' : ' (file not found)') : '';
+  const name = (covers && tags?.title) || title(path);
+  const colour = current ? 'font-semibold text-emerald-300' : 'group-hover:text-white';
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      disabled={missing}
+      onClick={onPlay}
+      title={path}
+      aria-current={current || undefined}
+      className={`flex min-w-0 flex-1 items-center gap-3 text-left text-sm text-slate-300 cursor-pointer disabled:text-slate-600 disabled:cursor-default ${covers ? 'h-13' : 'py-1.5'}`}
+    >
+      {covers && (
+        <span className="relative grid place-items-center w-10 h-10 shrink-0 overflow-hidden rounded-lg bg-slate-800">
+          <Thumb src={stored ? artworkUrl(path) : undefined} />
+          {current && (
+            <span aria-hidden="true" className="eq eq-paused absolute inset-0">
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+        </span>
+      )}
+      <span className="min-w-0 flex-1">
+        <span dir="auto" className={`block truncate ${missing ? '' : colour}`}>
+          {name}
+          {note}
+        </span>
+        {covers && tags?.artist && (
+          <span dir="auto" className="block truncate text-xs text-slate-500">
+            {tags.artist}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+};
+
+interface RowProps extends Props {
+  playlist: Playlist;
+  covers: boolean;
+  onCovers: (on: boolean) => void;
+}
+
+const Row: React.FC<RowProps> = ({ playlist, files, player, store, local, onGoLive, livePlaylistId, covers, onCovers }) => {
   const onAir = playlist.id === livePlaylistId;
   const [mode, setMode] = useState<'closed' | 'open' | 'rename' | 'delete'>('closed');
   const [error, setError] = useState<string | null>(null);
@@ -176,6 +255,19 @@ const Row: React.FC<Props & { playlist: Playlist }> = ({ playlist, files, player
           The show follows changes you make here. The song playing now always finishes, and approved requests still play next.
         </p>
       )}
+      {mode === 'open' && items.length > 0 && !local && (
+        <div className="flex justify-end pt-1">
+          <button
+            type="button"
+            aria-pressed={covers}
+            onClick={() => onCovers(!covers)}
+            className={`${button('quiet')} flex items-center gap-1.5`}
+          >
+            <HiPhoto aria-hidden="true" className="w-4 h-4" />
+            {covers ? 'Hide covers' : 'Show covers'}
+          </button>
+        </div>
+      )}
       {mode === 'open' && (
         <ol ref={listRef} aria-label={`Files in ${name}`} className="panel-swap pt-1">
           {items.length === 0 && <li className="px-2 py-1 text-xs text-slate-500">Empty. Use the playlist button next to a file.</li>}
@@ -195,16 +287,14 @@ const Row: React.FC<Props & { playlist: Playlist }> = ({ playlist, files, player
               >
                 <HiBars2 className="w-4 h-4" />
               </span>
-              <button
-                type="button"
-                disabled={missing(path)}
-                onClick={() => play(path)}
-                title={path}
-                className="min-w-0 flex-1 truncate py-1.5 text-left text-sm text-slate-300 cursor-pointer hover:text-white disabled:text-slate-600 disabled:cursor-default"
-              >
-                {title(path)}
-                {missing(path) && (local ? ' (open the file to play it)' : ' (file not found)')}
-              </button>
+              <FileButton
+                path={path}
+                covers={covers && !local}
+                current={player.current?.id === path}
+                missing={missing(path)}
+                local={Boolean(local)}
+                onPlay={() => play(path)}
+              />
               {([-1, 1] as const).map((step) => (
                 <button
                   key={step}
@@ -213,7 +303,8 @@ const Row: React.FC<Props & { playlist: Playlist }> = ({ playlist, files, player
                   title={step < 0 ? 'Move up' : 'Move down'}
                   disabled={step < 0 ? i === 0 : i === items.length - 1}
                   onClick={() => change(movePlaylistItem(playlist.id, path, step))}
-                  className={MOVE_BUTTON}
+                  // A phone has no room for these beside a cover: the handle drags there, and they stay for keyboards and screen readers.
+                  className={`${MOVE_BUTTON} ${covers && !local ? 'max-sm:sr-only max-sm:focus-visible:not-sr-only' : ''}`}
                 >
                   {step < 0 ? <HiChevronUp className="w-4 h-4" /> : <HiChevronDown className="w-4 h-4" />}
                 </button>
@@ -281,25 +372,33 @@ const ImportButton: React.FC<Props> = ({ files, store, local }) => {
 };
 
 /** The user's own playlists. */
-const PlaylistSection: React.FC<Props> = (props) => (
-  <section aria-label="Playlists" className="mt-10 space-y-3 text-left">
-    <h2 className="px-1 text-lg font-semibold text-fuchsia-400">
-      Playlists <span className="font-normal text-slate-400">{props.store.playlists.length}</span>
-    </h2>
-    <PlaylistNameForm
-      label="Playlist name"
-      submit="Create playlist"
-      onSubmit={(name) => props.store.apply(createPlaylist(newId(), name))}
-    />
-    <ImportButton {...props} />
-    {props.store.playlists.length > 0 && (
-      <ul className="space-y-1">
-        {props.store.playlists.map((p) => (
-          <Row key={p.id} playlist={p} {...props} />
-        ))}
-      </ul>
-    )}
-  </section>
-);
+const PlaylistSection: React.FC<Props> = (props) => {
+  const [covers, setCovers] = useState(loadCovers);
+  const chooseCovers = (on: boolean) => {
+    saveCovers(on);
+    setCovers(on);
+  };
+
+  return (
+    <section aria-label="Playlists" className="mt-10 space-y-3 text-left">
+      <h2 className="px-1 text-lg font-semibold text-fuchsia-400">
+        Playlists <span className="font-normal text-slate-400">{props.store.playlists.length}</span>
+      </h2>
+      <PlaylistNameForm
+        label="Playlist name"
+        submit="Create playlist"
+        onSubmit={(name) => props.store.apply(createPlaylist(newId(), name))}
+      />
+      <ImportButton {...props} />
+      {props.store.playlists.length > 0 && (
+        <ul className="space-y-1">
+          {props.store.playlists.map((p) => (
+            <Row key={p.id} playlist={p} covers={covers} onCovers={chooseCovers} {...props} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
 
 export default PlaylistSection;

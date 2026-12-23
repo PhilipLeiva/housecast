@@ -882,6 +882,33 @@ describe('playlists', () => {
     await waitFor(() => expect(saved.playlists[0].items).toEqual(['2.mp3', '3.mp3', '1.mp3']));
   });
 
+  it('shows covers, titles and artists on request, and remembers the choice', async () => {
+    const saved = { playlists: [{ id: 'a', name: 'Mix', items: ['a/one.mp3', 'a/two.mp3'] }], rev: 1 };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const tagged = url.startsWith('/api/tags') && url.includes('one');
+        const info = { tags: tagged ? { title: 'First Song', artist: 'The Band' } : {}, hasArtwork: false };
+        return { ok: true, status: 200, json: async () => (url.startsWith('/api/tags') ? info : saved) };
+      }),
+    );
+    const view = render(<Harness />);
+    await userEvent.click(await screen.findByRole('button', { name: /^Mix/ }));
+    const list = () => screen.getByRole('list', { name: 'Files in Mix' });
+    expect(within(list()).queryByText('The Band')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Show covers' }));
+    expect(await within(list()).findByText('The Band')).toBeTruthy();
+    expect(within(list()).getByText('First Song')).toBeTruthy();
+    expect(within(list()).getByText('two (file not found)')).toBeTruthy();
+
+    view.unmount();
+    render(<Harness />);
+    await userEvent.click(await screen.findByRole('button', { name: /^Mix/ }));
+    await userEvent.click(within(list()).getByText('First Song'));
+    expect(within(list()).getByRole('button', { current: true }).textContent).toContain('First Song');
+    expect(screen.getByRole('button', { name: 'Hide covers' })).toBeTruthy();
+  });
+
   it('says that the show follows edits, only in the playlist that is on air', async () => {
     const saved = {
       playlists: [
