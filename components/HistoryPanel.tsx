@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { HiStar, HiXMark } from 'react-icons/hi2';
 import { linkKey, needsRetry, type HistoryEntry } from '../lib/history';
 import { thumbUrl } from '../lib/runner';
+import { matchesSearch, searchNote } from '../lib/search';
 import type { UploadEntry } from '../lib/uploads';
 import Group from './Group';
 import LinkAttempts from './LinkAttempts';
 import { describe } from './LinkCheck';
+import SearchField from './SearchField';
 import Segmented from './Segmented';
 import Thumb from './Thumb';
 import UploadHistory from './UploadHistory';
@@ -62,6 +64,8 @@ const HistoryPanel: React.FC<Props> = ({ history, where, keep, error, onUse, onR
   const files = uploads?.entries ?? [];
   const failedFiles = files.filter((e) => e.status === 'failed');
   const links = filter === 'failed' ? failed : filter === 'uploads' ? [] : history;
+  const [query, setQuery] = useState('');
+  const searching = query.trim() !== '';
   const link = (e: HistoryEntry): Row => ({ at: e.at, link: e });
   const others = [
     ...links.filter((e) => filter === 'failed' || !e.pinned).map(link),
@@ -69,7 +73,13 @@ const HistoryPanel: React.FC<Props> = ({ history, where, keep, error, onUse, onR
   ];
   // Stable: without uploads the links stay in the order they are kept in.
   if (files.length) others.sort((a, b) => b.at - a.at);
-  const sorted = [...(filter === 'failed' ? [] : links.filter((e) => e.pinned).map(link)), ...others];
+  const listed = [...(filter === 'failed' ? [] : links.filter((e) => e.pinned).map(link)), ...others];
+  // Files uploaded together stay one row, shown when any of them matches.
+  const sorted = listed.filter((row) =>
+    'files' in row
+      ? row.files.some((f) => matchesSearch(query, `${f.name} ${f.path ?? ''}`))
+      : matchesSearch(query, `${row.link.info?.title ?? ''} ${row.link.info?.uploader ?? ''} ${row.link.url}`),
+  );
   const clears = filter === 'uploads' ? files.length > 0 : filter === 'downloads' ? history.length > 0 : history.length + files.length > 0;
   // Only the container keeps pictures. Until one link has one, the rows stay as they are.
   const pictures = where === 'container' && history.some((e) => e.info?.thumb);
@@ -100,6 +110,14 @@ const HistoryPanel: React.FC<Props> = ({ history, where, keep, error, onUse, onR
           value={filter}
           onChange={setFilter}
         />
+        {history.length + files.length > 1 && (
+          <SearchField
+            label="Search history"
+            value={query}
+            onChange={setQuery}
+            note={searching ? searchNote(sorted.length, listed.length, 'row', false) : ''}
+          />
+        )}
         {!keep && <p className="text-xs text-amber-300">History is off in Settings: new links are not recorded.</p>}
         {uploads && !uploads.keep && (
           <p className="text-xs text-amber-300">Upload history is off in Settings: new uploads are not listed.</p>
@@ -110,7 +128,7 @@ const HistoryPanel: React.FC<Props> = ({ history, where, keep, error, onUse, onR
           </p>
         )}
       </div>
-      {sorted.length === 0 ? (
+      {listed.length === 0 ? (
         <p className={`${CELL} text-sm text-slate-400`}>
           {filter === 'failed'
             ? 'Nothing has failed.'
@@ -120,7 +138,7 @@ const HistoryPanel: React.FC<Props> = ({ history, where, keep, error, onUse, onR
                 ? 'Nothing yet.'
                 : 'No links yet.'}
         </p>
-      ) : (
+      ) : sorted.length === 0 ? null : (
         <ul className="divide-y divide-white/10">
           {sorted.map((row) => {
             if ('files' in row)
@@ -190,7 +208,8 @@ const HistoryPanel: React.FC<Props> = ({ history, where, keep, error, onUse, onR
           })}
         </ul>
       )}
-      {clears && filter !== 'failed' && (
+      {/* Clearing takes everything, not just what a search shows, so it is not offered during one. */}
+      {clears && filter !== 'failed' && !searching && (
         <div className={`${CELL} py-3 text-right`}>
           <button
             type="button"

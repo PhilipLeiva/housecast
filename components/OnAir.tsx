@@ -1,11 +1,14 @@
 import React, { useEffect, useRef, useState, type RefObject } from 'react';
 import { HiForward, HiQueueList, HiStop } from 'react-icons/hi2';
 import type { Station } from '../hooks/useStation';
+import { useTrackSearch } from '../hooks/useTrackSearch';
 import { useTrackTags } from '../hooks/useTrackTags';
 import { clock } from '../lib/clock';
 import type { Playlist } from '../lib/playlists';
 import { artworkUrl, type StreamStatus } from '../lib/runner';
+import { searchNote } from '../lib/search';
 import PlannedStart from './PlannedStart';
+import SearchField from './SearchField';
 import StreamHealth from './StreamHealth';
 import Thumb from './Thumb';
 import { button } from './ui';
@@ -129,15 +132,31 @@ const TrackPicker: React.FC<{ playlist: Playlist; on: string; send: Station['sen
     const row = list.current?.querySelector<HTMLElement>('[aria-current]');
     if (list.current && row) list.current.scrollTop = row.offsetTop - list.current.clientHeight / 2 + row.offsetHeight / 2;
   }, []);
+  const [query, setQuery] = useState('');
+  const search = useTrackSearch(query, playlist.items);
+  const shown = playlist.items.filter((item) => search.matches(item, fileName(item)));
   return (
     <div className="panel-swap flex flex-col lg:absolute lg:inset-0">
       <h4 className={LIST_TITLE}>Choose a track</h4>
+      {playlist.items.length > 1 && (
+        <div className="mt-2">
+          <SearchField
+            label="Search tracks"
+            value={query}
+            onChange={(value) => {
+              setQuery(value);
+              if (list.current) list.current.scrollTop = 0;
+            }}
+            note={search.active ? searchNote(shown.length, playlist.items.length, 'track', search.reading) : ''}
+          />
+        </div>
+      )}
       <ol
         ref={list}
         aria-label="Tracks to play now"
         className="panel-scroll relative -mx-2 mt-1 max-h-80 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1"
       >
-        {playlist.items.map((item) => (
+        {shown.map((item) => (
           <li key={item}>
             <PickRow item={item} on={item === on} list={list} onPick={() => void send({ action: 'jump', item })} />
           </li>
