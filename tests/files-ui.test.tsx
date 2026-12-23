@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import FileList from '../components/FileList';
 import type { Player } from '../hooks/usePlayer';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const player = { current: undefined, play: vi.fn(), enqueue: vi.fn() } as unknown as Player;
 const files = [
@@ -42,5 +45,33 @@ describe('deleting a downloaded file', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/being saved/);
     rerender(<FileList files={files} player={player} />);
     expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+  });
+});
+
+describe('names in the downloads list', () => {
+  it('shows artist and title from the tags, else the title, else the file name', async () => {
+    const tags: Record<string, object> = {
+      'x/abc.mp3': { artist: 'Band', title: 'Song' },
+      'x/def.mp3': { title: 'Only a title' },
+      'x/ghi.mp3': { artist: 'Band', title: 'band - Again' },
+      'x/jkl.mp3': { artist: 'No title' },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const path = new URL(url, 'http://app').searchParams.get('path')!;
+        return { ok: true, status: 200, json: async () => ({ tags: tags[path] ?? {}, hasArtwork: false }) };
+      }),
+    );
+    const list = ['abc', 'def', 'ghi', 'jkl'].map((n) => ({ path: `x/${n}.mp3`, size: 1, modified: 0 }));
+    render(<FileList files={list} player={player} />);
+    const row = (n: string) => screen.getByRole('button', { name: `Play x/${n}.mp3` });
+    await waitFor(() => expect(row('abc').textContent).toContain('Band – Song'));
+    await waitFor(() => expect(row('def').textContent).toContain('Only a title'));
+    await waitFor(() => expect(row('ghi').textContent).toContain('band - Again'));
+    expect(row('ghi').textContent).not.toContain('Band – ');
+    expect(row('jkl').textContent).toContain('jkl.mp3');
+    // The file name stays in reach on hover.
+    expect(row('abc').title).toBe('x/abc.mp3');
   });
 });

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { forgetTrackTags } from '../lib/trackInfo';
 import FileList from '../components/FileList';
 import PlaylistSection from '../components/PlaylistSection';
 import { usePlaylists } from '../hooks/usePlaylists';
@@ -926,6 +927,7 @@ describe('playlists', () => {
   });
 
   it('shows covers, titles and artists on request, and remembers the choice', async () => {
+    forgetTrackTags('a/one.mp3'); // the downloads list of an earlier test has asked for it
     const saved = { playlists: [{ id: 'a', name: 'Mix', items: ['a/one.mp3', 'a/two.mp3'] }], rev: 1 };
     vi.stubGlobal(
       'fetch',

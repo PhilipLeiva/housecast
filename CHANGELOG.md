@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- Downloads list: each file shows its artist and title from its tags, or its name when it has no title. Hovering shows the file name. No file is renamed.
 - Playlists: **Add tracks** in an open playlist lists the files that are not in it yet, with a search, and adds all you tick at once.
 - Party tab: **Choose track** plays any track of the playlist on air at once, and the show goes on from there. Approved requests still play next. Listeners can't do this.
 - **History** tab: the links you copied or ran, how each run ended and why it failed. "Failed" shows the links still to download, with Run here and Use again; they stay until they download or you remove them.

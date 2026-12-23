@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { HiArrowDownTray, HiCheck, HiDocument, HiPlay, HiPlus, HiQueueList, HiTrash } from 'react-icons/hi2';
 import { trackFromFile, type Player } from '../hooks/usePlayer';
+import { useTrackTags } from '../hooks/useTrackTags';
 import { mediaType } from '../lib/media';
 import { fileUrl, type FileInfo } from '../lib/runner';
 import type { PlaylistStore } from '../hooks/usePlaylists';
@@ -11,6 +12,36 @@ import { button, ICON_BUTTON, iconButton } from './ui';
 /** How long the tick stays after a file was queued. */
 const ADDED_MS = 1500;
 const TILE = 'relative grid place-items-center w-11 h-11 shrink-0 overflow-hidden rounded-lg bg-slate-800';
+
+/** A title that already begins "Artist - " does not get the artist a second time. */
+const startsWithArtist = (title: string, artist: string) => {
+  const rest = title.slice(artist.length);
+  return title.slice(0, artist.length).toLowerCase() === artist.toLowerCase() && /^\s*[-–—:]/.test(rest);
+};
+
+/** A file's artist and title from its tags, read once the row is on screen; its name when it has no title. */
+const FileText: React.FC<{ path: string; media: boolean; current: boolean; details: string }> = ({ path, media, current, details }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const tags = useTrackTags(media ? path : undefined, ref);
+  const title = tags?.title?.trim();
+  const artist = tags?.artist?.trim();
+  return (
+    <span ref={ref} className="min-w-0">
+      <span className={`line-clamp-2 break-words text-sm ${current ? 'font-semibold text-emerald-300' : 'text-slate-200'}`}>
+        {!title ? (
+          path.slice(path.lastIndexOf('/') + 1)
+        ) : artist && !startsWithArtist(title, artist) ? (
+          <>
+            <bdi>{artist}</bdi> – <bdi>{title}</bdi>
+          </>
+        ) : (
+          <bdi>{title}</bdi>
+        )}
+      </span>
+      <span className="block truncate text-xs text-slate-500">{details}</span>
+    </span>
+  );
+};
 
 /** The downloads folder: media rows play on a tap, and every file can be saved. */
 interface Props {
@@ -68,14 +99,7 @@ const FileList: React.FC<Props> = ({ files, player, playlists, onDelete }) => {
           ]
             .filter(Boolean)
             .join(' · ');
-          const text = (
-            <span className="min-w-0">
-              <span className={`line-clamp-2 break-words text-sm ${current ? 'font-semibold text-emerald-300' : 'text-slate-200'}`}>
-                {name}
-              </span>
-              <span className="block truncate text-xs text-slate-500">{details}</span>
-            </span>
-          );
+          const text = <FileText path={f.path} media={media} current={current} details={details} />;
           return (
             <li
               key={f.path}
