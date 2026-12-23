@@ -7,6 +7,7 @@ import {
   HiPencil,
   HiPhoto,
   HiPlay,
+  HiPlus,
   HiSignal,
   HiTrash,
   HiXMark,
@@ -18,6 +19,7 @@ import type { PlaylistStore } from '../hooks/usePlaylists';
 import { useTrackTags } from '../hooks/useTrackTags';
 import { loadCovers, saveCovers } from '../lib/coversPref';
 import {
+  addManyToPlaylist,
   createPlaylist,
   deletePlaylist,
   freeName,
@@ -28,11 +30,13 @@ import {
   removeFromPlaylist,
   renamePlaylist,
   toM3u8,
+  trackName,
   type Change,
   type Playlist,
 } from '../lib/playlists';
 import type { Track } from '../lib/queue';
 import { artworkUrl } from '../lib/runner';
+import AddTracks from './AddTracks';
 import PlaylistNameForm from './PlaylistNameForm';
 import { newId } from './PlaylistPicker';
 import Thumb from './Thumb';
@@ -40,7 +44,6 @@ import { button, ICON_BUTTON } from './ui';
 
 /** The server lists at most this many files; past it, a file not in the list may still exist. */
 const LIST_LIMIT = 500;
-const title = (path: string) => path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
 const DIMMED = 'disabled:opacity-30 disabled:cursor-default';
 const MOVE_BUTTON = `shrink-0 grid place-items-center w-7 h-8 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer ${DIMMED}`;
 
@@ -83,7 +86,7 @@ const FileButton: React.FC<FileProps> = ({ path, covers, current, missing, local
   const stored = covers && !local && !missing;
   const tags = useTrackTags(stored ? path : undefined, ref);
   const note = missing ? (local ? ' (open the file to play it)' : ' (file not found)') : '';
-  const name = (covers && tags?.title) || title(path);
+  const name = (covers && tags?.title) || trackName(path);
   const colour = current ? 'font-semibold text-emerald-300' : 'group-hover:text-white';
 
   return (
@@ -141,6 +144,12 @@ const Row: React.FC<RowProps> = ({ playlist, files, player, store, local, onGoLi
   const [dropped, setDropped] = useState<string[] | null>(null);
   const items = dropped ?? playlist.items;
   const listRef = useRef<HTMLOListElement>(null);
+  const [adding, setAdding] = useState(false);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const closeAdding = () => {
+    setAdding(false);
+    addRef.current?.focus();
+  };
 
   const track = (path: string) => local?.(path) ?? trackFromFile(path);
   const play = (path?: string) => player.play(playable.map(track), path ? playable.indexOf(path) : 0);
@@ -255,22 +264,43 @@ const Row: React.FC<RowProps> = ({ playlist, files, player, store, local, onGoLi
           The show follows changes you make here. The song playing now always finishes, and approved requests still play next.
         </p>
       )}
-      {mode === 'open' && items.length > 0 && !local && (
-        <div className="flex justify-end pt-1">
+      {mode === 'open' && (
+        <div className="flex flex-wrap items-center justify-between gap-1 pt-1">
           <button
+            ref={addRef}
             type="button"
-            aria-pressed={covers}
-            onClick={() => onCovers(!covers)}
+            aria-expanded={adding}
+            onClick={() => setAdding(!adding)}
             className={`${button('quiet')} flex items-center gap-1.5`}
           >
-            <HiPhoto aria-hidden="true" className="w-4 h-4" />
-            {covers ? 'Hide covers' : 'Show covers'}
+            <HiPlus aria-hidden="true" className="w-4 h-4" />
+            Add tracks
           </button>
+          {items.length > 0 && !local && (
+            <button
+              type="button"
+              aria-pressed={covers}
+              onClick={() => onCovers(!covers)}
+              className={`${button('quiet')} flex items-center gap-1.5`}
+            >
+              <HiPhoto aria-hidden="true" className="w-4 h-4" />
+              {covers ? 'Hide covers' : 'Show covers'}
+            </button>
+          )}
         </div>
+      )}
+      {mode === 'open' && adding && (
+        <AddTracks
+          playlist={playlist}
+          files={files}
+          cutOff={!local && files.length >= LIST_LIMIT}
+          onAdd={(paths) => store.apply(addManyToPlaylist(playlist.id, paths))}
+          onClose={closeAdding}
+        />
       )}
       {mode === 'open' && (
         <ol ref={listRef} aria-label={`Files in ${name}`} className="panel-swap pt-1">
-          {items.length === 0 && <li className="px-2 py-1 text-xs text-slate-500">Empty. Use the playlist button next to a file.</li>}
+          {items.length === 0 && <li className="px-2 py-1 text-xs text-slate-500">Empty. Use Add tracks, or the playlist button next to a file.</li>}
           {items.map((path, i) => (
             <li
               key={path}
@@ -299,7 +329,7 @@ const Row: React.FC<RowProps> = ({ playlist, files, player, store, local, onGoLi
                 <button
                   key={step}
                   type="button"
-                  aria-label={`Move ${title(path)} ${step < 0 ? 'up' : 'down'} in ${name}`}
+                  aria-label={`Move ${trackName(path)} ${step < 0 ? 'up' : 'down'} in ${name}`}
                   title={step < 0 ? 'Move up' : 'Move down'}
                   disabled={step < 0 ? i === 0 : i === items.length - 1}
                   onClick={() => change(movePlaylistItem(playlist.id, path, step))}
@@ -311,7 +341,7 @@ const Row: React.FC<RowProps> = ({ playlist, files, player, store, local, onGoLi
               ))}
               <button
                 type="button"
-                aria-label={`Remove ${title(path)} from ${name}`}
+                aria-label={`Remove ${trackName(path)} from ${name}`}
                 title="Remove"
                 onClick={() => change(removeFromPlaylist(playlist.id, path))}
                 className={ICON_BUTTON}

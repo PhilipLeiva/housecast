@@ -39,9 +39,10 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean; keepHis
   const station = useStation(Boolean(health.stream), active);
   const [files, setFiles] = useState<FileInfo[]>([]);
   const { reload } = playlists;
+  // Asked again on coming back to the tab: a file downloaded meanwhile can then be added to a playlist.
   useEffect(() => {
-    listFiles().then(setFiles);
-  }, []);
+    if (active) listFiles().then(setFiles);
+  }, [active]);
   // A request that was downloaded is a new file in a playlist, put there by the server.
   const onAdded = useCallback(() => {
     reload();

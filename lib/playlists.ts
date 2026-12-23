@@ -55,16 +55,19 @@ export const deletePlaylist =
   (all) =>
     all.filter((p) => p.id !== id);
 
-/** A file is listed once per playlist. */
-export const addToPlaylist =
-  (id: string, path: string): Change =>
+/** At the end, in the order given. A file is listed once per playlist. All are added, or none if there is no room. */
+export const addManyToPlaylist =
+  (id: string, paths: string[]): Change =>
   (all) => {
     const target = all.find((p) => p.id === id);
     if (!target) return 'That playlist no longer exists';
-    if (target.items.includes(path)) return all;
-    if (target.items.length >= PLAYLIST_ITEMS_MAX) return `At most ${PLAYLIST_ITEMS_MAX} files in a playlist`;
-    return all.map((p) => (p.id === id ? { ...p, items: [...p.items, path] } : p));
+    const added = [...new Set(paths)].filter((path) => !target.items.includes(path));
+    if (!added.length) return all;
+    if (target.items.length + added.length > PLAYLIST_ITEMS_MAX) return `At most ${PLAYLIST_ITEMS_MAX} files in a playlist`;
+    return all.map((p) => (p.id === id ? { ...p, items: [...p.items, ...added] } : p));
   };
+
+export const addToPlaylist = (id: string, path: string): Change => addManyToPlaylist(id, [path]);
 
 export const removeFromPlaylist =
   (id: string, path: string): Change =>
@@ -94,6 +97,9 @@ export const movePlaylistItemTo =
       items.splice(Math.max(0, to), 0, path);
       return { ...p, items };
     });
+
+/** The file's name without folder or extension. */
+export const trackName = (path: string) => path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
 
 const oneLine = (text: string) => text.replace(/[\r\n]+/g, ' ');
 const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  addManyToPlaylist,
   addToPlaylist,
   createPlaylist,
   freeName,
@@ -12,6 +13,7 @@ import {
   movePlaylistItemTo,
   parseM3u8,
   parsePlaylists,
+  PLAYLIST_ITEMS_MAX,
   renamePlaylist,
   toM3u8,
   type Playlist,
@@ -36,6 +38,12 @@ describe('playlist changes', () => {
   it('lists a file once', () => {
     const added = ok(addToPlaylist('a', 'x.mp3')(one));
     expect(ok(addToPlaylist('a', 'x.mp3')(added))[0].items).toEqual(['x.mp3']);
+  });
+  it('adds several in order, all of them or none', () => {
+    const added = ok(addManyToPlaylist('a', ['b.mp3', 'a.mp3', 'b.mp3'])(one));
+    expect(added[0].items).toEqual(['b.mp3', 'a.mp3']);
+    const full = [{ ...added[0], items: Array.from({ length: PLAYLIST_ITEMS_MAX - 1 }, (_, i) => `${i}.mp3`) }];
+    expect(addManyToPlaylist('a', ['x.mp3', 'y.mp3'])(full)).toBe(`At most ${PLAYLIST_ITEMS_MAX} files in a playlist`);
   });
   it('rejects paths outside the downloads folder and files that cannot play', () => {
     for (const item of ['../x.mp3', '/etc/x.mp3', 'x.html'])

@@ -869,6 +869,44 @@ describe('playlists', () => {
     expect(await screen.findByRole('button', { name: 'Play playlist Commute' })).toBeTruthy();
   });
 
+  it('adds several ticked files at once, found by a search', async () => {
+    let saved = { playlists: [{ id: 'a', name: 'Mix', items: ['old.mp3'] }], rev: 1 };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') saved = { ...JSON.parse(init.body as string), rev: saved.rev + 1 };
+        return { ok: true, status: 200, json: async () => saved };
+      }),
+    );
+    const Many = () => {
+      const player = usePlayer();
+      const store = usePlaylists(serverStorage);
+      const files = ['old.mp3', 'jazz/Blue Train.mp3', 'jazz/So What.mp3', 'pop/Halo.mp3', 'cover.jpg'].map((path) => ({ path }));
+      return <>{store.available && <PlaylistSection files={files} player={player} store={store} />}</>;
+    };
+    render(<Many />);
+    await userEvent.click(await screen.findByRole('button', { name: /^Mix/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add tracks' }));
+    const picker = screen.getByRole('group', { name: 'Add tracks to Mix' });
+    // Not what is already listed, nor what cannot be played.
+    expect(within(picker).getAllByRole('checkbox')).toHaveLength(3);
+
+    const search = within(picker).getByRole('searchbox', { name: 'Search files' });
+    await userEvent.type(search, 'what jazz');
+    await userEvent.click(within(picker).getByRole('checkbox', { name: /So What/ }));
+    await userEvent.clear(search);
+    await userEvent.type(search, 'hálo');
+    await userEvent.click(within(picker).getByRole('checkbox', { name: /Halo/ }));
+    await userEvent.clear(search);
+    await userEvent.type(search, 'nothing like this');
+    expect(within(picker).getByText('No file matches.')).toBeTruthy();
+
+    await userEvent.click(within(picker).getByRole('button', { name: 'Add 2 tracks' }));
+    await waitFor(() => expect(saved.playlists[0].items).toEqual(['old.mp3', 'jazz/So What.mp3', 'pop/Halo.mp3']));
+    expect(saved.rev).toBe(2);
+    expect(screen.queryByRole('group', { name: 'Add tracks to Mix' })).toBeNull();
+  });
+
   it('reorders a playlist by dragging a file', async () => {
     let saved = { playlists: [{ id: 'a', name: 'Mix', items: ['1.mp3', '2.mp3', '3.mp3'] }], rev: 1 };
     vi.stubGlobal(

@@ -1,0 +1,106 @@
+import React, { useState } from 'react';
+import { mediaType } from '../lib/media';
+import { trackName, type Playlist } from '../lib/playlists';
+import { matchesSearch } from '../lib/search';
+import { button, FIELD } from './ui';
+
+interface Props {
+  playlist: Playlist;
+  files: { path: string }[];
+  /** True when the file list was cut off, so there may be files it does not offer. */
+  cutOff: boolean;
+  /** Answers with why the files could not be added, or null. */
+  onAdd: (paths: string[]) => Promise<string | null>;
+  onClose: () => void;
+}
+
+/** Tick downloaded files to add to a playlist, narrowed by a search. */
+const AddTracks: React.FC<Props> = ({ playlist, files, cutOff, onAdd, onClose }) => {
+  const [query, setQuery] = useState('');
+  /** In the order ticked, which is the order they are added in. A tick stays when a search hides its row. */
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const listed = new Set(playlist.items);
+  const offered = files.map((f) => f.path).filter((path) => mediaType(path) && !listed.has(path));
+  const shown = offered.filter((path) => matchesSearch(query, path));
+  const chosen = ticked.filter((path) => offered.includes(path));
+
+  const add = async () => {
+    setBusy(true);
+    const problem = await onAdd(chosen);
+    setBusy(false);
+    if (problem) setError(problem);
+    else onClose();
+  };
+
+  return (
+    <div role="group" aria-label={`Add tracks to ${playlist.name}`} className="panel-swap space-y-2 px-1 pt-2 pb-1">
+      {offered.length === 0 ? (
+        <p className="px-1 text-xs text-slate-500">
+          {files.some((f) => mediaType(f.path)) ? 'Every file is already in this playlist.' : 'There are no files to add yet.'}
+        </p>
+      ) : (
+        <>
+          <input
+            type="search"
+            aria-label="Search files"
+            placeholder="Search files"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className={`${FIELD} w-full px-3 py-2 text-sm`}
+          />
+          <ul className="max-h-72 overflow-y-auto overscroll-contain rounded-xl bg-black/20 py-1">
+            {shown.map((path) => {
+              const folder = path.slice(0, Math.max(0, path.lastIndexOf('/')));
+              return (
+                <li key={path}>
+                  <label title={path} className="flex items-center gap-3 px-3 py-1.5 cursor-pointer hover:bg-white/5">
+                    <input
+                      type="checkbox"
+                      checked={ticked.includes(path)}
+                      onChange={(e) => setTicked(e.target.checked ? [...ticked, path] : ticked.filter((p) => p !== path))}
+                      className="w-4 h-4 shrink-0 accent-emerald-500"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span dir="auto" className="block truncate text-sm text-slate-300">
+                        {trackName(path)}
+                      </span>
+                      {folder && (
+                        <span dir="auto" className="block truncate text-xs text-slate-500">
+                          {folder}
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          <p role="status" className="px-1 text-xs text-slate-500 empty:hidden">
+            {shown.length === 0 && 'No file matches.'}
+          </p>
+          {cutOff && <p className="px-1 text-xs text-slate-500">Only the first {files.length} files are listed.</p>}
+        </>
+      )}
+      {error && (
+        <p role="alert" className="px-1 text-xs text-red-400">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onClose} className={button('quiet')}>
+          Cancel
+        </button>
+        {offered.length > 0 && (
+          <button type="button" disabled={busy || chosen.length === 0} onClick={add} className={button('primary')}>
+            {chosen.length === 0 ? 'Add' : `Add ${chosen.length} ${chosen.length === 1 ? 'track' : 'tracks'}`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default AddTracks;
