@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { HiChevronRight } from 'react-icons/hi2';
 import { getCookieView, type CookieView } from '../lib/runner';
+import RefreshCookies from './RefreshCookies';
 import { button, FOLD_SUMMARY } from './ui';
 
 /** A file older than this is probably not being refreshed. */
@@ -25,7 +26,7 @@ const expiry = (expires: number, now: number) =>
  * Shows what the container reads from cookies.txt, read-only, so a refresh can be checked by eye:
  * when the file was written, which sites and cookies it has, and when each runs out. Values are cut by the server.
  */
-const CookieFile: React.FC = () => {
+const CookieFile: React.FC<{ canRefresh?: boolean }> = ({ canRefresh }) => {
   const [view, setView] = useState<CookieView | null>(null);
   // When the file was read: the clock is read here, not while drawing.
   const [now, setNow] = useState(0);
@@ -71,6 +72,11 @@ const CookieFile: React.FC = () => {
           This is what Run here and Check link read from <span className="font-mono">cookies.txt</span>. Values are hidden: only the first
           characters are shown, so you can tell a refresh changed them.
         </p>
+        {canRefresh && (
+          <div className="mt-3">
+            <RefreshCookies onRefreshed={() => void load()} />
+          </div>
+        )}
         <div className="mt-3 flex items-center gap-3">
           <button type="button" onClick={() => void load()} disabled={busy} className={button()}>
             {busy ? 'Reading…' : 'Reload'}

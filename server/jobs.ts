@@ -345,7 +345,13 @@ export const createJobs = (
             job.retry = setTimeout(() => run(attempt + 1), cfg.retryDelayMs);
             return;
           }
-          addLine(job, `(Still blocked after ${MAX_ATTEMPTS} tries. Try again later, or add a cookies.txt: see the README.)`);
+          const stale = job.lines.some((l) => l.includes('account cookies are no longer valid'));
+          addLine(
+            job,
+            stale
+              ? `(Still blocked after ${MAX_ATTEMPTS} tries. The cookies in cookies.txt have expired: press Refresh cookies, then try again.)`
+              : `(Still blocked after ${MAX_ATTEMPTS} tries. Try again later, or add or refresh cookies.txt: see the README.)`,
+          );
         }
         finish(job, 'failed', code);
       });

@@ -21,6 +21,8 @@ export interface Health {
   hostDownloadDir?: string | null;
   /** A cookies.txt is mounted in the container. */
   cookiesFile?: boolean;
+  /** The PC can be asked to rewrite cookies.txt. */
+  cookieRefresh?: boolean;
   /** The largest file the Library takes, in bytes. */
   uploadMaxBytes?: number;
   /** A backup folder is mounted, so "Back up now" works. */
@@ -72,6 +74,21 @@ export const getCookieView = async (): Promise<CookieView> => {
   const body = (await res.json().catch(() => null)) as (CookieView & { error?: string }) | null;
   if (!res.ok || !body) throw new Error(body?.error ?? `Could not read the cookies file (${res.status})`);
   return body;
+};
+
+/** Returns the id to look for in the result. */
+export const askCookieRefresh = async (): Promise<string> => {
+  const res = await fetch('/api/cookies/refresh', { method: 'POST' });
+  const body = (await res.json().catch(() => null)) as { id?: string; error?: string } | null;
+  if (!res.ok || !body?.id) throw new Error(body?.error ?? `Could not ask for a refresh (${res.status})`);
+  return body.id;
+};
+
+/** The last refresh the PC finished, if any. */
+export const getCookieRefresh = async (): Promise<{ id: string; ok: boolean; message: string } | null> => {
+  const res = await fetch('/api/cookies/refresh');
+  if (!res.ok) throw new Error(`Could not read the result (${res.status})`);
+  return ((await res.json()) as { result: { id: string; ok: boolean; message: string } | null }).result;
 };
 
 export const fetchHealth = async (signal?: AbortSignal): Promise<Health | null> => {

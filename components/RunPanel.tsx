@@ -14,6 +14,7 @@ import { serverStorage } from '../lib/playlistStore';
 import { usePlaylists } from '../hooks/usePlaylists';
 import { button } from './ui';
 import { loadUseCookies, saveUseCookies } from '../lib/cookiesPref';
+import RefreshCookies from './RefreshCookies';
 
 const STATUS_STYLE: Record<JobStatus, string> = {
   running: 'text-yellow-400',
@@ -248,6 +249,11 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
         {health.cookiesFile && (
           <div className="border-t border-white/10 px-5 sm:px-8">
             <Toggle checked={useCookies} onChange={chooseCookies} label="Use cookies.txt" description="For videos that need a login" />
+            {health.cookieRefresh && (
+              <div className="pb-3">
+                <RefreshCookies />
+              </div>
+            )}
           </div>
         )}
         {lines.length > 0 && (

@@ -29,6 +29,8 @@ export interface ServerConfig {
   authToken: string;
   /** Path of a mounted Netscape cookies file; used only when the request asks for it. */
   cookiesFile: string;
+  /** Folder shared with the PC, through which it is asked to rewrite cookies.txt; empty disables it. */
+  cookiesRefreshDir: string;
   /** Where job history is kept across restarts; empty disables persistence. */
   dataDir: string;
   /** Mounted folder for "Back up now"; empty disables it. */
@@ -60,6 +62,7 @@ export const configFromEnv = (env: NodeJS.ProcessEnv): ServerConfig => ({
   allowedHosts: (env.ALLOWED_HOSTS ?? 'localhost,127.0.0.1,[::1]').split(',').map((h) => h.trim()),
   authToken: env.AUTH_TOKEN ?? '',
   cookiesFile: env.COOKIES_FILE ?? '',
+  cookiesRefreshDir: env.COOKIES_REFRESH_DIR ?? '',
   dataDir: env.DATA_DIR ?? '',
   backupDir: env.BACKUP_DIR ?? '',
   hostBackupHint: env.HOST_BACKUP_HINT ?? '',

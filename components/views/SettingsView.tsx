@@ -52,6 +52,7 @@ interface SettingsViewProps {
   backup?: { folder: string | null } | null;
   /** The container has a cookies.txt mounted, so its contents can be shown. */
   cookiesFile?: boolean;
+  cookieRefresh?: boolean;
 }
 
 const SettingsView: React.FC<SettingsViewProps> = ({
@@ -64,6 +65,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
   importFrom,
   backup,
   cookiesFile,
+  cookieRefresh,
 }) => {
   const [confirmReset, setConfirmReset] = useState(false);
   const [shareMessage, setShareMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -230,7 +232,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
             )}
           </div>
         </div>
-        {container && cookiesFile && <CookieFile />}
+        {container && cookiesFile && <CookieFile canRefresh={cookieRefresh} />}
         <details className="group/fixes">
           <summary className={FOLD_SUMMARY}>
             <span className="font-medium text-slate-200">Fixes for errors</span>

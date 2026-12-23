@@ -5,6 +5,7 @@ import { forgetUploads, getUploads, type Health } from '../../lib/runner';
 import type { UploadEntry } from '../../lib/uploads';
 import Group from '../Group';
 import HistoryPanel from '../HistoryPanel';
+import RefreshCookies from '../RefreshCookies';
 import { CELL } from '../ui';
 
 interface Props {
@@ -50,8 +51,20 @@ const HistoryView: React.FC<Props> = ({ health, keep, keepUploads, arrived, onSh
         </Group>
       </div>
     );
+  // A link whose last try hit the sign-in wall: the cookies are the usual reason.
+  const blocked = history.some((e) => {
+    const last = e.attempts?.[0];
+    return last?.status === 'failed' && /not a bot|cookies/i.test(last.error ?? '');
+  });
   return (
-    <div className="view-enter">
+    <div className="view-enter space-y-8">
+      {server && health?.cookiesFile && health.cookieRefresh && blocked && (
+        <Group title="Sign-in" footer="A download was turned away. Refresh the cookies from Firefox on your PC, then run it again.">
+          <div className={CELL}>
+            <RefreshCookies />
+          </div>
+        </Group>
+      )}
       <HistoryPanel
         history={history}
         where={server ? 'container' : 'browser'}

@@ -39,6 +39,8 @@ backups/*
 # Cookie files are credentials
 cookies/*
 !cookies/.gitkeep
+refresh/*
+!refresh/.gitkeep
 dist-demo
 
 dist-extension

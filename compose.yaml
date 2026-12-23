@@ -23,6 +23,8 @@ services:
       - ${DOWNLOADS_DIR:-./downloads}:/downloads
       # Read-only. The app only reads cookies.txt from here when you tick "Use cookies.txt".
       - ${COOKIES_DIR:-./cookies}:/cookies:ro
+      # "Refresh cookies" leaves a request here for scripts/watch-cookie-refresh.ps1 on your computer.
+      - ${COOKIES_REFRESH_DIR:-./refresh}:/refresh
       # Extra yt-dlp options for every job (tag clean-up rules). Read-only.
       - ./yt-dlp.conf:/etc/yt-dlp.conf:ro
       # "Back up now" on the Settings tab writes here (change with BACKUP_DIR).
@@ -39,6 +41,7 @@ services:
       BACKUP_DIR: /backups
       HOST_BACKUP_HINT: ${BACKUP_DIR:-./backups}
       COOKIES_FILE: /cookies/cookies.txt
+      COOKIES_REFRESH_DIR: /refresh
       STREAM_PORT: ${STREAM_PORT:-8002}
       STREAM_ICECAST_URL: http://icecast:8000
       # Only used between these two containers; Icecast's port is not published.
