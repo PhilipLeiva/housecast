@@ -54,6 +54,7 @@ export const defaultConfig = (os: OS, terminal: WindowsTerminal): AppConfig => (
   ...DEFAULT_EXTRAS,
   hasConfirmedInstall: false,
   keepHistory: true,
+  keepUploads: true,
   theme: 'system',
   downloadMode: 'run',
 });

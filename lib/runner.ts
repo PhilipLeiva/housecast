@@ -8,6 +8,7 @@ import type { Playlists } from './playlists';
 import { IS_DEMO } from '../constants';
 import type { CommandConfig } from '../types';
 import type { MediaInfo, Tags } from './tags';
+import type { UploadEntry, UploadInfo, UploadResult } from './uploads';
 import { forgetTrackTags } from './trackInfo';
 
 export interface Health {
@@ -20,6 +21,8 @@ export interface Health {
   hostDownloadDir?: string | null;
   /** A cookies.txt is mounted in the container. */
   cookiesFile?: boolean;
+  /** The largest file the Library takes, in bytes. */
+  uploadMaxBytes?: number;
   /** A backup folder is mounted, so "Back up now" works. */
   backup?: boolean;
   /** A streaming server is set up, so playlists can be broadcast. */
@@ -145,6 +148,51 @@ export const deleteFile = async (path: string): Promise<void> => {
   if (res.ok) return;
   const data = await res.json().catch(() => ({}));
   throw new Error(data.error ?? `HTTP ${res.status}`);
+};
+
+const uploadList = async (res: Response): Promise<UploadInfo> => {
+  const data = (await res.json().catch(() => null)) as (UploadInfo & { error?: string }) | null;
+  if (!res.ok || !data) throw new Error(data?.error ?? `Could not read the uploads (${res.status})`);
+  return data;
+};
+export const getUploads = async (): Promise<UploadInfo> => uploadList(await fetch('/api/uploads'));
+/** Takes uploads out of the history, all or one group. The files stay. */
+export const forgetUploads = async (batch?: string): Promise<UploadInfo> =>
+  uploadList(await fetch(`/api/uploads${batch ? `?batch=${encodeURIComponent(batch)}` : ''}`, { method: 'DELETE' }));
+
+/** `final`: it is the file that will not do, so sending it again is no use. */
+type UploadEnd = Partial<UploadResult> & Pick<UploadEntry, 'status' | 'reason'> & { final?: boolean };
+
+/** Sends one file into the library. Not `fetch`, which does not tell how far an upload is. Never rejects. */
+export const sendUpload = (
+  file: File,
+  { name, batch, keep }: { name: string; batch: string; keep: boolean },
+  onSent: (bytes: number) => void,
+): { done: Promise<UploadEnd>; cancel: () => void } => {
+  const xhr = new XMLHttpRequest();
+  const done = new Promise<UploadEnd>((ok) => {
+    const failed = (reason: string) => ok({ status: 'failed', reason, final: [400, 413, 415].includes(xhr.status) });
+    xhr.upload.onprogress = (e) => onSent(e.loaded);
+    xhr.onabort = () => ok({ status: 'cancelled' });
+    xhr.onerror = () => failed('The connection to the container was lost.');
+    xhr.onload = () => {
+      let data: Partial<UploadResult> & { error?: string } = {};
+      try {
+        data = JSON.parse(xhr.responseText) as typeof data;
+      } catch {
+        // Not from Housecast but from something in front of it.
+      }
+      if (xhr.status === 200 && data.status) return ok({ status: data.status, path: data.path });
+      if (xhr.status === 413 && !data.error)
+        return failed('Too large for the proxy or tunnel in front of Housecast. Open Housecast on its own computer to add this file.');
+      if (xhr.status === 401) return failed('You are signed out. Sign in and try again.');
+      failed(data.error ?? `The container did not take the file (${xhr.status}).`);
+    };
+    xhr.open('POST', `/api/upload?${new URLSearchParams({ name, batch, keep: keep ? '1' : '0' })}`);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.send(file);
+  });
+  return { done, cancel: () => xhr.abort() };
 };
 
 export const fileUrl = (path: string) => `/api/file?path=${encodeURIComponent(path)}`;

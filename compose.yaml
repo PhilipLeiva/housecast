@@ -33,6 +33,8 @@ services:
       # Display only: tells the UI which folder on your computer /downloads is mapped to.
       HOST_DOWNLOAD_HINT: ${DOWNLOADS_DIR:-./downloads}
       MAX_RUNNING_JOBS: ${MAX_RUNNING_JOBS:-2}
+      # The largest file you can add on the Library tab, in MB.
+      UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-2048}
       DATA_DIR: /data
       BACKUP_DIR: /backups
       HOST_BACKUP_HINT: ${BACKUP_DIR:-./backups}

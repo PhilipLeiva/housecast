@@ -1,13 +1,17 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { HiPlus } from 'react-icons/hi2';
 import type { Files } from '../../hooks/useFiles';
 import type { LocalFiles } from '../../hooks/useLocalFiles';
 import type { Player } from '../../hooks/usePlayer';
 import { usePlaylists } from '../../hooks/usePlaylists';
+import type { Uploads } from '../../hooks/useUploads';
+import { MEDIA_TYPES } from '../../lib/media';
 import { serverStorage } from '../../lib/playlistStore';
 import { deleteFile, type Health } from '../../lib/runner';
 import FileList from '../FileList';
 import LocalLibrary from '../LocalLibrary';
 import SignInForm from '../SignInForm';
+import UploadPanel from '../UploadPanel';
 import { button } from '../ui';
 
 interface Props {
@@ -17,6 +21,7 @@ interface Props {
   player: Player;
   files: Files;
   localFiles: LocalFiles;
+  uploads: Uploads;
   /** Changes when a download starts or ends, so that its files appear here. */
   jobStatus: string | null;
   /** Files another tab asked to be shown: they come first and are marked. */
@@ -24,10 +29,15 @@ interface Props {
   onDownload: () => void;
 }
 
+const TYPES = Object.keys(MEDIA_TYPES).join(',');
+/** Files arrive in quick succession; the list is read again once, shortly after the last. */
+const SETTLE_MS = 800;
+
 /** The files in the container: play them, queue them, put them in playlists, save them or move them to the trash. */
-const Library: React.FC<Pick<Props, 'player' | 'files' | 'jobStatus' | 'shown' | 'onDownload'>> = ({
+const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'jobStatus' | 'shown' | 'onDownload'>> = ({
   player,
   files: library,
+  uploads,
   jobStatus,
   shown,
   onDownload,
@@ -35,6 +45,30 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'jobStatus' | 'shown' |
   const { files, total, ok, reload, forget } = library;
   const playlists = usePlaylists(serverStorage);
   useEffect(reload, [reload, jobStatus]);
+  const { arrived, add } = uploads;
+  const seen = useRef(arrived);
+  useEffect(() => {
+    if (seen.current === arrived) return;
+    const timer = setTimeout(() => {
+      seen.current = arrived;
+      reload();
+    }, SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [arrived, reload]);
+
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  const [folders, setFolders] = useState(false);
+  const drop = (e: React.DragEvent) => {
+    if (!e.dataTransfer.types.includes('Files')) return;
+    e.preventDefault();
+    setOver(false);
+    const given = [...e.dataTransfer.items]
+      .filter((i) => i.kind === 'file')
+      .map((i) => ({ file: i.getAsFile(), folder: i.webkitGetAsEntry?.()?.isDirectory }));
+    setFolders(given.some((g) => g.folder));
+    add(given.flatMap((g) => (g.file && !g.folder ? [g.file] : [])));
+  };
 
   /** Move a file to the trash, then show it gone: in the list, in playlists and in the queue. */
   const trash = async (path: string): Promise<string | null> => {
@@ -55,10 +89,44 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'jobStatus' | 'shown' |
   const listed = first.size ? [...files.filter((f) => first.has(f.path)), ...files.filter((f) => !first.has(f.path))] : files;
 
   return (
-    <section aria-labelledby="library-heading" className="text-left">
-      <h2 id="library-heading" className="mb-3 px-1 text-lg font-semibold text-sky-400">
-        Library {ok !== null && <span className="font-normal text-slate-400">{total.toLocaleString()}</span>}
-      </h2>
+    <section
+      aria-labelledby="library-heading"
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(false)}
+      onDrop={drop}
+      className={`min-h-80 rounded-3xl text-left transition-shadow ${over ? 'ring-2 ring-emerald-400 ring-offset-8 ring-offset-transparent' : ''}`}
+    >
+      <div className="mb-3 flex items-center justify-between gap-3 px-1">
+        <h2 id="library-heading" className="text-lg font-semibold text-sky-400">
+          Library {ok !== null && <span className="font-normal text-slate-400">{total.toLocaleString()}</span>}
+        </h2>
+        <button type="button" onClick={() => input.current?.click()} className={button('secondary', 'md')}>
+          <HiPlus aria-hidden="true" className="w-4 h-4" /> {over ? 'Drop to add' : 'Add files'}
+        </button>
+        <input
+          ref={input}
+          type="file"
+          multiple
+          hidden
+          accept={TYPES}
+          aria-label="Files to add"
+          onChange={(e) => {
+            setFolders(false);
+            add([...(e.target.files ?? [])]);
+            e.target.value = '';
+          }}
+        />
+      </div>
+      {folders && (
+        <p role="alert" className="mb-3 px-1 text-sm text-yellow-400">
+          Folders cannot be added. Open the folder and choose the files in it.
+        </p>
+      )}
+      {uploads.items.length > 0 && <UploadPanel uploads={uploads} />}
       {ok === false && (
         <p role="alert" className="mb-3 px-1 text-sm text-red-400">
           The files could not be read.{' '}
@@ -78,10 +146,15 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'jobStatus' | 'shown' |
       {ok && files.length === 0 && (
         <div className="rounded-3xl border border-white/10 bg-white/5 px-5 sm:px-8 py-10 text-center">
           <p className="text-slate-100">Your library is empty</p>
-          <p className="mt-1 text-sm text-slate-400">Files you download appear here.</p>
-          <button type="button" onClick={onDownload} className={`mt-5 ${button('primary', 'md')}`}>
-            Go to Download
-          </button>
+          <p className="mt-1 text-sm text-slate-400">Add music and videos from this computer, or download some.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <button type="button" onClick={() => input.current?.click()} className={button('primary', 'md')}>
+              Choose files
+            </button>
+            <button type="button" onClick={onDownload} className={button('secondary', 'md')}>
+              Go to Download
+            </button>
+          </div>
         </div>
       )}
       {files.length > 0 && <FileList files={listed} marked={first} player={player} playlists={playlists} onDelete={trash} />}

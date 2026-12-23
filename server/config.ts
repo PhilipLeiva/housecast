@@ -19,6 +19,8 @@ export interface ServerConfig {
   /** Shown in the UI: where downloadDir lives on the user's machine. */
   hostDownloadHint: string;
   maxRunning: number;
+  /** The largest file that can be uploaded into the library. */
+  uploadMaxMb: number;
   /** Pause before running yt-dlp again after YouTube's bot check. */
   retryDelayMs: number;
   /** Hostnames the browser may use to reach this server (DNS-rebinding / cross-site protection). */
@@ -53,6 +55,7 @@ export const configFromEnv = (env: NodeJS.ProcessEnv): ServerConfig => ({
   lookupSources: DEFAULT_SOURCES,
   hostDownloadHint: env.HOST_DOWNLOAD_HINT ?? '',
   maxRunning: Number(env.MAX_RUNNING_JOBS ?? 2),
+  uploadMaxMb: Number(env.UPLOAD_MAX_MB) > 0 ? Number(env.UPLOAD_MAX_MB) : 2048,
   retryDelayMs: 3000,
   allowedHosts: (env.ALLOWED_HOSTS ?? 'localhost,127.0.0.1,[::1]').split(',').map((h) => h.trim()),
   authToken: env.AUTH_TOKEN ?? '',

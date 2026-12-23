@@ -104,6 +104,23 @@ const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </Group>
 
+      {container && (
+        <Group title="Library">
+          <div className="px-5 sm:px-8 py-1">
+            <Toggle
+              checked={config.keepUploads}
+              onChange={(v) => updateConfig('keepUploads', v)}
+              label="Keep upload history"
+              description={
+                config.keepUploads
+                  ? 'The History tab shows the last 200 files you uploaded and how each one ended. Kept on your container.'
+                  : 'New uploads are not listed. Clear what is already there on the History tab.'
+              }
+            />
+          </div>
+        </Group>
+      )}
+
       <Group
         title="Downloads"
         footer={`Links can be private. History stays on this device${container ? ' or on your container' : ''} and is never sent anywhere; it is left out of exported settings.`}

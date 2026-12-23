@@ -26,7 +26,7 @@ export const createFiles = (
 ) => {
   /** Deleting moves a file here, inside the downloads folder, so a slip can be undone by moving it back. */
   const TRASH = '.trash';
-  const listFiles = async (): Promise<{ files: FileInfo[]; total: number }> => {
+  const everyFile = async (): Promise<FileInfo[]> => {
     const paths: string[] = [];
     const walk = async (dir: string, depth: number) => {
       for (const e of await readdir(dir, { withFileTypes: true })) {
@@ -48,7 +48,10 @@ export const createFiles = (
       );
       for (const file of seen) if (file) files.push(file);
     }
-    files.sort((a, b) => b.modified - a.modified);
+    return files;
+  };
+  const listFiles = async (): Promise<{ files: FileInfo[]; total: number }> => {
+    const files = (await everyFile()).sort((a, b) => b.modified - a.modified);
     return { files: files.slice(0, LIST_MAX), total: files.length };
   };
 
@@ -109,5 +112,5 @@ export const createFiles = (
     return send(res, 200, { moved: `${TRASH}/${basename(dest)}`, removedFromPlaylists: removedFrom });
   };
 
-  return { list: listFiles, resolveInside, sendFile, deleteFile: handleDeleteFile };
+  return { list: listFiles, everyFile, resolveInside, sendFile, deleteFile: handleDeleteFile };
 };

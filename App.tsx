@@ -17,6 +17,7 @@ import { useLocalFiles } from './hooks/useLocalFiles';
 import { usePlayer } from './hooks/usePlayer';
 import { useRunJob } from './hooks/useRunJob';
 import { useSettings } from './hooks/useSettings';
+import { useUploads } from './hooks/useUploads';
 import { useResolvedTheme } from './hooks/useTheme';
 import type { HistoryEntry } from './lib/history';
 
@@ -34,6 +35,11 @@ const App = () => {
     if (next === 'party') setPartyOpened(true);
     setView(next);
   }, []);
+  const showFiles = (paths: string[]) => {
+    show('library');
+    setShownFiles(paths);
+    window.scrollTo({ top: 0 });
+  };
   const { settings, config, updateConfig, setTarget, reset, exportText, importFrom } = useSettings();
   const { os, terminal } = settings;
   useIncomingUrl(
@@ -53,6 +59,7 @@ const App = () => {
   // Kept here so files you opened stay open while you switch tabs.
   const localFiles = useLocalFiles();
   const files = useFiles();
+  const uploads = useUploads(config.keepUploads);
   // A link another tab asked to have run; the Download tab starts it once and clears this.
   const [runRequest, setRunRequest] = useState<string | null>(null);
   // Sites whose own player may be shown for a link. Memory only: a reload asks again.
@@ -78,6 +85,7 @@ const App = () => {
           {view === 'help' && (
             <HelpView
               container={container}
+              uploadMax={health?.uploadMaxBytes}
               os={os}
               onConfirmInstall={() => {
                 updateConfig('hasConfirmedInstall', true);
@@ -102,6 +110,9 @@ const App = () => {
             <HistoryView
               health={health}
               keep={config.keepHistory}
+              keepUploads={config.keepUploads}
+              arrived={uploads.arrived}
+              onShowFiles={showFiles}
               onUse={(entry) => {
                 reuse(entry);
                 show('download');
@@ -125,6 +136,7 @@ const App = () => {
               player={player}
               files={files}
               localFiles={localFiles}
+              uploads={uploads}
               jobStatus={job.status}
               shown={shownFiles}
               onDownload={() => show('download')}
@@ -143,11 +155,7 @@ const App = () => {
               job={job}
               runRequest={runRequest}
               onRunRequestHandled={() => setRunRequest(null)}
-              onShowFiles={(paths) => {
-                show('library');
-                setShownFiles(paths);
-                window.scrollTo({ top: 0 });
-              }}
+              onShowFiles={showFiles}
               previewSites={previewSites}
               setPreviewSites={setPreviewSites}
             />

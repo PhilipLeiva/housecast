@@ -53,6 +53,8 @@ export type DownloadMode = (typeof DOWNLOAD_MODES)[number];
 export interface AppConfig extends CommandConfig {
   /** Remember the links used (and what the site says about them). Off: nothing new is recorded. */
   keepHistory: boolean;
+  /** Remember the files uploaded into the library, on the container. */
+  keepUploads: boolean;
   theme: Theme;
   /** Only used with a container; without one the page can only copy. */
   downloadMode: DownloadMode;

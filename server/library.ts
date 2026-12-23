@@ -134,6 +134,13 @@ export const createLibrary = (
     });
   };
 
+  /** Sent from the user's computer, under a name that was free: whatever was known under that name is another file. */
+  const uploaded = (path: string) =>
+    record((all) => {
+      const seen = look(path);
+      if (seen) all.set(path, { firstSeenAt: iso(), addedAt: iso(), source: { from: 'upload' }, ...seen });
+    });
+
   /** Moved to the trash: the record goes along. */
   const trashed = (from: string, to: string) =>
     record((all) => {
@@ -221,10 +228,8 @@ export const createLibrary = (
       if (!now) continue;
       const url = keepsLinks() ? (webLink(tags.purl) ?? webLink(tags.comment)) : undefined;
       const dateTag = tags.date?.trim().slice(0, 40) || undefined;
-      records!.set(
-        path,
-        defined({ ...now, dateTag, source: now.source ?? (url ? { from: 'tags' as const, url } : undefined), checked: true }),
-      );
+      const source = url && !now.source?.url ? { ...(now.source ?? { from: 'tags' as const }), url } : now.source;
+      records!.set(path, defined({ ...now, dateTag, source, checked: true }));
       if (++unsaved >= 50) {
         save();
         unsaved = 0;
@@ -269,6 +274,7 @@ export const createLibrary = (
   return {
     have,
     downloaded,
+    uploaded,
     trashed,
     edited,
     sync,

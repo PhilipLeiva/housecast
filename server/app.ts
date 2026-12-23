@@ -18,6 +18,7 @@ import { createTagApi } from './tag-api.ts';
 import { createLibrary } from './library.ts';
 import { createLyrics } from './lyrics.ts';
 import { createJobs, type Job } from './jobs.ts';
+import { createUploads } from './uploads.ts';
 import { createLive } from './live.ts';
 import { configFromEnv, type ServerConfig } from './config.ts';
 import { send } from './http.ts';
@@ -25,6 +26,9 @@ import { send } from './http.ts';
 export { configFromEnv, parseRange, type ServerConfig };
 
 const COOKIE_NAME = 'dlc_session';
+/** Node ends a request that takes longer than `requestTimeout`; only uploads may take that long. */
+const REQUEST_MS = 5 * 60_000;
+const UPLOAD_MS = 12 * 3600_000;
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -103,6 +107,7 @@ export const createApp = (cfg: ServerConfig): App => {
   history.upgrade(runner.attempts());
   const files = createFiles(cfg, { playlists, editing, library });
   const { resolveInside } = files;
+  const uploads = createUploads(cfg, { tools, library, everyFile: files.everyFile });
   const playback = createPlayback(cfg, { resolveInside, tools });
   const tagApi = createTagApi({ resolveInside, tools, editing, onEdited: library.edited });
   const lyrics = createLyrics({ resolveInside });
@@ -134,6 +139,7 @@ export const createApp = (cfg: ServerConfig): App => {
         downloadDir: cfg.downloadDir,
         hostDownloadDir: cfg.hostDownloadHint || null,
         cookiesFile: Boolean(cfg.cookiesFile && existsSync(cfg.cookiesFile)),
+        uploadMaxBytes: cfg.uploadMaxMb * 1024 * 1024,
         backup: Boolean(cfg.backupDir),
         stream: Boolean(station),
         hostBackupDir: cfg.hostBackupHint || null,
@@ -187,6 +193,8 @@ export const createApp = (cfg: ServerConfig): App => {
       const { files: listed, total } = await files.list();
       return send(res, 200, listed, { 'X-Total-Count': String(total) });
     }
+    if (path === '/api/upload' && method === 'POST') return await uploads.handleUpload(req, res);
+    if (path === '/api/uploads' && (method === 'GET' || method === 'DELETE')) return await uploads.handleList(req, res);
     if (path === '/api/file' && method === 'GET') {
       const rel = new URL(req.url ?? '', 'http://x').searchParams.get('path') ?? '';
       return await files.sendFile(res, rel);
@@ -242,6 +250,8 @@ export const createApp = (cfg: ServerConfig): App => {
   };
 
   const server = createServer(async (req, res) => {
+    const late = setTimeout(() => !req.complete && !uploads.isArriving(req) && req.destroy(), REQUEST_MS).unref();
+    res.once('close', () => clearTimeout(late));
     try {
       if (!originAllowed(req)) return send(res, 403, { error: 'Host or origin not allowed' });
       const path = new URL(req.url ?? '/', 'http://x').pathname;
@@ -253,6 +263,9 @@ export const createApp = (cfg: ServerConfig): App => {
       if (!res.headersSent) send(res, 500, { error: 'Internal error' });
     }
   });
+
+  server.requestTimeout = UPLOAD_MS;
+  server.headersTimeout = 60_000;
 
   const close = () =>
     new Promise<void>((ok) => {

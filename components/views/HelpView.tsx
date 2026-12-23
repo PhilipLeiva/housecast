@@ -1,6 +1,7 @@
 import React from 'react';
 import { HiChevronRight } from 'react-icons/hi2';
 import type { OS } from '../../constants';
+import { fileSize } from '../../lib/uploads';
 import CopyButton from '../CopyButton';
 import Group from '../Group';
 import InstallExtension from '../InstallExtension';
@@ -63,11 +64,13 @@ const B: React.FC<{ children: React.ReactNode }> = ({ children }) => <strong cla
 
 interface HelpViewProps {
   container: boolean;
+  /** The largest file the Library takes, in bytes. */
+  uploadMax?: number;
   os: OS;
   onConfirmInstall: () => void;
 }
 
-const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) => {
+const HelpView: React.FC<HelpViewProps> = ({ container, uploadMax = 2 * 1024 ** 3, os, onConfirmInstall }) => {
   const hints = INSTALL[os === 'mac' || os === 'linux' ? os : 'windows'];
   const steps = (
     <Group title="Download, step by step">
@@ -148,6 +151,34 @@ const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) 
 
       {container ? steps : setup}
       {container ? setup : steps}
+
+      {container && (
+        <Group title="Add your own files">
+          <div className={CELL}>
+            <p className={TITLE}>Upload</p>
+            <p className={TEXT}>
+              On the <B>Library</B> tab, press <B>Add files</B>, or drop files anywhere on the list. You can go on using the other tabs
+              meanwhile; keep the page itself open until they have arrived.
+            </p>
+          </div>
+          <div className={CELL}>
+            <p className={TITLE}>What it takes</p>
+            <p className={TEXT}>
+              Sound: mp3, m4a, aac, ogg, oga, opus, flac and wav. Video: mp4, m4v, webm and mkv. One file can be up to {fileSize(uploadMax)}
+              , and at least 1 GB of the disk stays free. Folders have to be opened first.
+            </p>
+          </div>
+          <div className={CELL}>
+            <p className={TITLE}>What the messages mean</p>
+            <p className={TEXT}>
+              <B>Already in your library</B>: the same file is there, maybe under another name, so it was not added twice.{' '}
+              <B>Added as Name (2)</B>: another file had that name; nothing is ever overwritten. <B>No sound or video was found</B>: the
+              file is damaged, or is something else than its name says. <B>Too large for the proxy or tunnel</B>: the service you reach
+              Housecast through has a limit of its own; open Housecast on its own computer for that file.
+            </p>
+          </div>
+        </Group>
+      )}
 
       <InstallExtension />
 

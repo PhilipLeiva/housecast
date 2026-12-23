@@ -33,10 +33,10 @@ const run = (bin: string, args: string[], timeout: number): Promise<Buffer> =>
     execFile(bin, args, { timeout, maxBuffer: 32 * 1024 * 1024, encoding: 'buffer' }, (err, out) => (err ? fail(err) : ok(out)));
   });
 
-const probe = async (tools: Tools, file: string): Promise<Probe> => {
+const probe = async (tools: Tools, file: string, more: string[] = []): Promise<Probe> => {
   const out = await run(
     tools.ffprobe,
-    ['-v', 'error', ...LOCAL_ONLY, '-print_format', 'json', '-show_format', '-show_streams', file],
+    ['-v', 'error', ...LOCAL_ONLY, ...more, '-print_format', 'json', '-show_format', '-show_streams', file],
     30_000,
   );
   const data = JSON.parse(out.toString('utf8')) as Partial<Probe>;
@@ -54,6 +54,20 @@ const allTags = (p: Probe): Record<string, string> => {
 
 /** Every tag of a file by its own name, also those the tag editor does not show (such as `purl`, the page it came from). */
 export const readAllTags = async (tools: Tools, file: string): Promise<Record<string, string>> => allTags(await probe(tools, file));
+
+/** The formats behind the types in lib/media.ts. Others, such as playlists that name further files, are not looked into. */
+const MEDIA_FORMATS = 'mp3,aac,ogg,flac,wav,w64,mov,matroska,webm';
+
+/** Whether there is sound or video in a file, whatever its name says. A cover picture alone does not count. */
+export const hasMedia = async (tools: Tools, file: string): Promise<boolean> => {
+  try {
+    const p = await probe(tools, file, ['-format_whitelist', MEDIA_FORMATS]);
+    return p.streams.some((s) => s.codec_type === 'audio' || (s.codec_type === 'video' && s.disposition?.attached_pic !== 1));
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw e; // no ffprobe: not the file's fault
+    return false;
+  }
+};
 
 const pictureStream = (p: Probe) =>
   p.streams.find((s) => s.disposition?.attached_pic === 1) ??

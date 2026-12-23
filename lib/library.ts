@@ -3,11 +3,14 @@
 
 import { embedFor } from './embed.ts';
 
-/** Where a file was downloaded from. */
+/** Where a file came from. */
 export interface Source {
-  /** `download`: told by yt-dlp when the file was made. `tags`: read from the file later, for one that was there before. */
-  from: 'download' | 'tags';
-  url: string;
+  /**
+   * `download`: told by yt-dlp when the file was made. `tags`: read from the file later, for one that was there before.
+   * `upload`: sent from the user's computer; `url` is then what its tags say, if they say it.
+   */
+  from: 'download' | 'tags' | 'upload';
+  url?: string;
   /** yt-dlp's name of the site ("Youtube") and the site's own id for the item: together they tell two copies of one thing. */
   site?: string;
   id?: string;
@@ -27,6 +30,8 @@ export interface FileRecord {
   before?: true;
   /** When the app finished downloading it. Missing: not downloaded by this app, or before records were kept. */
   downloadedAt?: string;
+  /** When it was uploaded into the library. Not `uploadedAt`, the time a site published it. */
+  addedAt?: string;
   /** Last change of its tags or cover in the app. */
   editedAt?: string;
   /** When it was moved to the trash folder. The record moves along, and comes back if the file does. */
@@ -93,7 +98,7 @@ export const webLink = (v: unknown): string | undefined => {
  */
 export const archiveLine = ({ site, id, url }: Source): string | undefined => {
   if (site && id) return site === 'Generic' || /\s/.test(id) ? undefined : `${site.toLowerCase()} ${id}`;
-  const embed = embedFor(url);
+  const embed = url ? embedFor(url) : undefined;
   const video = embed?.site === 'YouTube' ? /\/embed\/([\w-]{11})$/.exec(embed.src)?.[1] : undefined;
   return video ? `youtube ${video}` : undefined;
 };

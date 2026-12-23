@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { HiStar, HiXMark } from 'react-icons/hi2';
 import { linkKey, needsRetry, type HistoryEntry } from '../lib/history';
 import { thumbUrl } from '../lib/runner';
+import type { UploadEntry } from '../lib/uploads';
 import Group from './Group';
 import LinkAttempts from './LinkAttempts';
 import { describe } from './LinkCheck';
 import Segmented from './Segmented';
 import Thumb from './Thumb';
+import UploadHistory from './UploadHistory';
 import { button, CELL, ICON_BUTTON, iconButton } from './ui';
 
 interface Props {
@@ -21,16 +23,34 @@ interface Props {
   onPin: (entry: HistoryEntry, pinned: boolean) => void;
   onRemove: (entry: HistoryEntry) => void;
   onClear: () => void;
+  /** The files uploaded into the library. Only with the container. */
+  uploads?: {
+    entries: UploadEntry[];
+    keep: boolean;
+    onShow: (paths: string[]) => void;
+    /** Take one group off the list, or all. */
+    onForget: (batch?: string) => void;
+  };
 }
+
+type Filter = 'all' | 'uploads' | 'downloads' | 'failed';
+type Row = { at: number; link: HistoryEntry } | { at: number; files: UploadEntry[] };
+
+/** Uploads chosen together, newest group first. */
+const grouped = (entries: UploadEntry[]): Row[] => {
+  const groups = new Map<string, UploadEntry[]>();
+  for (const e of entries) groups.set(e.batch, [...(groups.get(e.batch) ?? []), e]);
+  return [...groups.values()].map((files) => ({ at: files[0].at, files }));
+};
 
 const VIA = { run: 'Run in container', copy: 'Copied', note: 'From your notes' };
 
 /**
- * Saved links: pinned ones first, then the most recent. "Failed" leaves the links still to be picked up, one row each.
+ * Saved links and uploaded files: pinned links first, then the most recent. "Failed" leaves the links still to be picked up, one row each.
  * "Use again" and "Run here" put back the link and the options it was used with.
  */
-const HistoryPanel: React.FC<Props> = ({ history, where, keep, error, onUse, onRun, onPin, onRemove, onClear }) => {
-  const [filter, setFilter] = useState<'all' | 'failed'>('all');
+const HistoryPanel: React.FC<Props> = ({ history, where, keep, error, onUse, onRun, onPin, onRemove, onClear, uploads }) => {
+  const [filter, setFilter] = useState<Filter>('all');
   const retry = needsRetry(history);
   const seen = new Set<string>();
   const failed = history.filter((e) => {
@@ -39,7 +59,18 @@ const HistoryPanel: React.FC<Props> = ({ history, where, keep, error, onUse, onR
     seen.add(key);
     return true;
   });
-  const sorted = filter === 'failed' ? failed : [...history.filter((e) => e.pinned), ...history.filter((e) => !e.pinned)];
+  const files = uploads?.entries ?? [];
+  const failedFiles = files.filter((e) => e.status === 'failed');
+  const links = filter === 'failed' ? failed : filter === 'uploads' ? [] : history;
+  const link = (e: HistoryEntry): Row => ({ at: e.at, link: e });
+  const others = [
+    ...links.filter((e) => filter === 'failed' || !e.pinned).map(link),
+    ...grouped(filter === 'failed' ? failedFiles : filter === 'downloads' ? [] : files),
+  ];
+  // Stable: without uploads the links stay in the order they are kept in.
+  if (files.length) others.sort((a, b) => b.at - a.at);
+  const sorted = [...(filter === 'failed' ? [] : links.filter((e) => e.pinned).map(link)), ...others];
+  const clears = filter === 'uploads' ? files.length > 0 : filter === 'downloads' ? history.length > 0 : history.length + files.length > 0;
   // Only the container keeps pictures. Until one link has one, the rows stay as they are.
   const pictures = where === 'container' && history.some((e) => e.info?.thumb);
   return (
@@ -48,22 +79,31 @@ const HistoryPanel: React.FC<Props> = ({ history, where, keep, error, onUse, onR
       footer={
         <>
           {where === 'container' ? 'Kept on your container, shared by every device you use it from.' : 'Stored only in this browser.'}{' '}
-          Failed links stay until they download or you remove them.
+          {uploads && 'Removing something here never deletes a file. '}Failed links stay until they download or you remove them.
           {onRun && ' Run here uses the options the link was last run with.'}
         </>
       }
     >
       <div className={`${CELL} py-3 space-y-2`}>
         <Segmented
-          label="Which links"
+          label="What to show"
           options={[
-            { value: 'all', label: `All ${history.length}` },
-            { value: 'failed', label: `Failed ${failed.length}` },
+            { value: 'all', label: `All ${history.length + files.length}` },
+            ...(uploads
+              ? [
+                  { value: 'uploads' as const, label: 'Uploads' },
+                  { value: 'downloads' as const, label: 'Downloads' },
+                ]
+              : []),
+            { value: 'failed', label: `Failed ${failed.length + failedFiles.length}` },
           ]}
           value={filter}
           onChange={setFilter}
         />
         {!keep && <p className="text-xs text-amber-300">History is off in Settings: new links are not recorded.</p>}
+        {uploads && !uploads.keep && (
+          <p className="text-xs text-amber-300">Upload history is off in Settings: new uploads are not listed.</p>
+        )}
         {error && (
           <p role="alert" className="text-xs text-red-400">
             {error}
@@ -71,10 +111,25 @@ const HistoryPanel: React.FC<Props> = ({ history, where, keep, error, onUse, onR
         )}
       </div>
       {sorted.length === 0 ? (
-        <p className={`${CELL} text-sm text-slate-400`}>{filter === 'failed' ? 'Nothing has failed.' : 'No links yet.'}</p>
+        <p className={`${CELL} text-sm text-slate-400`}>
+          {filter === 'failed'
+            ? 'Nothing has failed.'
+            : filter === 'uploads'
+              ? 'No uploads yet.'
+              : uploads && filter === 'all'
+                ? 'Nothing yet.'
+                : 'No links yet.'}
+        </p>
       ) : (
         <ul className="divide-y divide-white/10">
-          {sorted.map((e) => {
+          {sorted.map((row) => {
+            if ('files' in row)
+              return (
+                <li key={row.files[0].batch} className="px-3 sm:px-6 py-3">
+                  <UploadHistory entries={row.files} onShow={uploads!.onShow} onRemove={() => uploads!.onForget(row.files[0].batch)} />
+                </li>
+              );
+            const e = row.link;
             const name = e.info?.title ?? e.url;
             return (
               <li key={`${e.at}-${e.url}-${e.command}`} className="px-3 sm:px-6 py-3">
@@ -135,10 +190,17 @@ const HistoryPanel: React.FC<Props> = ({ history, where, keep, error, onUse, onR
           })}
         </ul>
       )}
-      {history.length > 0 && (
+      {clears && filter !== 'failed' && (
         <div className={`${CELL} py-3 text-right`}>
-          <button type="button" onClick={onClear} className={button('quietDanger')}>
-            Clear history
+          <button
+            type="button"
+            onClick={() => {
+              if (filter !== 'uploads') onClear();
+              if (filter !== 'downloads') uploads?.onForget();
+            }}
+            className={button('quietDanger')}
+          >
+            {{ all: 'Clear history', uploads: 'Clear uploads', downloads: 'Clear downloads' }[filter]}
           </button>
         </div>
       )}
