@@ -221,6 +221,24 @@ const HelpView: React.FC<HelpViewProps> = ({ container, uploadMax = 2 * 1024 ** 
             In <B>Settings</B>, under <B>Sign-in</B>, pick the browser you are logged in with. This changes the copied command only.
           </p>
         </Answer>
+        {container && (
+          <Answer q={'YouTube says "confirm you\u2019re not a bot"'}>
+            <p>
+              The container reads your YouTube sign-in from <span className="font-mono">cookies.txt</span>, and YouTube replaces it as you
+              go on using the browser. Press <B>Refresh cookies</B> (on the Download tab under Use cookies.txt, on History after such a
+              failure, or in Settings), then run the link again.
+            </p>
+            <p>
+              A small helper on your computer does the refresh, because the container cannot read your browser. Turn it on once, in the
+              Housecast folder:{' '}
+              <code className="font-mono text-slate-200">
+                powershell -ExecutionPolicy Bypass -File scripts\schedule-refresh-cookies.ps1
+              </code>
+              . It needs Windows, Firefox signed in to YouTube, and you signed in to the computer. It also refreshes every 6 hours; the same
+              command with <code className="font-mono text-slate-200">-Remove</code> turns both off.
+            </p>
+          </Answer>
+        )}
         <Answer q={'"No supported runtime" or "Signature solving failed"'}>
           <p>
             In <B>Settings</B>, open <B>Fixes for errors</B> under Sign-in and switch on the fix the message names: QuickJS for the first,
