@@ -14,7 +14,7 @@ export const fakeIcecast = ({ fromStart = false } = {}) => {
   const sent = new Map<string, Buffer[]>();
   const listeners = new Map<Socket, string>();
   const open = new Set<Socket>();
-  const seen = { auth: '', titles: [] as string[], mounts: new Set<string>(), titled: new Set<string>() };
+  const seen = { auth: '', titles: [] as string[], mounts: new Set<string>(), titled: new Map<string, string>() };
   const server = createServer((socket) => {
     open.add(socket);
     socket.on('error', () => undefined);
@@ -36,8 +36,12 @@ export const fakeIcecast = ({ fromStart = false } = {}) => {
         socket.write('HTTP/1.1 100 Continue\r\n\r\n');
       } else if (target.startsWith('/admin/metadata')) {
         const told = new URL(target, 'http://x').searchParams;
-        seen.titled.add(told.get('mount')!);
-        if (told.get('mount') === '/live.mp3') seen.titles.push(told.get('song')!);
+        const [mount, song] = [told.get('mount')!, told.get('song')!];
+        // Every title asked for, once: one that was refused is asked for again.
+        if (mount === '/live.mp3' && seen.titles.at(-1) !== song) seen.titles.push(song);
+        // As the real one does for a stream it does not have.
+        if (!seen.mounts.has(mount)) return socket.end('HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n');
+        seen.titled.set(mount, song);
         socket.end('HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n');
       } else {
         if (!seen.mounts.has(target)) return socket.end('HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n');

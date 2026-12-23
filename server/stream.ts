@@ -327,15 +327,25 @@ export const createStation = (opts: StationOptions) => {
   if (!token) newToken();
 
   const auth = `Basic ${Buffer.from(`source:${opts.password}`).toString('base64')}`;
-  /** Shown by players as "now playing". Not essential, so failures are ignored. */
+  /** Titles announced so far: a newer one ends the retries of the one before. */
+  let announced = 0;
+  /** Shown by players as "now playing". Not essential, so in the end failures are ignored. */
   const announce = (title: string) => {
-    for (const { mount } of LEVELS) {
+    const call = ++announced;
+    const tell = (mount: string, tries: number) => {
       const url = new URL('/admin/metadata', opts.icecastUrl);
       url.search = new URLSearchParams({ mount, mode: 'updinfo', song: title, charset: 'UTF-8' }).toString();
-      request(url, { headers: { Authorization: auth } }, (res) => res.resume())
-        .on('error', () => undefined)
-        .end();
-    }
+      // At the start of a show, and after a lost connection, Icecast does not have the stream yet and answers 400.
+      const again = () => tries > 1 && setTimeout(() => show && call === announced && tell(mount, tries - 1), 1000).unref();
+      const req = request(url, { headers: { Authorization: auth }, timeout: 5000 }, (res) => {
+        res.resume();
+        if (res.statusCode !== 200) again();
+      });
+      req.on('timeout', () => req.destroy(new Error('no answer')));
+      req.on('error', again);
+      req.end();
+    };
+    for (const { mount } of LEVELS) tell(mount, 10);
   };
 
   const announceTrack = (current: Show) => {

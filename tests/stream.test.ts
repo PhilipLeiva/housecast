@@ -76,12 +76,17 @@ describe.skipIf(!hasFfmpeg)('live stream, when something fails', () => {
     const heard = await onAir({});
     await until(() => heard.bytes > 20_000);
     expect(heard.code).toBe(200);
+    // The title was sent before the stream was there, and refused: it is sent again.
+    const titled = () => LEVELS.every((l) => ice!.seen.titled.get(l.mount) === 'one');
+    await until(titled);
+    ice!.seen.titled.clear();
     ice!.seen.mounts.clear();
     ice!.drop();
     await until(() => station!.status().error.includes('Trying again'));
     expect(station!.status().health).toMatchObject({ state: 'down', ahead: null });
     const before = heard.bytes;
     await until(() => ice!.seen.mounts.size === SOURCES.length && heard.bytes > before + 20_000);
+    await until(titled);
     expect(heard.ended).toBe(false);
     expect(station!.status()).toMatchObject({ live: true, listeners: 1 });
     await until(() => station!.status().error === '');
