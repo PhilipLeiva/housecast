@@ -10,6 +10,18 @@ updates:
         patterns: ['vite', '@vitejs/*', 'vitest', 'tailwindcss', '@tailwindcss/*']
       react:
         patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
+    ignore:
+      # Follows the Node version in .nvmrc and the Dockerfile, not the newest one.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+  # The base images of both containers.
+  - package-ecosystem: docker
+    directories: ['/', '/icecast']
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

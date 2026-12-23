@@ -56,6 +56,6 @@ ENV NODE_ENV=production \
     DENO_DIR=/tmp/deno
 EXPOSE 8080
 VOLUME ["/downloads", "/data"]
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=1s \
   CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 CMD ["node", "server/index.ts"]

@@ -9,9 +9,15 @@ on:
 permissions:
   contents: read
 
+# A newer push to a branch or pull request replaces the run of the one before; every push to master is checked.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -27,6 +33,12 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - run: docker build -t housecast .
+      - run: docker compose build
+      # Both containers as people run them (read-only, no privileges), until their health checks pass.
+      - run: docker compose up -d --wait --wait-timeout 90
+      - run: node scripts/check-containers.mjs
+      - if: failure()
+        run: docker compose logs
