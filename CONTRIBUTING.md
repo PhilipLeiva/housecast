@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping out.
+Bug reports and ideas are welcome as issues. Code contributions are not accepted at the moment: the project is not open source (see [LICENSE](LICENSE)), and there are no contributor terms yet. The notes below are for the maintainer and for anyone with written permission to work on the code.
 
 ## Setup
 
@@ -27,4 +27,4 @@ npm run dev
 - Generated shell commands must stay safe for untrusted input (URLs, titles, metadata).
 - Follow `.editorconfig` (2 spaces, LF, UTF-8).
 
-By contributing you agree your work is released under the [MIT License](LICENSE).
+Do not merge code from others until contributor terms exist: without them its author keeps the rights to it.

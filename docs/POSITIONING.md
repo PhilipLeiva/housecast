@@ -4,7 +4,7 @@ This records a decision so it is not re-litigated from scratch. It is general ba
 
 ## Decision
 
-Housecast is a **free, open-source command builder** that people run themselves. Three ways to use it:
+Housecast is a **self-hosted app and command builder** that people run themselves. Three ways to use it:
 
 1. **Static page** (the hosted demo, backlog #38, built with `npm run build:demo` and published as a private artifact; the owner decides who can see it): builds the command text only. Nothing is downloaded or stored by the host.
 2. **Local dev server** (`npm run dev`): the same, on the user's machine.
@@ -19,7 +19,7 @@ Exposure follows who makes the copy and who distributes the downloading code. A 
 - **Never run a hosted download service** (our containers downloading for other people). The container is for self-hosting only.
 - **Never publish a prebuilt image or installer that contains `yt-dlp` or `ffmpeg`.** The Dockerfile fetches both at build time, on the user's machine (`yt-dlp` with a checksum check). Keep it that way. Checked 2026-12-20 and guarded by a test; see [Where yt-dlp and ffmpeg come from](ARCHITECTURE.md#where-yt-dlp-and-ffmpeg-come-from).
 - **Do not bundle `yt-dlp` in any future desktop app.** If one is ever built, it should tell the user to install `yt-dlp` themselves.
-- **Do not charge for the tool** or sell the downloading. Payment processors and app stores generally refuse this category.
+- **Do not charge for the tool** or sell the downloading. (Under review since 2026-12-22, see [Commercial plan](#commercial-plan); it stands until there is legal advice.) Payment processors and app stores generally refuse this category.
 - **Keep the framing neutral:** a general `yt-dlp` command builder (it supports many sites, including lecture, news and archive sites), not a music-ripping tool. No marketing around circumventing protections, bypassing paywalls or removing DRM. The responsible-use notice (README and the page footer) must stay.
 - No telemetry, accounts or storage of users' links on any hosted copy. The "Recent" list lives only in the browser.
 
@@ -38,4 +38,13 @@ Decided 2026-12-14 by the owner: the container can broadcast a playlist to peopl
 
 ## Market note
 
-The space already has free tools (self-hosted web UIs, desktop GUIs). The differentiators here are readable, shell-safe generated commands, per-option guidance and optional AI tagging. This is a good fit for a free open-source project, not a paid product.
+The space already has free tools (self-hosted web UIs, desktop GUIs). The differentiators here are readable, shell-safe generated commands, per-option guidance and optional AI tagging. In 2026-12 this was judged a good fit for a free open-source project, not a paid product; the owner has since decided otherwise, see below.
+
+## Commercial plan
+
+Decided 2026-12-22 by the owner: Housecast will be a commercial project, developed in public until launch. The license changed from MIT to all rights reserved the same day (#147). What was published under MIT, `v0.2.0` included, stays MIT for whoever has a copy.
+
+This conflicts with the rule above not to charge for the tool, which was made for the downloading part. The rule is not lifted: what is sold, and whether the yt-dlp part can be in a paid product at all, is open until there is legal advice (#89, #118). Two things to know meanwhile:
+
+- A public GitHub repository lets every GitHub user view and fork it on GitHub under GitHub's terms, whatever the license says. Only a private repository prevents that.
+- Self-hosting by others now needs permission too, so a launch needs terms of use for customers.

@@ -15,7 +15,7 @@ const Footer: React.FC = () => (
         version.
       </p>
     )}
-    <p>An independent open-source project, not affiliated with yt-dlp, YouTube or any other site. Provided as is, with no warranty.</p>
+    <p>An independent project, not affiliated with yt-dlp, YouTube or any other site. Provided as is, with no warranty.</p>
   </footer>
 );
 
