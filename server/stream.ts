@@ -20,6 +20,9 @@ import { advance, follow, jump, queueNext, type Order } from './order.ts';
 import { createPacer, type Pacer } from './pace.ts';
 import type { Party } from './party.ts';
 
+/** A phone that finds no icon in the page asks for one of the root addresses, and shows a letter without it. */
+const PNG_ICONS = ['/listen/icon.png', '/apple-touch-icon.png', '/apple-touch-icon-precomposed.png', '/favicon.ico'];
+
 /** All levels together. */
 export const LISTENERS_MAX = 25;
 /** Random, so nothing on the way can shrink it. */
@@ -791,7 +794,7 @@ export const createStation = (opts: StationOptions) => {
         'X-Robots-Tag': 'noindex',
       };
       // The page's icon is the same for everyone, so it needs no token and may be cached.
-      const icon = path === '/listen/icon.svg' ? ICON_SVG : path === '/listen/icon.png' ? ICON_PNG : undefined;
+      const icon = path === '/listen/icon.svg' ? ICON_SVG : PNG_ICONS.includes(path) ? ICON_PNG : undefined;
       if (icon && (req.method === 'GET' || req.method === 'HEAD')) {
         const type = icon === ICON_SVG ? 'image/svg+xml' : 'image/png';
         const head = { 'Content-Type': type, 'Cache-Control': 'max-age=86400', 'X-Content-Type-Options': 'nosniff' };

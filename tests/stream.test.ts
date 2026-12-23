@@ -372,6 +372,8 @@ describe.skipIf(!hasFfmpeg)('live stream', () => {
       const icon = await fetch(`${open}/listen/${file}`);
       expect([icon.status, icon.headers.get('content-type')]).toEqual([200, type]);
     }
+    for (const root of ['apple-touch-icon.png', 'apple-touch-icon-precomposed.png', 'favicon.ico'])
+      expect((await fetch(`${open}/${root}`)).headers.get('content-type')).toBe('image/png');
     await until(async () => (await status()).listeners === 1);
 
     const { pagePath } = await status();

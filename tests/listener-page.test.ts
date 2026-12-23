@@ -851,7 +851,8 @@ describe('listener page, quality', () => {
 describe('listener page icon', () => {
   it('is linked, and the copy served to listeners matches the app icon', () => {
     expect(LISTENER_PAGE).toContain('href="/listen/icon.svg"');
-    expect(LISTENER_PAGE).toContain('href="/listen/icon.png"');
+    expect(LISTENER_PAGE).toContain('href="/listen/icon.png?v=2"');
+    expect(LISTENER_PAGE).toContain('<meta name="apple-mobile-web-app-capable" content="yes">');
     expect(ICON_SVG.trim()).toBe(readFileSync('public/favicon.svg', 'utf8').replace(/\r\n/g, '\n').trim());
     expect(ICON_PNG.equals(readFileSync('public/apple-touch-icon.png'))).toBe(true);
   });

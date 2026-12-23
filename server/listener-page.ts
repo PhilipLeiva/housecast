@@ -1208,7 +1208,10 @@ export const LISTENER_PAGE = `<!doctype html>
 <meta name="referrer" content="no-referrer">
 <title>Live Radio</title>
 <link rel="icon" href="/listen/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/listen/icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/listen/icon.png?v=2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Live Radio">
 <meta name="description" content="Tap play to listen along.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Live Radio">
