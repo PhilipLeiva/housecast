@@ -4,21 +4,10 @@ import { HiArrowDownTray, HiChevronRight, HiStop } from 'react-icons/hi2';
 import type { CommandConfig } from '../types';
 import { looksLikePlaylist } from '../lib/args';
 import { keptFiles, needsLoginHint, runStage, ytDlpAgeDays } from '../lib/progress';
-import {
-  cancelJob,
-  deleteFile,
-  listFiles,
-  listJobs,
-  logout,
-  type FileInfo,
-  type Health,
-  type JobStatus,
-  type JobSummary,
-} from '../lib/runner';
+import { cancelJob, listJobs, logout, type Health, type JobStatus, type JobSummary } from '../lib/runner';
 import Toggle from './Toggle';
 import type { Player } from '../hooks/usePlayer';
 import type { RunJob } from '../hooks/useRunJob';
-import FileList from './FileList';
 import SaveAsPlaylist from './SaveAsPlaylist';
 import SignInForm from './SignInForm';
 import { serverStorage } from '../lib/playlistStore';
@@ -54,12 +43,13 @@ interface Props {
   /** A link to start as soon as it is the one in the box, as if "Run here" had been pressed. */
   runRequest?: string | null;
   onRunRequestHandled?: () => void;
+  /** Show files of a run on the Library tab. */
+  onShowFiles: (paths: string[]) => void;
 }
 
 /** Shown only when the app is served by the container server (GET /api/health succeeds). */
-const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record, runRequest, onRunRequestHandled }) => {
+const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record, runRequest, onRunRequestHandled, onShowFiles }) => {
   const { jobId, status, lines, made, error } = job;
-  const [files, setFiles] = useState<FileInfo[]>([]);
   const [past, setPast] = useState<JobSummary[]>([]);
   const [useCookies, setUseCookies] = useState(loadUseCookies);
   const chooseCookies = (on: boolean) => {
@@ -74,31 +64,14 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
   const runButtonRef = useRef<HTMLButtonElement>(null);
   const playlists = usePlaylists(health?.loggedIn ? serverStorage : null);
 
-  const refresh = () => {
-    listFiles().then(setFiles);
-    listJobs().then(setPast);
-  };
+  const refresh = () => void listJobs().then(setPast);
 
-  /** Move a file to the trash, then show it gone: in the list, in playlists and in the queue. */
-  const trash = async (path: string): Promise<string | null> => {
-    try {
-      await deleteFile(path);
-    } catch (e) {
-      return e instanceof Error ? e.message : 'Could not delete the file';
-    }
-    const index = player.queue.tracks.findIndex((t) => t.file === path);
-    if (index >= 0) player.remove(index);
-    setFiles((f) => f.filter((x) => x.path !== path));
-    playlists.reload();
-    return null;
-  };
-
-  // Once signed in (or when no sign-in is needed), load the file list and past runs; close the log stream on unmount.
+  // Once signed in (or when no sign-in is needed), load the past runs.
   const ready = Boolean(health?.loggedIn);
   useEffect(() => {
     if (ready) refresh();
   }, [ready]);
-  // When the run ends, reload the file list and past runs while this panel is on screen.
+  // When the run ends, reload the past runs while this panel is on screen.
   const { onEnd } = job;
   useEffect(() => {
     onEnd(refresh);
@@ -149,9 +122,6 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
   const kept = status === 'done' ? keptFiles(lines, made) : [];
   const nothingNew = kept.length > 0 && kept.length === made.length;
   const downloadAgain = () => void job.again?.();
-  // The files of the run on screen come first: one that was there before keeps its old date, so it would be far down.
-  const ofRun = new Set(made);
-  const listed = [...files.filter((f) => ofRun.has(f.path)), ...files.filter((f) => !ofRun.has(f.path))];
   return (
     <>
       <div ref={panelRef} className="overflow-hidden rounded-3xl border border-white/10 bg-white/5">
@@ -201,8 +171,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
                 ) : nothingNew ? (
                   <>
                     <span className={STATUS_STYLE.done}>Already downloaded.</span>{' '}
-                    {made.length === 1 ? 'The file you have was kept. It is' : 'The files you have were kept. They are'} at the top of the
-                    list below.
+                    {made.length === 1 ? 'The file you have was kept.' : 'The files you have were kept.'}
                   </>
                 ) : (
                   <>
@@ -218,6 +187,11 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
                 )}
               </p>
             </>
+          )}
+          {!running && made.length > 0 && (
+            <button onClick={() => onShowFiles(made)} className={`mt-4 ${button('secondary', 'md')}`}>
+              Show in Library
+            </button>
           )}
           {!running && kept.length > 0 && (
             <div className="mx-auto mt-3 max-w-lg text-sm text-slate-300">
@@ -336,15 +310,6 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
           )}
         </div>
       </div>
-
-      {files.length > 0 && (
-        <section aria-labelledby="downloads-heading" className="mt-10 text-left">
-          <h2 id="downloads-heading" className="mb-3 px-1 text-lg font-semibold text-sky-400">
-            Downloads <span className="font-normal text-slate-400">{files.length}</span>
-          </h2>
-          <FileList files={listed} player={player} playlists={playlists} onDelete={trash} />
-        </section>
-      )}
     </>
   );
 };

@@ -6,9 +6,11 @@ import PlayerBar from './components/PlayerBar';
 import GeneratorView from './components/views/GeneratorView';
 import HelpView from './components/views/HelpView';
 import HistoryView from './components/views/HistoryView';
+import LibraryView from './components/views/LibraryView';
 import PartyView from './components/views/PartyView';
 import SettingsView from './components/views/SettingsView';
 import { useTabTint } from './hooks/useCoverTint';
+import { useFiles } from './hooks/useFiles';
 import { useHealth } from './hooks/useHealth';
 import { useIncomingUrl } from './hooks/useIncomingUrl';
 import { useLocalFiles } from './hooks/useLocalFiles';
@@ -24,8 +26,11 @@ const App = () => {
   const [home, setHome] = useState<MainView>('download');
   // Party stays mounted once opened, hidden on other tabs, so coming back to it does not load it from blank again.
   const [partyOpened, setPartyOpened] = useState(false);
+  // Files the Download tab asked the Library to show first; until another tab is opened.
+  const [shownFiles, setShownFiles] = useState<string[]>([]);
   const show = useCallback((next: View) => {
-    if (next === 'download' || next === 'party') setHome(next);
+    if (next === 'library' || next === 'download' || next === 'party') setHome(next);
+    if (next !== 'library') setShownFiles([]);
     if (next === 'party') setPartyOpened(true);
     setView(next);
   }, []);
@@ -47,6 +52,7 @@ const App = () => {
   const job = useRunJob();
   // Kept here so files you opened stay open while you switch tabs.
   const localFiles = useLocalFiles();
+  const files = useFiles();
   // A link another tab asked to have run; the Download tab starts it once and clears this.
   const [runRequest, setRunRequest] = useState<string | null>(null);
   // Sites whose own player may be shown for a link. Memory only: a reload asks again.
@@ -112,6 +118,18 @@ const App = () => {
               }
             />
           )}
+          {view === 'library' && (
+            <LibraryView
+              health={health}
+              reloadHealth={reloadHealth}
+              player={player}
+              files={files}
+              localFiles={localFiles}
+              jobStatus={job.status}
+              shown={shownFiles}
+              onDownload={() => show('download')}
+            />
+          )}
           {view === 'download' && (
             <GeneratorView
               config={config}
@@ -125,6 +143,11 @@ const App = () => {
               job={job}
               runRequest={runRequest}
               onRunRequestHandled={() => setRunRequest(null)}
+              onShowFiles={(paths) => {
+                show('library');
+                setShownFiles(paths);
+                window.scrollTo({ top: 0 });
+              }}
               previewSites={previewSites}
               setPreviewSites={setPreviewSites}
             />
@@ -135,7 +158,7 @@ const App = () => {
                 health={health}
                 reloadHealth={reloadHealth}
                 player={player}
-                localFiles={localFiles}
+                onLibrary={() => show('library')}
                 active={view === 'party'}
                 keepHistory={config.keepHistory}
               />

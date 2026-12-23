@@ -1,24 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import type { LocalFiles } from '../../hooks/useLocalFiles';
 import type { Player } from '../../hooks/usePlayer';
 import { useParty } from '../../hooks/useParty';
 import { usePlaylists } from '../../hooks/usePlaylists';
 import { useCoverTint } from '../../hooks/useCoverTint';
 import { useStation } from '../../hooks/useStation';
 import { serverStorage } from '../../lib/playlistStore';
-import { artworkUrl, listFiles, type FileInfo, type Health } from '../../lib/runner';
+import { artworkUrl, listFiles, type FileListing, type Health } from '../../lib/runner';
 import ListenerRoom from '../ListenerRoom';
 import LiveStation from '../LiveStation';
-import LocalLibrary from '../LocalLibrary';
 import PlaylistSection from '../PlaylistSection';
 import SignInForm from '../SignInForm';
+import { button } from '../ui';
 
 interface Props {
   /** undefined while checking; null when there is no container server. */
   health: Health | null | undefined;
   reloadHealth: () => void;
   player: Player;
-  localFiles: LocalFiles;
+  onLibrary: () => void;
   /** False while another tab is shown: the view stays mounted, hidden, and stops polling. */
   active?: boolean;
   keepHistory?: boolean;
@@ -40,17 +39,21 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean; keepHis
   const station = useStation(Boolean(health.stream), active);
   const on = station.status?.live ? station.status.item : '';
   useCoverTint(active && on ? artworkUrl(on) : undefined);
-  const [files, setFiles] = useState<FileInfo[]>([]);
+  const [files, setFiles] = useState<FileListing>({ files: [], total: 0 });
   const { reload } = playlists;
-  // Asked again on coming back to the tab: a file downloaded meanwhile can then be added to a playlist.
+  /** A list that cannot be read now leaves the last one. */
+  const readFiles = useCallback(() => void listFiles().then(setFiles, () => undefined), []);
+  // Asked again on coming back to the tab: files may be new, and the Library tab changes playlists too.
   useEffect(() => {
-    if (active) listFiles().then(setFiles);
-  }, [active]);
+    if (!active) return;
+    readFiles();
+    reload();
+  }, [active, readFiles, reload]);
   // A request that was downloaded is a new file in a playlist, put there by the server.
   const onAdded = useCallback(() => {
     reload();
-    listFiles().then(setFiles);
-  }, [reload]);
+    readFiles();
+  }, [reload, readFiles]);
   const room = useParty(onAdded, active);
   const [waited, setWaited] = useState(false);
   useEffect(() => {
@@ -76,7 +79,8 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean; keepHis
       </div>
       {playlists.available && (
         <PlaylistSection
-          files={files}
+          files={files.files}
+          partial={files.total > files.files.length}
           player={player}
           store={playlists}
           livePlaylistId={station.status?.live ? station.status.playlistId : undefined}
@@ -87,15 +91,18 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean; keepHis
   );
 };
 
-const PartyView: React.FC<Props> = ({ health, reloadHealth, player, localFiles, active = true, keepHistory }) => (
+const PartyView: React.FC<Props> = ({ health, reloadHealth, player, onLibrary, active = true, keepHistory }) => (
   <div className="view-enter">
     {health === null && (
-      <>
-        <p className={NOTE}>
-          Live radio and listen links need the Docker container. Here you can play files from this computer and keep playlists.
+      <div className="rounded-3xl border border-white/10 bg-white/5 px-5 sm:px-8 py-10 text-center">
+        <p className="text-slate-100">Live radio needs the Docker container</p>
+        <p className="mx-auto mt-1 max-w-md text-sm text-slate-400">
+          So do listen links. Without it you can play files from this computer and keep playlists, on the Library tab.
         </p>
-        <LocalLibrary local={localFiles} player={player} />
-      </>
+        <button type="button" onClick={onLibrary} className={`mt-5 ${button('primary', 'md')}`}>
+          Go to Library
+        </button>
+      </div>
     )}
     {health &&
       (health.authRequired && !health.loggedIn ? (

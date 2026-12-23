@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { closeSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync, readFileSync, existsSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import type { HistoryEntry } from '../lib/history';
 import { configFromEnv, createApp, type App, type ServerConfig } from '../server/app';
+import { LIST_MAX } from '../server/files';
 
 /** Alive and not a zombie (a killed orphan waits to be reaped by init, which is not "running"). */
 const isRunning = (pid: number) => {
@@ -88,6 +89,25 @@ describe('container server with a fake yt-dlp', () => {
     const file = await s.call('/api/file?path=video.txt');
     expect(await file.text()).toBe('hello');
   });
+
+  it('lists the newest files of a big library, and says how many there are', async () => {
+    const s = await start();
+    const files = join(dir, 'downloads');
+    // More than the list takes, with the newest ones in the folder that is read last.
+    const names = Array.from({ length: LIST_MAX + 3 }, (_, i) => `a${i}.mp3`);
+    for (const name of names) closeSync(openSync(join(files, name), 'w'));
+    mkdirSync(join(files, 'zz'));
+    writeFileSync(join(files, 'zz', 'newest.mp3'), '');
+    utimesSync(join(files, 'zz', 'newest.mp3'), new Date(), new Date(Date.now() + 60_000));
+    utimesSync(join(files, 'a0.mp3'), new Date(0), new Date(0));
+    writeFileSync(join(files, 'half.mp3.part'), '');
+    const res = await s.call('/api/files');
+    const listed = ((await res.json()) as { path: string }[]).map((f) => f.path);
+    expect(res.headers.get('x-total-count')).toBe(String(LIST_MAX + 4));
+    expect(listed).toHaveLength(LIST_MAX);
+    expect(listed[0]).toBe('zz/newest.mp3');
+    expect(listed).not.toContain('a0.mp3');
+  }, 60_000);
 
   it('streams media inline with ranges, and never serves other types or paths outside the folder inline', async () => {
     const s = await start();

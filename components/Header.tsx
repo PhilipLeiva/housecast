@@ -1,7 +1,7 @@
 import React from 'react';
-import { HiArrowDownTray, HiClock, HiCog6Tooth, HiQuestionMarkCircle, HiSignal } from 'react-icons/hi2';
+import { HiArrowDownTray, HiClock, HiCog6Tooth, HiMusicalNote, HiQuestionMarkCircle, HiSignal } from 'react-icons/hi2';
 
-export type MainView = 'download' | 'party';
+export type MainView = 'library' | 'party' | 'download';
 export type View = MainView | 'settings' | 'history' | 'help';
 
 interface HeaderProps {
@@ -45,8 +45,16 @@ const TABS = [
 ] as const;
 
 const MAIN_TABS = [
-  { view: 'download', label: 'Download', Icon: HiArrowDownTray, hover: 'hover:text-sky-300', on: 'bg-blue-600' },
-  { view: 'party', label: 'Party', Icon: HiSignal, hover: 'hover:text-fuchsia-300', on: 'bg-fuchsia-600 cover-tab' },
+  { view: 'library', label: 'Library', Icon: HiMusicalNote, hover: 'hover:text-rose-300', on: 'bg-rose-600', at: '' },
+  {
+    view: 'party',
+    label: 'Party',
+    Icon: HiSignal,
+    hover: 'hover:text-fuchsia-300',
+    on: 'bg-fuchsia-600 cover-tab',
+    at: 'translate-x-full',
+  },
+  { view: 'download', label: 'Download', Icon: HiArrowDownTray, hover: 'hover:text-sky-300', on: 'bg-blue-600', at: 'translate-x-[200%]' },
 ] as const;
 
 const CHIP = 'inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300';
@@ -110,14 +118,14 @@ const Header: React.FC<HeaderProps> = ({ view, home, setView, hasConfirmedInstal
     </header>
     <nav
       aria-label="Main"
-      className="cover-text relative grid grid-cols-2 mb-8 sm:mb-10 rounded-3xl border border-white/10 bg-white/5 p-1.5"
+      className="cover-text relative grid grid-cols-3 mb-8 sm:mb-10 rounded-3xl border border-white/10 bg-white/5 p-1.5"
     >
       {MAIN_TABS.map(({ view: tab, label, Icon, hover }) => (
         <button
           key={tab}
           onClick={() => setView(tab)}
           aria-current={view === tab ? 'page' : undefined}
-          className={`relative z-10 flex items-center justify-center gap-2 rounded-2xl py-3 text-base font-semibold cursor-pointer transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${view === tab ? 'text-white' : `text-slate-400 ${hover}`}`}
+          className={`relative z-10 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-2xl py-2.5 sm:py-3 text-sm sm:text-base font-semibold cursor-pointer transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${view === tab ? 'text-white' : `text-slate-400 ${hover}`}`}
         >
           <Icon aria-hidden="true" className="w-5 h-5" />
           {label}
@@ -126,7 +134,7 @@ const Header: React.FC<HeaderProps> = ({ view, home, setView, hasConfirmedInstal
       {/* Slides behind whichever main tab is open; fades out on the other screens. */}
       <span
         aria-hidden="true"
-        className={`absolute inset-y-1.5 left-1.5 w-[calc(50%-0.375rem)] rounded-2xl transition-all duration-300 ${MAIN_TABS.find((t) => t.view === home)!.on} ${home === 'party' ? 'translate-x-full' : ''} ${view === home ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/3)] rounded-2xl transition-all duration-300 ${MAIN_TABS.find((t) => t.view === home)!.on} ${MAIN_TABS.find((t) => t.view === home)!.at} ${view === home ? 'opacity-100' : 'opacity-0'}`}
       />
     </nav>
   </>

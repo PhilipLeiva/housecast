@@ -38,6 +38,7 @@ interface GeneratorViewProps {
   job: RunJob;
   runRequest?: string | null;
   onRunRequestHandled?: () => void;
+  onShowFiles: (paths: string[]) => void;
   previewSites: PreviewSite[];
   setPreviewSites: React.Dispatch<React.SetStateAction<PreviewSite[]>>;
 }
@@ -54,6 +55,7 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
   job,
   runRequest,
   onRunRequestHandled,
+  onShowFiles,
   previewSites,
   setPreviewSites,
 }) => {
@@ -226,6 +228,7 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
             job={job}
             runRequest={runRequest}
             onRunRequestHandled={onRunRequestHandled}
+            onShowFiles={onShowFiles}
             record={() => ({ command: buildYtDlpCommand(config, os, terminal), info: known, options: options() })}
           />
         )}

@@ -9,10 +9,11 @@ type Rgb = readonly [number, number, number];
 
 /**
  * The main color of each tab is the one its button has in the header (components/Header.tsx). The second one is the neighbor
- * on the color wheel that is already in the app: the sky, violet, emerald, amber and pink of the title and the group titles.
+ * on the color wheel that is already in the app: the sky, violet, emerald, amber and pink of the title and the group titles (orange for Library).
  */
 export const TAB_COLORS = {
   download: { main: [37, 99, 235], second: [147, 51, 234] }, // blue-600, purple-600
+  library: { main: [225, 29, 72], second: [249, 115, 22] }, // rose-600, orange-500
   party: { main: [192, 38, 211], second: [124, 58, 237] }, // fuchsia-600, violet-600
   help: { main: [16, 185, 129], second: [14, 165, 233] }, // emerald-500, sky-500
   history: { main: [217, 119, 6], second: [236, 72, 153] }, // amber-600: 500 is too light behind small text; pink-500

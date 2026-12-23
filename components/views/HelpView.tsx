@@ -83,6 +83,9 @@ const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) 
             Choose <B>Run here</B> and press <B>Start download</B>, or <B>Copy to my terminal</B> and paste the command where the page says.
           </>,
           <>
+            With <B>Run here</B>, the file is then on the <B>Library</B> tab, to play, tag, put in a playlist or save.
+          </>,
+          <>
             File names come from <B>Settings</B>; with the copied command, the folders are under <B>Locations</B>, below it.
           </>,
         ]}
@@ -152,8 +155,8 @@ const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) 
         <div className={CELL}>
           <p className={TITLE}>Playlists</p>
           <p className={TEXT}>
-            Name a playlist, add files with the list button next to them, then play, reorder (drag or arrows) or export it as M3U8. These
-            are your own lists, not a site's playlists.{' '}
+            Name a playlist, add files with Add tracks or with the list button next to a file in the Library, then play, reorder (drag or
+            arrows) or export it as M3U8. These are your own lists, not a site's playlists.{' '}
             {container
               ? 'The container keeps them, and after a download of several files you can save them all as one.'
               : 'Without the container they are kept in this browser by file name: open the files again to play them.'}

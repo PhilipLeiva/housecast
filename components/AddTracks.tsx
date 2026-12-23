@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useRowBatches } from '../hooks/useRowBatches';
 import { mediaType } from '../lib/media';
 import { trackName, type Playlist } from '../lib/playlists';
 import { matchesSearch } from '../lib/search';
@@ -25,7 +26,9 @@ const AddTracks: React.FC<Props> = ({ playlist, files, cutOff, onAdd, onClose })
   const listed = new Set(playlist.items);
   const offered = files.map((f) => f.path).filter((path) => mediaType(path) && !listed.has(path));
   const shown = offered.filter((path) => matchesSearch(query, path));
-  const chosen = ticked.filter((path) => offered.includes(path));
+  const available = new Set(offered);
+  const chosen = ticked.filter((path) => available.has(path));
+  const { rows, more, moreRef, showMore } = useRowBatches(shown.length);
 
   const add = async () => {
     setBusy(true);
@@ -52,7 +55,7 @@ const AddTracks: React.FC<Props> = ({ playlist, files, cutOff, onAdd, onClose })
             className={`${FIELD} w-full px-3 py-2 text-sm`}
           />
           <ul className="max-h-72 overflow-y-auto overscroll-contain rounded-xl bg-black/20 py-1">
-            {shown.map((path) => {
+            {shown.slice(0, rows).map((path) => {
               const folder = path.slice(0, Math.max(0, path.lastIndexOf('/')));
               return (
                 <li key={path}>
@@ -77,11 +80,18 @@ const AddTracks: React.FC<Props> = ({ playlist, files, cutOff, onAdd, onClose })
                 </li>
               );
             })}
+            {more && (
+              <li className="py-1 text-center">
+                <button ref={moreRef} type="button" onClick={showMore} className={button('quiet')}>
+                  Show more
+                </button>
+              </li>
+            )}
           </ul>
           <p role="status" className="px-1 text-xs text-slate-500 empty:hidden">
             {shown.length === 0 && 'No file matches.'}
           </p>
-          {cutOff && <p className="px-1 text-xs text-slate-500">Only the first {files.length} files are listed.</p>}
+          {cutOff && <p className="px-1 text-xs text-slate-500">Only the newest {files.length.toLocaleString()} files are listed.</p>}
         </>
       )}
       {error && (

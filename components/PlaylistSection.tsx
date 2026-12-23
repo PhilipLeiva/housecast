@@ -42,13 +42,13 @@ import { newId } from './PlaylistPicker';
 import Thumb from './Thumb';
 import { button, ICON_BUTTON } from './ui';
 
-/** The server lists at most this many files; past it, a file not in the list may still exist. */
-const LIST_LIMIT = 500;
 const DIMMED = 'disabled:opacity-30 disabled:cursor-default';
 const MOVE_BUTTON = `shrink-0 grid place-items-center w-7 h-8 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer ${DIMMED}`;
 
 interface Props {
   files: { path: string }[];
+  /** There are more files than the server lists, so one that is not in `files` may still exist. */
+  partial?: boolean;
   player: Player;
   store: PlaylistStore;
   /** Set when `files` are the ones opened on this computer: names are kept, and play once their file is open. */
@@ -133,12 +133,23 @@ interface RowProps extends Props {
   onCovers: (on: boolean) => void;
 }
 
-const Row: React.FC<RowProps> = ({ playlist, files, player, store, local, onGoLive, livePlaylistId, covers, onCovers }) => {
+const Row: React.FC<RowProps> = ({
+  playlist,
+  files,
+  partial = false,
+  player,
+  store,
+  local,
+  onGoLive,
+  livePlaylistId,
+  covers,
+  onCovers,
+}) => {
   const onAir = playlist.id === livePlaylistId;
   const [mode, setMode] = useState<'closed' | 'open' | 'rename' | 'delete'>('closed');
   const [error, setError] = useState<string | null>(null);
   const known = new Set(files.map((f) => f.path));
-  const missing = (path: string) => Boolean(local || files.length < LIST_LIMIT) && !known.has(path);
+  const missing = (path: string) => Boolean(local || !partial) && !known.has(path);
   const playable = playlist.items.filter((i) => !missing(i));
   const { name } = playlist;
   /** The order just dropped, shown while it is being saved, so the row does not jump back. */
@@ -294,7 +305,7 @@ const Row: React.FC<RowProps> = ({ playlist, files, player, store, local, onGoLi
         <AddTracks
           playlist={playlist}
           files={files}
-          cutOff={!local && files.length >= LIST_LIMIT}
+          cutOff={!local && partial}
           onAdd={(paths) => store.apply(addManyToPlaylist(playlist.id, paths))}
           onClose={closeAdding}
         />

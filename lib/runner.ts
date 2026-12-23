@@ -125,9 +125,18 @@ export const startJob = async (
 
 export const cancelJob = (id: string) => fetch(`/api/jobs/${id}`, { method: 'DELETE' });
 
-export const listFiles = async (): Promise<FileInfo[]> => {
+export interface FileListing {
+  /** Newest first. */
+  files: FileInfo[];
+  /** How many files there are, which can be more than are listed. */
+  total: number;
+}
+
+export const listFiles = async (): Promise<FileListing> => {
   const res = await fetch('/api/files');
-  return res.ok ? ((await res.json()) as FileInfo[]) : [];
+  if (!res.ok) throw new Error('The files could not be read');
+  const files = (await res.json()) as FileInfo[];
+  return { files, total: Math.max(files.length, Number(res.headers.get('X-Total-Count'))) };
 };
 
 /** Moves one downloaded file to the trash folder. Throws with a message that can be shown. */

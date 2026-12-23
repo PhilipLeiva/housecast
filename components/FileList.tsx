@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { HiArrowDownTray, HiCheck, HiDocument, HiPlay, HiPlus, HiQueueList, HiTrash } from 'react-icons/hi2';
 import { trackFromFile, type Player } from '../hooks/usePlayer';
+import { useRowBatches } from '../hooks/useRowBatches';
 import { useTrackTags } from '../hooks/useTrackTags';
 import { mediaType } from '../lib/media';
 import { fileUrl, type FileInfo } from '../lib/runner';
@@ -43,16 +44,18 @@ const FileText: React.FC<{ path: string; media: boolean; current: boolean; detai
   );
 };
 
-/** The downloads folder: media rows play on a tap, and every file can be saved. */
+/** The files of the library: media rows play on a tap, and every file can be saved. */
 interface Props {
   files: FileInfo[];
+  /** Paths to point out, such as the files of the run that was just shown. */
+  marked?: ReadonlySet<string>;
   player: Player;
   playlists?: PlaylistStore;
   /** Move a file to the trash folder. Resolves with a message when it could not be done. */
   onDelete?: (path: string) => Promise<string | null>;
 }
 
-const FileList: React.FC<Props> = ({ files, player, playlists, onDelete }) => {
+const FileList: React.FC<Props> = ({ files, marked, player, playlists, onDelete }) => {
   /** The file waiting for "Move to trash" to be confirmed, and one being moved. */
   const [confirming, setConfirming] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
@@ -70,6 +73,7 @@ const FileList: React.FC<Props> = ({ files, player, playlists, onDelete }) => {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const playable = files.filter((f) => mediaType(f.path));
+  const { rows, more, moreRef, showMore } = useRowBatches(files.length);
 
   const enqueue = (path: string) => {
     player.enqueue(trackFromFile(path));
@@ -85,8 +89,8 @@ const FileList: React.FC<Props> = ({ files, player, playlists, onDelete }) => {
           {problem}
         </p>
       )}
-      <ul aria-label="Downloaded files" className="panel-scroll space-y-1 max-h-96 overflow-y-auto">
-        {files.map((f) => {
+      <ul aria-label="Files" className="space-y-1">
+        {files.slice(0, rows).map((f) => {
           const slash = f.path.lastIndexOf('/');
           const name = f.path.slice(slash + 1);
           const media = Boolean(mediaType(f.path));
@@ -103,7 +107,7 @@ const FileList: React.FC<Props> = ({ files, player, playlists, onDelete }) => {
           return (
             <li
               key={f.path}
-              className={`flex flex-wrap items-center gap-1 rounded-xl p-1.5 transition-colors ${current ? 'bg-emerald-400/10' : 'bg-white/[0.03] hover:bg-white/[0.07]'}`}
+              className={`flex flex-wrap items-center gap-1 rounded-xl p-1.5 transition-colors ${current ? 'bg-emerald-400/10' : 'bg-white/[0.03] hover:bg-white/[0.07]'} ${marked?.has(f.path) ? 'ring-1 ring-inset ring-white/30' : ''}`}
             >
               {media ? (
                 <button
@@ -199,6 +203,13 @@ const FileList: React.FC<Props> = ({ files, player, playlists, onDelete }) => {
           );
         })}
       </ul>
+      {more && (
+        <div className="mt-3 text-center">
+          <button ref={moreRef} type="button" onClick={showMore} className={button('secondary', 'md')}>
+            Show more
+          </button>
+        </div>
+      )}
     </>
   );
 };

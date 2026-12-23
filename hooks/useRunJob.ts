@@ -19,7 +19,7 @@ export interface RunJob {
   again: (() => Promise<boolean>) | null;
   /** Show an earlier run, and follow it if it is still going. */
   open: (job: JobSummary) => Promise<void>;
-  /** The panel on screen says what to do when a run ends (reload its file list); null when none is. */
+  /** The panel on screen says what to do when a run ends (reload its past runs); null when none is. */
   onEnd: (fn: (() => void) | null) => void;
 }
 

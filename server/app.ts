@@ -183,7 +183,10 @@ export const createApp = (cfg: ServerConfig): App => {
     if (path === '/api/jobs' && method === 'GET') return runner.handleList(res);
     if (path === '/api/jobs' && method === 'POST') return await runner.handleStart(req, res);
     if (path === '/api/library' && method === 'GET') return await library.handle(res);
-    if (path === '/api/files' && method === 'GET') return send(res, 200, await files.list());
+    if (path === '/api/files' && method === 'GET') {
+      const { files: listed, total } = await files.list();
+      return send(res, 200, listed, { 'X-Total-Count': String(total) });
+    }
     if (path === '/api/file' && method === 'GET') {
       const rel = new URL(req.url ?? '', 'http://x').searchParams.get('path') ?? '';
       return await files.sendFile(res, rel);

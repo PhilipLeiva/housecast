@@ -15,28 +15,41 @@ export interface FileInfo {
   modified: number;
 }
 
+/** The most files sent to the page: the newest ones. The answer says how many there are in all. */
+export const LIST_MAX = 5000;
+/** Files looked at together. */
+const STAT_AT_ONCE = 64;
+
 export const createFiles = (
   cfg: ServerConfig,
   { playlists, editing, library }: { playlists: PlaylistStore; editing: Set<string>; library: Library },
 ) => {
   /** Deleting moves a file here, inside the downloads folder, so a slip can be undone by moving it back. */
   const TRASH = '.trash';
-  const listFiles = async (): Promise<FileInfo[]> => {
-    const out: FileInfo[] = [];
+  const listFiles = async (): Promise<{ files: FileInfo[]; total: number }> => {
+    const paths: string[] = [];
     const walk = async (dir: string, depth: number) => {
       for (const e of await readdir(dir, { withFileTypes: true })) {
-        if (out.length >= 500) return;
         const full = join(dir, e.name);
         if (e.isDirectory() && depth === 0 && e.name === TRASH) continue; // deleted files wait here
-        if (e.isDirectory() && depth < 4) await walk(full, depth + 1);
-        else if (e.isFile() && !e.name.endsWith('.part') && !e.name.endsWith('.ytdl') && !e.name.startsWith(EDIT_PREFIX)) {
-          const st = await stat(full);
-          out.push({ path: relative(cfg.downloadDir, full).split(sep).join('/'), size: st.size, modified: st.mtimeMs });
-        }
+        // A folder that cannot be read (or was just removed) does not hide the rest.
+        if (e.isDirectory() && depth < 4) await walk(full, depth + 1).catch(() => undefined);
+        else if (e.isFile() && !e.name.endsWith('.part') && !e.name.endsWith('.ytdl') && !e.name.startsWith(EDIT_PREFIX)) paths.push(full);
       }
     };
     await walk(cfg.downloadDir, 0).catch(() => undefined);
-    return out.sort((a, b) => b.modified - a.modified);
+    const files: FileInfo[] = [];
+    for (let i = 0; i < paths.length; i += STAT_AT_ONCE) {
+      const seen = await Promise.all(
+        paths.slice(i, i + STAT_AT_ONCE).map(async (full) => {
+          const st = await stat(full).catch(() => undefined); // gone since the folder was read
+          return st && { path: relative(cfg.downloadDir, full).split(sep).join('/'), size: st.size, modified: st.mtimeMs };
+        }),
+      );
+      for (const file of seen) if (file) files.push(file);
+    }
+    files.sort((a, b) => b.modified - a.modified);
+    return { files: files.slice(0, LIST_MAX), total: files.length };
   };
 
   /** Real path of a regular file inside the download directory, or undefined (missing, a directory, or outside via `..`/symlink). */

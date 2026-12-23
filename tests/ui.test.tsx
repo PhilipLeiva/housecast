@@ -988,12 +988,16 @@ describe('playlists without the container', () => {
 });
 
 describe('main tabs', () => {
-  it('switches between Download and Party and returns to the last one', async () => {
+  it('switches between the main tabs and returns to the last one', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Party' }));
     expect(screen.queryByLabelText('Media URL')).toBeNull();
-    expect(await screen.findByRole('region', { name: 'Your files' })).toBeTruthy();
+    // Nothing live without a container: the files and playlists of this browser are in the Library.
+    await user.click(await screen.findByRole('button', { name: 'Go to Library' }));
+    expect(screen.getByRole('region', { name: 'Your files' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Library' }).getAttribute('aria-current')).toBe('page');
+    await user.click(screen.getByRole('button', { name: 'Party' }));
 
     await user.click(screen.getByRole('button', { name: /Settings/ }));
     await user.click(screen.getByRole('button', { name: /Settings/ }));
@@ -1003,9 +1007,8 @@ describe('main tabs', () => {
     expect(screen.getByLabelText('Media URL')).toBeTruthy();
 
     // Party is kept, hidden, so going back shows it at once instead of loading it from blank.
-    expect(screen.queryByRole('region', { name: 'Your files' })).toBeNull();
-    expect(screen.getByRole('region', { name: 'Your files', hidden: true }).closest('[hidden]')).toBeTruthy();
+    expect(screen.queryByText(/Live radio needs/)?.closest('[hidden]')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Party' }));
-    expect(screen.getByRole('region', { name: 'Your files' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Go to Library' })).toBeTruthy();
   });
 });
