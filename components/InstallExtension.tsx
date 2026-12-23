@@ -12,7 +12,7 @@ const List: React.FC<{ sign: '+' | '−'; items: string[] }> = ({ sign, items })
   <ul className="space-y-1">
     {items.map((t) => (
       <li key={t} className="flex gap-2">
-        <span aria-hidden className={sign === '+' ? 'text-emerald-400' : 'text-amber-400'}>
+        <span aria-hidden className={sign === '+' ? 'text-emerald-300' : 'text-amber-400'}>
           {sign}
         </span>
         <span>

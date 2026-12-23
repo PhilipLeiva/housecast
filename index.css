@@ -130,28 +130,13 @@ select option {
   color: #e2e8f0;
 }
 
-/*
- * Group titles take turns through vivid colors, in the order the groups stand on the page:
- * sky, violet, emerald, amber, pink, then again. A title outside such a list keeps the first color.
- */
+/* Group titles take turns through the two colors of the tab. */
 .accent-heading {
-  color: #38bdf8; /* sky-400 */
+  color: var(--cover-t2);
 }
 
-section:nth-of-type(5n + 2) > .accent-heading {
-  color: #a78bfa; /* violet-400 */
-}
-
-section:nth-of-type(5n + 3) > .accent-heading {
-  color: #34d399; /* emerald-400 */
-}
-
-section:nth-of-type(5n + 4) > .accent-heading {
-  color: #fbbf24; /* amber-400 */
-}
-
-section:nth-of-type(5n + 5) > .accent-heading {
-  color: #f472b6; /* pink-400 */
+section:nth-of-type(even) > .accent-heading {
+  color: var(--cover-s);
 }
 
 /* A screen or newly shown setting arriving. "backwards": no lasting transform, which would trap fixed children. */
@@ -177,8 +162,8 @@ details[open]::details-content {
 }
 
 /*
- * The colors of the cover on air (hooks/useCoverTint.ts sets them, and data-cover, on the page). Registered, so that a change
- * of cover fades into the next.
+ * The colors of the open tab, or of the cover on air (hooks/useCoverTint.ts sets them on the page, with data-cover: "tab" or
+ * empty). Registered, so that one set fades into the next.
  */
 @property --cover-c1 {
   syntax: '<color>';
@@ -222,6 +207,12 @@ details[open]::details-content {
   initial-value: #6366f1;
 }
 
+@property --cover-s {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #c4b5fd;
+}
+
 :root {
   transition:
     --cover-c1 1.6s,
@@ -230,7 +221,19 @@ details[open]::details-content {
     --cover-t1 1.6s,
     --cover-t2 1.6s,
     --cover-a1 1.6s,
-    --cover-a2 1.6s;
+    --cover-a2 1.6s,
+    --cover-s 1.6s;
+}
+
+/* A tab answers a click, so it changes faster than one track into the next. */
+:root[data-cover='tab'],
+:root[data-cover='tab'] .cover-backdrop {
+  transition-duration: 0.7s;
+}
+
+:root[data-opening],
+:root[data-opening] .cover-backdrop {
+  transition: none !important;
 }
 
 .cover-backdrop {
@@ -246,16 +249,22 @@ details[open]::details-content {
   opacity: 1;
 }
 
-:root[data-cover] .cover-tab {
+/* The Dark theme keeps the tab's hue but little of its light. A cover is shown as it is in both themes. */
+:root[data-cover='tab'] .cover-dim {
+  opacity: 0.4;
+}
+
+:root[data-cover=''] .cover-tab {
   background-color: var(--cover-a2);
 }
 
 /*
- * Everything in the Party view follows: its grays become tints of the cover and its green the cover's strongest color, by giving
+ * Every tab's content follows: its grays become tints of the main color and its green the strongest form of it, by giving
  * Tailwind's own color variables new values in there. Colors that mean something (red, amber, the green of a healthy stream,
- * which is `ok-dot`) stay.
+ * which is `ok-dot`) stay; in the header (`cover-text`) only the grays follow, as each tab there
+ * keeps its own color.
  */
-:root[data-cover] .cover-tint {
+:root[data-cover] :is(.cover-tint, .cover-text) {
   --color-slate-100: #fff;
   --color-slate-200: color-mix(in oklab, #fff 75%, var(--cover-t1));
   --color-slate-300: color-mix(in oklab, #fff 35%, var(--cover-t1));
@@ -265,8 +274,14 @@ details[open]::details-content {
   --color-slate-700: color-mix(in oklab, #fff 14%, var(--cover-c2));
   --color-slate-800: rgb(255 255 255 / 0.1);
   --color-slate-900: var(--cover-c1);
+}
+
+:root[data-cover] .cover-tint {
   --color-slate-950: #fff;
   --color-fuchsia-400: #fff;
+  --color-sky-400: #fff;
+  --color-purple-500: color-mix(in oklab, #fff 12%, var(--cover-a2));
+  --color-purple-600: var(--cover-a2);
   --color-red-400: #fca5a5;
   --color-emerald-300: var(--cover-t2);
   --color-emerald-400: color-mix(in oklab, #fff 12%, var(--cover-a2));
@@ -276,10 +291,15 @@ details[open]::details-content {
 
 /*
  * The colors above fade by themselves. A color transition of an element's own would start again at every step of that and stay
- * behind for seconds, so in here only movement has transitions.
+ * behind for seconds, so during a fade (data-fading) only movement has transitions in here.
  */
-:root[data-cover] :is(.cover-tab, .cover-tint *, .cover-tint *::after) {
+:root[data-fading] :is(.cover-tab, .cover-text *, .cover-tint *, .cover-tint *::after) {
   transition-property: transform, translate, scale, rotate, opacity;
+}
+
+/* The strongest color is too close to the background to show where the keyboard is. */
+:root[data-cover] .cover-tint * {
+  --tw-ring-color: color-mix(in srgb, var(--cover-t2) 75%, transparent);
 }
 
 :root[data-cover] .cover-tint .panel-scroll {

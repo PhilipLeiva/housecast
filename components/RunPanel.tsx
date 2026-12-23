@@ -162,7 +162,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
                 value={stage?.percent}
                 max={100}
                 aria-label="Download progress"
-                className="block w-full h-1.5 overflow-hidden rounded-full appearance-none [&::-webkit-progress-bar]:bg-white/10 [&::-webkit-progress-value]:bg-emerald-400 [&::-webkit-progress-value]:transition-all [&::-moz-progress-bar]:bg-emerald-400"
+                className="block w-full h-1.5 overflow-hidden rounded-full appearance-none [&::-webkit-progress-bar]:bg-white/10 [&::-webkit-progress-value]:bg-emerald-300 [&::-webkit-progress-value]:transition-all [&::-moz-progress-bar]:bg-emerald-300"
               />
               <p className="mt-3 text-sm tabular-nums text-slate-300">
                 {stage

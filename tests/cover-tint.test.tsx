@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useCoverTint } from '../hooks/useCoverTint';
+import { useCoverTint, useTabTint } from '../hooks/useCoverTint';
 import { paletteOf } from '../lib/palette';
+import { TAB_COLORS, tabPalette, type Tab } from '../lib/tabColors';
 import { LISTENER_PAGE } from '../server/listener-page';
 
 /** Pictures asked for, to be answered by the test, and the color each is made of. */
@@ -69,6 +70,45 @@ describe('the colors of the cover on air', () => {
     asked[0].onload();
     expect(root.hasAttribute('data-cover')).toBe(false);
     view.unmount();
+  });
+
+  it('gives each tab its colors, with the cover on air before them', () => {
+    const Page = ({ tab, src }: { tab: Tab; src?: string }) => {
+      useTabTint(tab);
+      return <Tinted src={src} />;
+    };
+    const shown = () => [root.getAttribute('data-cover'), back()];
+    const view = render(<Page tab="help" />);
+    expect(shown()).toEqual(['tab', tabPalette('help').c2]);
+
+    view.rerender(<Page tab="party" src="red" />);
+    expect(shown()).toEqual(['tab', tabPalette('party').c2]);
+    asked[0].onload();
+    expect(shown()).toEqual(['', paletteFor('red').c2]);
+
+    view.rerender(<Page tab="settings" />);
+    expect(shown()).toEqual(['tab', tabPalette('settings').c2]);
+    view.unmount();
+    expect(shown()).toEqual([null, '']);
+  });
+
+  it('keeps the text of every tab readable on all of its background', () => {
+    const light = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (text: string, on: string) => (light(text) + 0.05) / (light(on) + 0.05);
+    for (const tab of Object.keys(TAB_COLORS) as Tab[]) {
+      const p = tabPalette(tab);
+      for (const on of [p.c1, p.c2, p.c3])
+        for (const text of [p.t1, p.t2, p.s]) expect(contrast(text, on), `${tab}: ${text} on ${on}`).toBeGreaterThan(4.5);
+      expect(contrast('#ffffff', p.a2), `${tab}: button`).toBeGreaterThan(4.5);
+      // Two colors too much alike would be taken as one, and the corner would only be a lighter main color.
+      expect(p.c3, `${tab}: the second color shows`).not.toBe(paletteOf([...TAB_COLORS[tab].main, 255])!.c3);
+    }
   });
 
   it('works out the colors as the listener page does: with the same code, which needs nothing from outside', () => {

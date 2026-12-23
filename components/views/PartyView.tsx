@@ -88,7 +88,7 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean; keepHis
 };
 
 const PartyView: React.FC<Props> = ({ health, reloadHealth, player, localFiles, active = true, keepHistory }) => (
-  <div className="view-enter cover-tint">
+  <div className="view-enter">
     {health === null && (
       <>
         <p className={NOTE}>

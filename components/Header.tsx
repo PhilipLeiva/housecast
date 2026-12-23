@@ -65,7 +65,7 @@ const TAB =
 
 const Header: React.FC<HeaderProps> = ({ view, home, setView, hasConfirmedInstall, container }) => (
   <>
-    <header className="mb-6 sm:mb-8 text-center md:text-left lg:flex lg:items-end lg:justify-between gap-8">
+    <header className="cover-text mb-6 sm:mb-8 text-center md:text-left lg:flex lg:items-end lg:justify-between gap-8">
       <div>
         <h1 className="text-4xl sm:text-5xl sm:whitespace-nowrap font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-400 via-fuchsia-400 to-emerald-400">
           Housecast
@@ -117,7 +117,10 @@ const Header: React.FC<HeaderProps> = ({ view, home, setView, hasConfirmedInstal
         </nav>
       </div>
     </header>
-    <nav aria-label="Main" className="relative grid grid-cols-2 mb-8 sm:mb-10 rounded-3xl border border-white/10 bg-white/5 p-1.5">
+    <nav
+      aria-label="Main"
+      className="cover-text relative grid grid-cols-2 mb-8 sm:mb-10 rounded-3xl border border-white/10 bg-white/5 p-1.5"
+    >
       {MAIN_TABS.map(({ view: tab, label, Icon, hover }) => (
         <button
           key={tab}

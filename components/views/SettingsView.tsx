@@ -93,7 +93,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
     <div className="space-y-8 view-enter">
       {container && (
         <p className="px-5 sm:px-8 text-left text-sm text-slate-400">
-          <span className="text-emerald-400">You are connected to your container.</span> Run here uses its own yt-dlp and ffmpeg and saves
+          <span className="text-emerald-300">You are connected to your container.</span> Run here uses its own yt-dlp and ffmpeg and saves
           to <span className="font-mono text-slate-300 break-all">{downloadFolder ?? '/downloads'}</span>, so settings marked copied command
           only change just the command you copy.
         </p>
@@ -306,7 +306,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
               {shareMessage && (
                 <p
                   role={shareMessage.ok ? 'status' : 'alert'}
-                  className={`mt-3 text-xs ${shareMessage.ok ? 'text-emerald-400' : 'text-red-400'}`}
+                  className={`mt-3 text-xs ${shareMessage.ok ? 'text-emerald-300' : 'text-red-400'}`}
                 >
                   {shareMessage.text}
                 </p>

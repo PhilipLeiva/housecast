@@ -32,7 +32,7 @@ const BackupPanel: React.FC<{ folder: string | null; exportText: () => string }>
         {busy ? 'Backing up…' : 'Back up now'}
       </button>
       {message && (
-        <p role={message.ok ? 'status' : 'alert'} className={`mt-3 text-xs ${message.ok ? 'text-emerald-400' : 'text-red-400'}`}>
+        <p role={message.ok ? 'status' : 'alert'} className={`mt-3 text-xs ${message.ok ? 'text-emerald-300' : 'text-red-400'}`}>
           {message.text}
         </p>
       )}

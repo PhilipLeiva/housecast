@@ -120,7 +120,7 @@ const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) 
         title="How Housecast works"
         footer={
           container ? (
-            <span className="text-emerald-400">
+            <span className="text-emerald-300">
               You are connected to your container, so Run here needs nothing installed on this computer.
             </span>
           ) : (

@@ -9,6 +9,7 @@ import MetadataView from './components/views/MetadataView';
 import HistoryView from './components/views/HistoryView';
 import PartyView from './components/views/PartyView';
 import SettingsView from './components/views/SettingsView';
+import { useTabTint } from './hooks/useCoverTint';
 import { useHealth } from './hooks/useHealth';
 import { useIncomingUrl } from './hooks/useIncomingUrl';
 import { useLocalFiles } from './hooks/useLocalFiles';
@@ -53,6 +54,7 @@ const App = () => {
   // Sites whose own player may be shown for a link. Memory only: a reload asks again.
   const [previewSites, setPreviewSites] = useState<PreviewSite[]>([]);
   const resolvedTheme = useResolvedTheme(config.theme);
+  useTabTint(view);
   // Kept here so the AI Metadata tab keeps its content while you switch tabs.
   const [metadata, setMetadata] = useState<MetadataFields>(EMPTY_METADATA);
   const [inputFilename, setInputFilename] = useState('input.mp4');
@@ -67,11 +69,11 @@ const App = () => {
     <div
       className={`min-h-screen flex flex-col ${resolvedTheme === 'dark' ? 'bg-gradient-to-br from-violet-950/25 via-violet-950/25 to-violet-600/25' : 'bg-gradient-to-br from-violet-950 via-violet-950 to-violet-600'} text-violet-100 font-sans selection:bg-blue-500/30`}
     >
-      {/* The colors of the cover on air, over the page's own while the Party tab shows a live show (hooks/useCoverTint.ts). */}
-      <div aria-hidden="true" className="cover-backdrop" />
+      {/* The colors of the open tab, or of the cover on air while the Party tab shows a live show (hooks/useCoverTint.ts). */}
+      <div aria-hidden="true" className={`cover-backdrop ${resolvedTheme === 'dark' ? 'cover-dim' : ''}`} />
       <div className="relative w-full flex-1 max-w-4xl mx-auto px-4 py-6 sm:py-12 md:py-20">
         <Header view={view} home={home} setView={show} hasConfirmedInstall={config.hasConfirmedInstall} container={container} />
-        <main>
+        <main className="cover-tint">
           {view === 'help' && (
             <HelpView
               container={container}

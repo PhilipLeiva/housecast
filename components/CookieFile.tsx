@@ -76,7 +76,7 @@ const CookieFile: React.FC = () => {
             {busy ? 'Reading…' : 'Reload'}
           </button>
           {view?.present && view.modified && (
-            <span role="status" className={stale ? 'text-amber-400' : 'text-emerald-400'}>
+            <span role="status" className={stale ? 'text-amber-400' : 'text-emerald-300'}>
               Written {new Date(view.modified).toLocaleString()} ({ago(view.modified, now)})
               {stale && `, more than ${STALE_HOURS} hours old: is the refresh task running?`}
             </span>
