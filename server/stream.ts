@@ -124,14 +124,19 @@ export interface StationStatus {
   live: boolean;
   name: string;
   title: string;
+  artist: string;
+  /** Seconds of that file heard so far: below 0 while it is sent ahead and listeners still hear the one before. */
+  elapsed: number;
+  /** Its length in seconds; 0 until known. */
+  length: number;
   /** The saved playlist being played. */
   playlistId: string;
   index: number;
   count: number;
   /** The playlist entry on now, for the host only: it tells which of the tracks to mark. */
   item: string;
-  /** What plays after the file on now. */
-  next: Song[];
+  /** What plays after the file on now, with the playlist entries, for the host only. */
+  next: (Song & { item: string })[];
   listeners: number;
   health: StreamHealth | null;
   /** Path of the audio itself, at the best level, on the listener port (for players such as VLC). */
@@ -223,6 +228,32 @@ const shownAt = (track: Track) => track.startedAt + track.shownAfter * 1000;
 
 /** What listeners hear now. */
 const onAir = (show: Show | undefined): Track | undefined => show?.tracks.filter((t) => shownAt(t) <= Date.now()).at(-1) ?? show?.tracks[0];
+
+/** The entries after the one on now. */
+const following = ({ items, index }: Show): string[] => {
+  const ahead = items.slice(index + 1, index + 1 + NEXT_SHOWN);
+  return [...ahead, ...items.slice(0, Math.min(index, NEXT_SHOWN - ahead.length))];
+};
+
+/**
+ * What the host sees: the entry on now. Not `onAir`: Skip and Choose track act on this one. Just after either, its file
+ * is still being looked up; its name is mostly known by then, and the track before must not stand beside its cover.
+ */
+const describe = (show: Show | undefined) => {
+  const item = show?.items[show.index];
+  const last = show?.tracks.at(-1);
+  const track = last?.song.item === item ? last : undefined;
+  const song = track?.song ?? (show && item ? show.songs.get(item) : undefined);
+  return {
+    title: song?.title ?? '',
+    artist: song?.artist ?? '',
+    elapsed: track ? (Date.now() - track.startedAt) / 1000 : 0,
+    length: track?.length ?? 0,
+    next: (show ? following(show).map((i) => show.songs.get(i)) : [])
+      .filter((s) => s !== undefined)
+      .map(({ title, artist, item }) => ({ title, artist, item })),
+  };
+};
 
 /** What is kept in the token file: the secret of the listen link, and the crossfade. */
 const readKept = (file: string): { token: string; crossfade: number } => {
@@ -351,9 +382,8 @@ export const createStation = (opts: StationOptions) => {
   /** Look up what comes after the file on now. */
   const lookAhead = async (current: Show) => {
     const look = ++current.look;
-    const { index, items, songs } = current;
-    const ahead = items.slice(index + 1, index + 1 + NEXT_SHOWN);
-    ahead.push(...items.slice(0, Math.min(index, NEXT_SHOWN - ahead.length)));
+    const { songs } = current;
+    const ahead = following(current);
     const added: [Listed, string][] = [];
     for (const item of ahead) {
       if (songs.has(item)) continue;
@@ -736,12 +766,11 @@ export const createStation = (opts: StationOptions) => {
     status: (): StationStatus => ({
       live: Boolean(show),
       name: show?.name ?? '',
-      title: show?.tracks.at(-1)?.title ?? '',
+      ...describe(show),
       playlistId: show?.playlistId ?? '',
       index: show?.index ?? 0,
       count: show?.items.length ?? 0,
       item: show?.items[show.index] ?? '',
-      next: (show?.next ?? []).map(({ title, artist }) => ({ title, artist })),
       listeners: listeners.size,
       health: health(),
       path: `/listen/${token}.mp3`,

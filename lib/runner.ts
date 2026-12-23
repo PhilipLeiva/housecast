@@ -277,12 +277,17 @@ export interface StreamStatus {
   live: boolean;
   name: string;
   title: string;
+  artist: string;
+  /** Seconds of the track heard so far: below 0 while listeners still hear the one before. */
+  elapsed: number;
+  /** Its length in seconds; 0 until known. */
+  length: number;
   playlistId: string;
   index: number;
   count: number;
   /** The playlist entry on now. */
   item: string;
-  next: { title: string; artist: string }[];
+  next: { title: string; artist: string; item: string }[];
   /** The planned start, if there is one. */
   planned: { at: number; playlistId: string } | null;
   listeners: number;

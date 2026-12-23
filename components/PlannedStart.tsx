@@ -7,6 +7,8 @@ interface Props {
   planned: StreamStatus['planned'];
   playlists: Playlist[];
   send: (command: StreamCommand) => Promise<void>;
+  /** Beside other things at the left, instead of in the middle of the card. */
+  start?: boolean;
 }
 
 /** The value of a date and time field, which is in local time. */
@@ -17,7 +19,8 @@ const fieldValue = (ms: number) => {
 const HOUR = 3600_000;
 
 /** Pick a playlist and a time; the listener page counts down and the stream starts itself. */
-const PlannedStart: React.FC<Props> = ({ planned, playlists, send }) => {
+const PlannedStart: React.FC<Props> = ({ planned, playlists, send, start }) => {
+  const row = `flex flex-wrap items-center gap-2 ${start ? '' : 'justify-center'}`;
   const [open, setOpen] = useState(false);
   const [when, setWhen] = useState('');
   const [chosen, setChosen] = useState('');
@@ -34,7 +37,7 @@ const PlannedStart: React.FC<Props> = ({ planned, playlists, send }) => {
       minute: '2-digit',
     });
     return (
-      <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-slate-300">
+      <p className={`${row} text-sm text-slate-300`}>
         <span>
           Starts by itself on {time} with {name}.
         </span>
@@ -53,7 +56,7 @@ const PlannedStart: React.FC<Props> = ({ planned, playlists, send }) => {
           setWhen(fieldValue(Math.ceil((Date.now() + HOUR / 2) / (HOUR / 2)) * (HOUR / 2)));
           setOpen(true);
         }}
-        className={button('quiet')}
+        className={`${button('quiet')} ${start ? '-ml-3 sm:ml-0 sm:-mr-3' : ''}`}
       >
         Plan a start time
       </button>
@@ -61,7 +64,7 @@ const PlannedStart: React.FC<Props> = ({ planned, playlists, send }) => {
   return (
     <form
       aria-label="Plan a start time"
-      className="flex flex-wrap items-center justify-center gap-2"
+      className={row}
       onSubmit={(e) => {
         e.preventDefault();
         setOpen(false);

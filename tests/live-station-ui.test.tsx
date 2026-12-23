@@ -159,9 +159,40 @@ describe('going live', () => {
     const status = { ...station.status!, live: true, name: 'Radio', title: 'Song', index: 0, count: 3, listeners: 2 };
     render(<LiveStation station={{ ...station, status }} playlists={playlists} />);
     expect(screen.getByRole('heading', { name: 'Song' })).toBeTruthy();
-    expect(screen.getByText('1 of 3 · 2 listening')).toBeTruthy();
+    expect(screen.getByText('1 of 3')).toBeTruthy(); // without the name "Radio", which says nothing
+    expect(screen.getByText('2 listening')).toBeTruthy();
     expect(screen.getByRole('button', { name: /stop stream/i })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^go live$/i })).toBeNull();
+  });
+});
+
+describe('the track on air', () => {
+  const next = [{ title: 'Later', artist: 'Bo', item: 'a/later song.mp3' }];
+  const on = { ...station.status!, live: true, name: 'Mix', title: 'Song', artist: 'Ann', item: 'a/song.mp3', next };
+  const show = (part: object) => render(<LiveStation station={{ ...station, status: { ...on, ...part } }} playlists={[]} />);
+  const bar = () => screen.getByRole('progressbar', { name: 'Time in the track' });
+
+  it('shows its artist and cover, and what is next with a cover each', () => {
+    const { container } = show({});
+    expect(screen.getByText('Ann')).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Up next' }).textContent).toBe('LaterBo');
+    const covers = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
+    expect(covers).toEqual(['/api/artwork?path=a%2Fsong.mp3', '/api/artwork?path=a%2Flater%20song.mp3']);
+  });
+
+  it('counts the time on between two answers, up to the end of the track', () => {
+    show({ elapsed: 58, length: 60 });
+    expect(bar().getAttribute('aria-valuetext')).toBe('0:58 of 1:00');
+    act(() => vi.advanceTimersByTime(1000));
+    expect(bar().getAttribute('aria-valuetext')).toBe('0:59 of 1:00');
+    act(() => vi.advanceTimersByTime(9000));
+    expect(bar().getAttribute('aria-valuetext')).toBe('1:00 of 1:00');
+  });
+
+  it('says so while listeners still hear the track before', () => {
+    show({ elapsed: -5.2, length: 60 });
+    expect(screen.getByText('Listeners hear it in 6 s')).toBeTruthy();
+    expect(bar().getAttribute('aria-valuenow')).toBe('0');
   });
 });
 

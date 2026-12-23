@@ -178,7 +178,8 @@ describe.skipIf(!hasFfmpeg)('live stream, when something fails', () => {
     await until(() => station!.status().health?.state === 'good');
     expect(station!.jump('other.mp3')).toBe(false);
     expect(station!.jump('three.mp3')).toBe(true);
-    expect(station!.status()).toMatchObject({ item: 'three.mp3', index: 2 });
+    // Its name and what follows are there at once, not those of the track before until its file is open.
+    expect(station!.status()).toMatchObject({ item: 'three.mp3', index: 2, title: 'three', next: [{ item: 'four.mp3' }, {}, {}] });
     await until(() => station!.status().title === 'three' && station!.status().next[0]?.title === 'four');
     // Twice in a row, the second before the first has its file: only the last one plays.
     station!.jump('two.mp3');
@@ -186,6 +187,7 @@ describe.skipIf(!hasFfmpeg)('live stream, when something fails', () => {
     await until(() => station!.status().title === 'four');
     await new Promise((r) => setTimeout(r, 1000));
     expect(station!.status()).toMatchObject({ item: 'four.mp3', title: 'four', health: { problems: [] } });
+    expect(station!.status().elapsed).toBeLessThan(5);
     station!.stop();
     expect(station!.jump('one.mp3')).toBe(false);
   }, 30_000);
@@ -338,7 +340,8 @@ describe.skipIf(!hasFfmpeg)('live stream', () => {
     await until(() => ice!.seen.titles.join(',').startsWith('Ann - First song,Ann - two,Ann - First song'));
     expect(ice.seen.auth).toBe(`Basic ${Buffer.from('source:pw').toString('base64')}`);
     await until(() => heard > 0);
-    expect(await status()).toMatchObject({ listeners: 1, playlistId: 'p' });
+    expect(await status()).toMatchObject({ listeners: 1, playlistId: 'p', artist: 'Ann' });
+    await until(async () => (await status()).length > 0);
 
     // every level is encoded, announced and served at its own address, at the rate it says
     expect([...ice.seen.mounts].sort()).toEqual(SOURCES.map((s) => s.mount).sort());

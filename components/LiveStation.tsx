@@ -1,12 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { HiArrowTopRightOnSquare, HiForward, HiQueueList, HiScale, HiSignal, HiStop } from 'react-icons/hi2';
+import React, { useState } from 'react';
+import { HiArrowTopRightOnSquare, HiScale, HiSignal } from 'react-icons/hi2';
 import type { Station } from '../hooks/useStation';
 import { CROSSFADES } from '../lib/party';
 import type { Playlist } from '../lib/playlists';
 import CopyButton from './CopyButton';
+import OnAir from './OnAir';
 import PlannedStart from './PlannedStart';
 import Segmented from './Segmented';
-import StreamHealth from './StreamHealth';
 import { button, FIELD } from './ui';
 
 /** Shown where a show is started or planned. The reasons are in docs/POSITIONING.md. */
@@ -60,111 +60,38 @@ const GoLive: React.FC<{ playlists: Playlist[]; send: Station['send'] }> = ({ pl
 
 const FADES = CROSSFADES.map((s) => ({ value: String(s), label: s ? `${s} s` : 'Off', name: s ? `${s} s of crossfade` : 'Off' }));
 
-const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
-
-/** The tracks of the playlist on air: pressing one plays it now. Only the host has this; listeners do not choose the music. */
-const TrackPicker: React.FC<{ playlist: Playlist; on: string; send: Station['send'] }> = ({ playlist, on, send }) => {
-  const list = useRef<HTMLOListElement>(null);
-  useEffect(() => {
-    // Bring the one on into view, without moving the page.
-    const row = list.current?.querySelector<HTMLElement>('[aria-current]');
-    if (list.current && row) list.current.scrollTop = row.offsetTop - list.current.clientHeight / 2;
-  }, []);
-  return (
-    <div className="panel-swap mx-auto mt-4 max-w-md text-left">
-      <ol ref={list} aria-label="Tracks to play now" className="relative max-h-72 overflow-y-auto rounded-xl bg-white/[0.03] p-1">
-        {playlist.items.map((item) => (
-          <li key={item}>
-            <button
-              type="button"
-              title={item}
-              aria-current={item === on || undefined}
-              onClick={() => void send({ action: 'jump', item })}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-300 cursor-pointer hover:bg-white/10 hover:text-white aria-[current]:bg-white/10 aria-[current]:font-semibold aria-[current]:text-emerald-300"
-            >
-              <span dir="auto" className="min-w-0 flex-1 truncate">
-                {fileName(item)}
-              </span>
-              {item === on && <span className="shrink-0 text-xs">On now</span>}
-            </button>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-2 text-center text-xs text-slate-500">Press a track to play it now. Approved requests still play next.</p>
-    </div>
-  );
-};
-
 /** The live stream: what is on, how to start it, and the link to give listeners. */
 const LiveStation: React.FC<{ station: Station; playlists: Playlist[] }> = ({ station, playlists }) => {
   const { status, error, send } = station;
-  const [picking, setPicking] = useState(false);
   if (!status) return null;
-  const onAir = status.live ? playlists.find((p) => p.id === status.playlistId && p.items.length > 0) : undefined;
   const origin = status.publicUrl ?? `${window.location.protocol}//${window.location.hostname}:${status.port}`;
   const link = `${origin}${status.pagePath}`;
   const direct = `${origin}${status.path}`;
   const problem = error || (status.health?.state === 'down' ? '' : status.error); // the health line says it already
-  const show = status.name && status.name.toLowerCase() !== 'radio' ? status.name : '';
 
   return (
     <section aria-label="Live stream" className="overflow-hidden rounded-3xl border border-white/10 bg-white/5">
-      <div className="px-5 sm:px-8 py-8 sm:py-10 text-center">
-        {status.live ? (
-          <>
-            <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-red-400">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
-              On air
-            </p>
-            <h3 dir="auto" className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight text-white break-words">
-              {status.title || 'Starting...'}
-            </h3>
-            <p className="mt-2 text-sm text-slate-400">
-              {[show, `${status.index + 1} of ${status.count}`, `${status.listeners} listening`].filter(Boolean).join(' · ')}
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <button type="button" onClick={() => send({ action: 'skip' })} className={button('secondary', 'md')}>
-                <HiForward className="w-4 h-4" /> Skip
-              </button>
-              {onAir && (
-                <button type="button" aria-expanded={picking} onClick={() => setPicking(!picking)} className={button('secondary', 'md')}>
-                  <HiQueueList aria-hidden="true" className="w-4 h-4" /> Choose track
-                </button>
-              )}
-              <button type="button" onClick={() => send({ action: 'stop' })} className={button('quietDanger', 'md')}>
-                <HiStop className="w-4 h-4" /> Stop stream
-              </button>
-            </div>
-            {picking && onAir && <TrackPicker playlist={onAir} on={status.item} send={send} />}
-            <div className="mx-auto mt-6 flex max-w-md flex-col items-center text-center">
-              <StreamHealth health={status.health} />
-            </div>
-            {status.next.length > 0 && (
-              <p dir="auto" className="mx-auto mt-3 max-w-md text-xs text-slate-500 break-words">
-                Up next: {status.next.map((s) => s.title).join(' · ')}
-              </p>
-            )}
-          </>
-        ) : (
-          <>
-            <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-              <HiSignal aria-hidden="true" className="w-4 h-4" />
-              Off air
-            </p>
-            <h3 className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight text-white">Start a show</h3>
-            <p className="mt-2 text-sm text-slate-400">Everyone with the link hears the playlist, on repeat until you stop it.</p>
-            <GoLive playlists={playlists} send={send} />
-          </>
-        )}
-        <div className="mt-4">
-          <PlannedStart planned={status.planned} playlists={playlists} send={send} />
-        </div>
-        {problem && (
-          <p role="alert" className="mx-auto mt-4 max-w-md text-sm text-red-400">
-            {problem}
+      {status.live ? (
+        <OnAir status={status} playlists={playlists} problem={problem} send={send} />
+      ) : (
+        <div className="px-5 sm:px-8 py-8 sm:py-10 text-center">
+          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+            <HiSignal aria-hidden="true" className="w-4 h-4" />
+            Off air
           </p>
-        )}
-      </div>
+          <h3 className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight text-white">Start a show</h3>
+          <p className="mt-2 text-sm text-slate-400">Everyone with the link hears the playlist, on repeat until you stop it.</p>
+          <GoLive playlists={playlists} send={send} />
+          <div className="mt-4">
+            <PlannedStart planned={status.planned} playlists={playlists} send={send} />
+          </div>
+          {problem && (
+            <p role="alert" className="mx-auto mt-4 max-w-md text-sm text-red-400">
+              {problem}
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-col gap-3 border-t border-white/10 px-5 sm:px-8 py-4 sm:flex-row sm:items-center sm:gap-6">
         <div className="min-w-0 flex-1">
