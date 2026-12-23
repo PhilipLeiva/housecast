@@ -54,9 +54,13 @@ if (url.includes('sleep')) {
   writeFileSync('video.txt', 'hello');
   if (url.includes('two-tracks')) {
     const list = args[args.indexOf('--print-to-file') + 2];
+    const about = args[args.lastIndexOf('--print-to-file') + 2];
     for (const name of ['1 first.mp3', '2 second.mp3']) {
       writeFileSync(name, 'x');
       appendFileSync(list, `${process.cwd()}/${name}\n`);
+      const facts = { webpage_url: `https://me:pw@example.com/${name[0]}`, extractor_key: 'Example', id: `v${name[0]}`, title: name };
+      const dates = { upload_date: '20240229', timestamp: 1709164800, release_date: null };
+      appendFileSync(about, `${JSON.stringify({ filepath: `${process.cwd()}/${name}`, channel: 'Ann', ...facts, ...dates })}\n`);
     }
   }
 }

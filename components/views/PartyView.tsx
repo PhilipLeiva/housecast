@@ -20,6 +20,7 @@ interface Props {
   localFiles: LocalFiles;
   /** False while another tab is shown: the view stays mounted, hidden, and stops polling. */
   active?: boolean;
+  keepHistory?: boolean;
 }
 
 /** The longest the view waits to show everything at once; after it, what has arrived is shown. */
@@ -28,7 +29,12 @@ const SETTLE_MS = 1500;
 const NOTE = 'mb-6 px-1 text-left text-sm text-slate-400';
 
 /** Live radio, the link that shares it, and the playlists that feed it. */
-const Party: React.FC<{ health: Health; player: Player; active: boolean }> = ({ health, player, active }) => {
+const Party: React.FC<{ health: Health; player: Player; active: boolean; keepHistory?: boolean }> = ({
+  health,
+  player,
+  active,
+  keepHistory,
+}) => {
   const playlists = usePlaylists(serverStorage);
   const station = useStation(Boolean(health.stream), active);
   const [files, setFiles] = useState<FileInfo[]>([]);
@@ -60,7 +66,9 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean }> = ({ 
       {!health.stream && <p className={NOTE}>Live radio is not set up on this server. See the README.</p>}
       <div className="space-y-6">
         <LiveStation station={station} playlists={playlists.playlists} />
-        {health.stream && <ListenerRoom playlists={playlists.playlists} livePlaylistId={station.status?.playlistId} room={room} />}
+        {health.stream && (
+          <ListenerRoom playlists={playlists.playlists} livePlaylistId={station.status?.playlistId} room={room} keepSource={keepHistory} />
+        )}
       </div>
       {playlists.available && (
         <PlaylistSection
@@ -75,7 +83,7 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean }> = ({ 
   );
 };
 
-const PartyView: React.FC<Props> = ({ health, reloadHealth, player, localFiles, active = true }) => (
+const PartyView: React.FC<Props> = ({ health, reloadHealth, player, localFiles, active = true, keepHistory }) => (
   <div className="view-enter">
     {health === null && (
       <>
@@ -89,7 +97,7 @@ const PartyView: React.FC<Props> = ({ health, reloadHealth, player, localFiles, 
       (health.authRequired && !health.loggedIn ? (
         <SignInForm title="Sign in to use playlists and live radio" reload={reloadHealth} />
       ) : (
-        <Party health={health} player={player} active={active} />
+        <Party health={health} player={player} active={active} keepHistory={keepHistory} />
       ))}
   </div>
 );

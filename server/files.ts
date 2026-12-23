@@ -5,6 +5,7 @@ import { readdir, realpath, stat } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { EDIT_PREFIX } from './tags.ts';
 import type { ServerConfig } from './config.ts';
+import type { Library } from './library.ts';
 import type { PlaylistStore } from './playlists.ts';
 import { send } from './http.ts';
 
@@ -14,7 +15,10 @@ export interface FileInfo {
   modified: number;
 }
 
-export const createFiles = (cfg: ServerConfig, { playlists, editing }: { playlists: PlaylistStore; editing: Set<string> }) => {
+export const createFiles = (
+  cfg: ServerConfig,
+  { playlists, editing, library }: { playlists: PlaylistStore; editing: Set<string>; library: Library },
+) => {
   /** Deleting moves a file here, inside the downloads folder, so a slip can be undone by moving it back. */
   const TRASH = '.trash';
   const listFiles = async (): Promise<FileInfo[]> => {
@@ -76,6 +80,7 @@ export const createFiles = (cfg: ServerConfig, { playlists, editing }: { playlis
       console.error('Delete:', (e as Error).message);
       return send(res, 500, { error: 'Could not move the file to the trash' });
     }
+    library.trashed(rel, `${TRASH}/${basename(dest)}`);
     // The file is gone either way; a playlist file that cannot be read is left alone rather than rewritten.
     let removedFrom = 0;
     try {

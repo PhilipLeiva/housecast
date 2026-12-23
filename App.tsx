@@ -140,7 +140,14 @@ const App = () => {
           )}
           {(view === 'party' || partyOpened) && (
             <div hidden={view !== 'party'}>
-              <PartyView health={health} reloadHealth={reloadHealth} player={player} localFiles={localFiles} active={view === 'party'} />
+              <PartyView
+                health={health}
+                reloadHealth={reloadHealth}
+                player={player}
+                localFiles={localFiles}
+                active={view === 'party'}
+                keepHistory={config.keepHistory}
+              />
             </div>
           )}
         </main>

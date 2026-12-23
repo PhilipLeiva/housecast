@@ -16,6 +16,7 @@ import { createLookups } from './lookups.ts';
 import { createFiles } from './files.ts';
 import { createPlayback, parseRange } from './playback.ts';
 import { createTagApi } from './tag-api.ts';
+import { createLibrary } from './library.ts';
 import { createLyrics } from './lyrics.ts';
 import { createJobs, type Job } from './jobs.ts';
 import { createLive } from './live.ts';
@@ -91,14 +92,21 @@ export const createApp = (cfg: ServerConfig): App => {
   // ---- the parts: each one is a module that owns its own files and routes ----
   const notes = createNotes(cfg);
   const playlists = createPlaylists(cfg);
-  const runner = createJobs(cfg, { notes });
-  const files = createFiles(cfg, { playlists, editing });
+  const history = createHistory(cfg);
+  const library = createLibrary(cfg, { tools, busy: () => runner.running(), keepsLinks: history.keepsLinks });
+  const runner = createJobs(cfg, {
+    notes,
+    onFiles: (...run) => {
+      library.downloaded(...run);
+      void library.sync();
+    },
+  });
+  const files = createFiles(cfg, { playlists, editing, library });
   const { resolveInside } = files;
   const playback = createPlayback(cfg, { resolveInside, tools });
-  const tagApi = createTagApi({ resolveInside, tools, editing });
+  const tagApi = createTagApi({ resolveInside, tools, editing, onEdited: library.edited });
   const lyrics = createLyrics({ resolveInside });
   const lookups = createLookups(cfg);
-  const history = createHistory(cfg);
   const backupApi = createBackupApi(cfg);
   const cookieView = createCookieView(cfg);
   const live = createLive(cfg, { playlists, resolveInside, tools, runner });
@@ -175,6 +183,7 @@ export const createApp = (cfg: ServerConfig): App => {
     if (path === '/api/linkinfo' && method === 'POST') return await history.linkInfo(req, res);
     if (path === '/api/jobs' && method === 'GET') return runner.handleList(res);
     if (path === '/api/jobs' && method === 'POST') return await runner.handleStart(req, res);
+    if (path === '/api/library' && method === 'GET') return await library.handle(res);
     if (path === '/api/files' && method === 'GET') return send(res, 200, await files.list());
     if (path === '/api/file' && method === 'GET') {
       const rel = new URL(req.url ?? '', 'http://x').searchParams.get('path') ?? '';
@@ -249,9 +258,10 @@ export const createApp = (cfg: ServerConfig): App => {
       live.close();
       playback.close();
       server.closeAllConnections();
-      server.close(() => ok());
+      server.close(() => void library.close().then(ok));
     });
 
+  void library.sync();
   live.resume(); // last: it looks up files at once, with what is set up above
   return { server, listener, jobs: runner.jobs, close };
 };

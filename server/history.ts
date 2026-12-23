@@ -21,6 +21,15 @@ export const createHistory = (cfg: ServerConfig) => {
   const readHistory = (): HistoryEntry[] =>
     existsSync(historyFile) ? parseHistory(JSON.parse(readFileSync(historyFile, 'utf8')) as unknown) : [];
 
+  /** Links are being remembered: with "Keep history" off and the list cleared there are none. */
+  const keepsLinks = (): boolean => {
+    try {
+      return Boolean(historyFile) && readHistory().length > 0;
+    } catch {
+      return false;
+    }
+  };
+
   /** GET: the list. POST one change (`add`, `info`, `pin`, `remove`, `clear`); the server applies it to its own copy. */
   const handleHistory = async (req: IncomingMessage, res: ServerResponse) => {
     if (!historyFile) return send(res, 404, { error: 'No data folder to keep history in' });
@@ -113,5 +122,5 @@ export const createHistory = (cfg: ServerConfig) => {
     }
   };
 
-  return { handle: handleHistory, thumb: handleThumb, linkInfo: handleLinkInfo };
+  return { keepsLinks, handle: handleHistory, thumb: handleThumb, linkInfo: handleLinkInfo };
 };

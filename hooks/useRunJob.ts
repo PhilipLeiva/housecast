@@ -13,7 +13,7 @@ export interface RunJob {
   made: string[];
   error: string | null;
   /** Start a run. Resolves true once the container accepted it. */
-  start: (config: CommandConfig, useCookies: boolean) => Promise<boolean>;
+  start: (config: CommandConfig & { keepHistory?: boolean }, useCookies: boolean) => Promise<boolean>;
   /** Show an earlier run, and follow it if it is still going. */
   open: (job: JobSummary) => Promise<void>;
   /** The panel on screen says what to do when a run ends (reload its file list); null when none is. */
@@ -54,7 +54,7 @@ export const useRunJob = (): RunJob => {
   }, []);
 
   const start = useCallback(
-    async (config: CommandConfig, useCookies: boolean) => {
+    async (config: CommandConfig & { keepHistory?: boolean }, useCookies: boolean) => {
       setError(null);
       setLines([]);
       setMade([]);

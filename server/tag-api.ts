@@ -11,7 +11,18 @@ import type { Tools } from './tags.ts';
 /** Lyrics make a tag save much larger than the other tags: 20,000 characters, each up to six bytes once JSON-escaped. */
 const TAG_BODY_LIMIT = 160 * 1024;
 
-export const createTagApi = ({ resolveInside, tools, editing }: { resolveInside: ResolveInside; tools: Tools; editing: Set<string> }) => {
+export const createTagApi = ({
+  resolveInside,
+  tools,
+  editing,
+  onEdited,
+}: {
+  resolveInside: ResolveInside;
+  tools: Tools;
+  editing: Set<string>;
+  /** A file was saved, by its path in the downloads folder. */
+  onEdited?: (rel: string) => void;
+}) => {
   /** GET/POST /api/tags and GET /api/artwork for one media file inside the download directory. */
   const handleTags = async (req: IncomingMessage, res: ServerResponse, path: string, rel: string) => {
     if (!mediaType(rel)) return send(res, 415, { error: 'Not a playable media file' });
@@ -60,7 +71,9 @@ export const createTagApi = ({ resolveInside, tools, editing }: { resolveInside:
         if (editing.has(found.real)) return send(res, 409, { error: 'This file is already being saved' });
         editing.add(found.real);
         try {
-          return send(res, 200, await writeArtwork(tools, found.real, image));
+          const saved = await writeArtwork(tools, found.real, image);
+          onEdited?.(rel);
+          return send(res, 200, saved);
         } finally {
           editing.delete(found.real);
         }
@@ -76,7 +89,9 @@ export const createTagApi = ({ resolveInside, tools, editing }: { resolveInside:
       if (editing.has(found.real)) return send(res, 409, { error: 'This file is already being saved' });
       editing.add(found.real);
       try {
-        return send(res, 200, await writeTags(tools, found.real, changes));
+        const saved = await writeTags(tools, found.real, changes);
+        onEdited?.(rel);
+        return send(res, 200, saved);
       } finally {
         editing.delete(found.real);
       }

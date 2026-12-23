@@ -18,7 +18,8 @@ const RequestRow: React.FC<{
   request: SongRequest;
   playlistId: string;
   send: (command: PartyCommand) => Promise<boolean>;
-}> = ({ request, playlistId, send }) => {
+  keepSource?: boolean;
+}> = ({ request, playlistId, send, keepSource }) => {
   const [text, setText] = useState(request.text);
   const open = request.state === 'waiting' || request.state === 'failed';
   return (
@@ -34,7 +35,7 @@ const RequestRow: React.FC<{
           className="flex flex-wrap items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void send({ action: 'approve', id: request.id, text, playlistId });
+            void send({ action: 'approve', id: request.id, text, playlistId, keepSource });
           }}
         >
           <input
@@ -62,6 +63,8 @@ interface Props {
   livePlaylistId?: string;
   /** The chat, requests and people, kept by the Party view so they load with the rest of it. */
   room: PartyRoom;
+  /** "Keep history": whether an approved request's file may keep its link. */
+  keepSource?: boolean;
 }
 
 /** The host's side of the listener page: who is there, the chat, and song requests to approve. */
@@ -70,7 +73,7 @@ const HEADING = 'text-sm font-semibold text-slate-200';
 const SUMMARY =
   'flex items-center gap-3 px-5 sm:px-8 py-4 text-sm cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400';
 
-const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room }) => {
+const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSource }) => {
   const { status, error, send } = room;
   const [line, setLine] = useState('');
   const [chosen, setChosen] = useState('');
@@ -153,7 +156,7 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room }) => {
           {open.length + answered.length > 0 && (
             <ul aria-label="Song requests" className="divide-y divide-white/10">
               {[...open, ...answered.reverse()].map((r) => (
-                <RequestRow key={r.id} request={r} playlistId={playlistId} send={send} />
+                <RequestRow key={r.id} request={r} playlistId={playlistId} send={send} keepSource={keepSource} />
               ))}
             </ul>
           )}

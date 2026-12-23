@@ -120,13 +120,14 @@ export const createLive = (
   };
 
   /** Download a listener's request and put it in the playlist, next up if that playlist is on. Throws if it cannot start. */
-  const approveRequest = (id: number, from: string, text: string, playlistId: string) => {
+  const approveRequest = (id: number, from: string, text: string, playlistId: string, keepSource: boolean) => {
     const run: RunRequest = {
       ...parseRunRequest({
         url: isLink(text) ? text : 'https://www.youtube.com/',
         isAudioOnly: true,
         embedMetadata: true,
         embedThumbnail: true,
+        keepSource,
       }),
       // One song, even if the link turns out to be a whole playlist.
       ...{ playlistMode: 'single', playlistItems: '1', stripUrlParams: isLink(text) },
@@ -164,6 +165,7 @@ export const createLive = (
       id?: unknown;
       text?: unknown;
       playlistId?: unknown;
+      keepSource?: unknown;
       settings?: { chat?: unknown; requests?: unknown; upNext?: unknown; ratings?: unknown };
     } | null;
     try {
@@ -193,7 +195,7 @@ export const createLive = (
           return send(res, 400, { error: 'Choose a playlist for it' });
         if (busy()) return send(res, 429, { error: 'Too many running jobs. Try again when one has finished.' });
         try {
-          approveRequest(asked.id, asked.from, text, body?.playlistId as string);
+          approveRequest(asked.id, asked.from, text, body?.playlistId as string, body?.keepSource !== false);
         } catch (e) {
           return send(res, 400, { error: (e as Error).message });
         }

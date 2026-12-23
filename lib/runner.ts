@@ -82,7 +82,7 @@ export const fetchHealth = async (signal?: AbortSignal): Promise<Health | null> 
 };
 
 /** Only these fields are sent: paths and binaries are fixed by the container. */
-export const startJob = async (config: CommandConfig, useCookiesFile = false): Promise<{ id: string }> => {
+export const startJob = async (config: CommandConfig & { keepHistory?: boolean }, useCookiesFile = false): Promise<{ id: string }> => {
   const body = {
     url: config.url,
     isAudioOnly: config.isAudioOnly,
@@ -106,6 +106,7 @@ export const startJob = async (config: CommandConfig, useCookiesFile = false): P
     proxy: config.proxy,
     userAgent: config.userAgent,
     useCookiesFile,
+    keepSource: config.keepHistory,
   };
   const res = await fetch('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));

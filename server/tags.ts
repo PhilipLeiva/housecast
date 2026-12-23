@@ -52,6 +52,9 @@ const allTags = (p: Probe): Record<string, string> => {
   return out;
 };
 
+/** Every tag of a file by its own name, also those the tag editor does not show (such as `purl`, the page it came from). */
+export const readAllTags = async (tools: Tools, file: string): Promise<Record<string, string>> => allTags(await probe(tools, file));
+
 const pictureStream = (p: Probe) =>
   p.streams.find((s) => s.disposition?.attached_pic === 1) ??
   p.streams.find((s) => Object.entries(s.tags ?? {}).some(([k, v]) => k.toLowerCase() === 'mimetype' && v.startsWith('image/')));

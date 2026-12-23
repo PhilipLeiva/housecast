@@ -42,7 +42,7 @@ const CHEVRON = 'w-4 h-4 shrink-0 text-slate-400 transition-transform duration-3
 const OLD_YTDLP_DAYS = 90;
 
 interface Props {
-  config: CommandConfig;
+  config: CommandConfig & { keepHistory?: boolean };
   health: Health | null | undefined;
   reload: () => void;
   player: Player;

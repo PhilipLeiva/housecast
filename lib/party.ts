@@ -51,7 +51,7 @@ export type PartyCommand =
   | { action: 'say'; text: string }
   | { action: 'delete' | 'decline'; id: number }
   | { action: 'settings'; settings: PartySettings }
-  | { action: 'approve'; id: number; text: string; playlistId: string };
+  | { action: 'approve'; id: number; text: string; playlistId: string; /** False while "Keep history" is off. */ keepSource?: boolean };
 
 /** One line of plain text: no control characters, and none of the marks that reorder or hide the text around them. */
 export const cleanLine = (raw: unknown, max: number): string =>

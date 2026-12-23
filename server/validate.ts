@@ -32,7 +32,11 @@ const text = (v: unknown, name: string, valid: (s: string) => boolean): string =
   return v;
 };
 
-export type RunRequest = YtDlpOptions & { useCookiesFile: boolean };
+export type RunRequest = YtDlpOptions & {
+  useCookiesFile: boolean;
+  /** False while "Keep history" is off: the record of each file then says when, but not from where. */
+  keepSource: boolean;
+};
 
 export const parseRunRequest = (body: unknown): RunRequest => {
   if (typeof body !== 'object' || body === null) throw new ValidationError('Body must be a JSON object');
@@ -64,6 +68,7 @@ export const parseRunRequest = (body: unknown): RunRequest => {
     enableRemoteSolvers: bool(b.enableRemoteSolvers, 'enableRemoteSolvers'),
     outputTemplate: template,
     useCookiesFile: bool(b.useCookiesFile, 'useCookiesFile'),
+    keepSource: b.keepSource === undefined || bool(b.keepSource, 'keepSource'),
     videoQuality: oneOf(b.videoQuality, VIDEO_QUALITIES, 'best', 'videoQuality'),
     videoContainer: oneOf(b.videoContainer, VIDEO_CONTAINERS, 'auto', 'videoContainer'),
     playlistMode: oneOf(b.playlistMode, PLAYLIST_MODES, 'default', 'playlistMode'),

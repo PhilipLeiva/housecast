@@ -6,6 +6,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSyn
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { argValues, buildYtDlpArgs } from '../lib/args.ts';
+import { parseReport, REPORT_FIELDS, type Report } from '../lib/library.ts';
 import { mediaType } from '../lib/media.ts';
 import { send } from './http.ts';
 import { readJson } from './json.ts';
@@ -47,13 +48,19 @@ export interface Job {
   /** Private copy of cookies.txt for this run: yt-dlp rewrites the file it is given, and the mounted one is read-only. */
   cookiesCopy?: string;
   listeners: Set<ServerResponse>;
+  /** Whether the record of each file may say where it came from. */
+  keepSource?: boolean;
   /** Called once when the run is over, whatever the outcome. */
   onEnd?: (job: Job) => void;
 }
 
 const isStatus = (v: unknown): v is Status => v === 'running' || v === 'done' || v === 'failed' || v === 'cancelled';
 
-export const createJobs = (cfg: ServerConfig, { notes }: { notes: NoteStore }) => {
+/** `onFiles` hears of the files of every run, whatever its outcome, with what yt-dlp says about them. */
+export const createJobs = (
+  cfg: ServerConfig,
+  { notes, onFiles }: { notes: NoteStore; onFiles?: (reports: Report[], startedAt: number, keepSource: boolean) => void },
+) => {
   const jobs = new Map<string, Job>();
   // ---- persistence ----
   const jobsFile = cfg.dataDir ? join(cfg.dataDir, 'jobs.json') : '';
@@ -116,18 +123,29 @@ export const createJobs = (cfg: ServerConfig, { notes }: { notes: NoteStore }) =
 
   /** yt-dlp appends each finished file's path here (--print-to-file). */
   const producedList = (id: string) => join(tmpdir(), `dlc-files-${id}`);
-  const collectFiles = (job: Job) => {
+  /** The same, with what the site says about each: one JSON object per line. */
+  const reportList = (id: string) => join(tmpdir(), `dlc-about-${id}`);
+  const linesOf = (file: string): string[] => {
     try {
-      const paths = readFileSync(producedList(job.id), 'utf8')
-        .split(/\r?\n/)
-        .filter(Boolean)
-        .map((line) => relative(cfg.downloadDir, resolve(cfg.downloadDir, line)).split(sep).join('/'))
-        .filter((path) => !path.startsWith('../') && mediaType(path));
-      job.files = [...new Set(paths)];
-      rmSync(producedList(job.id), { force: true });
+      return readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean);
     } catch {
-      // Nothing was finished.
+      return []; // nothing was finished
+    } finally {
+      rmSync(file, { force: true });
     }
+  };
+  const inLibrary = (path: string) => relative(cfg.downloadDir, resolve(cfg.downloadDir, path)).split(sep).join('/');
+  const usable = (path: string) => !path.startsWith('../') && Boolean(mediaType(path));
+  const collectFiles = (job: Job) => {
+    job.files = [...new Set(linesOf(producedList(job.id)).map(inLibrary).filter(usable))];
+    const about = new Map<string, Report>();
+    for (const line of linesOf(reportList(job.id))) {
+      const report = parseReport(line);
+      if (report) about.set(inLibrary(report.path), report);
+    }
+    // A file without a usable report still counts as downloaded.
+    const reports = job.files.map((path) => ({ about: {}, ...about.get(path), path }));
+    onFiles?.(reports, job.startedAt, job.keepSource !== false);
   };
 
   /** Failed tries for this link since it last downloaded, across this job and earlier ones. Cancelled runs do not count. */
@@ -190,10 +208,11 @@ export const createJobs = (cfg: ServerConfig, { notes }: { notes: NoteStore }) =
     }, KILL_GRACE_MS).unref();
   };
 
+  const running = () => [...jobs.values()].some((j) => j.status === 'running');
   const busy = () => [...jobs.values()].filter((j) => j.status === 'running').length >= cfg.maxRunning;
   const startJob = (body: unknown): Job => launch(parseRunRequest(body)); // throws on invalid input
 
-  const launch = ({ useCookiesFile, ...opts }: RunRequest, onEnd?: Job['onEnd']): Job => {
+  const launch = ({ useCookiesFile, keepSource, ...opts }: RunRequest, onEnd?: Job['onEnd']): Job => {
     if (useCookiesFile && !(cfg.cookiesFile && existsSync(cfg.cookiesFile))) throw new Error('No cookies file is mounted in the container');
     const id = randomUUID();
     let cookiesCopy: string | undefined;
@@ -202,7 +221,10 @@ export const createJobs = (cfg: ServerConfig, { notes }: { notes: NoteStore }) =
       copyFileSync(cfg.cookiesFile, cookiesCopy);
       chmodSync(cookiesCopy, 0o600);
     }
-    const report = ['--print-to-file', 'after_move:filepath', producedList(id)];
+    const report = [
+      ...['--print-to-file', 'after_move:filepath', producedList(id)],
+      ...['--print-to-file', `after_move:%(.{${REPORT_FIELDS.join(',')}})j`, reportList(id)],
+    ];
     const argv = [
       ...cfg.ytDlpPrefix,
       '--newline',
@@ -229,6 +251,7 @@ export const createJobs = (cfg: ServerConfig, { notes }: { notes: NoteStore }) =
       files: [],
       listeners: new Set(),
       cookiesCopy,
+      keepSource,
       onEnd,
     };
     jobs.set(job.id, job);
@@ -363,7 +386,7 @@ export const createJobs = (cfg: ServerConfig, { notes }: { notes: NoteStore }) =
     }
   };
 
-  return { jobs, launch, busy, handleList, handleStart, handleOne, stopAll };
+  return { jobs, launch, busy, running, handleList, handleStart, handleOne, stopAll };
 };
 
 export type JobRunner = ReturnType<typeof createJobs>;
