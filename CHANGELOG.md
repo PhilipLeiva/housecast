@@ -39,6 +39,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Notes tab: the same grouped style. Your notes fill one card, with whether they are saved at its foot; the links found in them follow as a list, each with its state and larger Use and Run here buttons.
 
 ### Fixed
+- Listener page: no more white strip behind the status bar on an iPhone.
 - Library on a phone: file names were squeezed into a few letters a line beside the buttons. The buttons now sit under the name when there is no room.
 - Player: removing or moving a track near the top of a long queue froze the page (12 seconds at 500 tracks, longer with more). It is instant now, also with thousands of tracks.
 - Visiting another tab while a download runs no longer loses it: back on the Download tab the progress, the log and the final status are still there.

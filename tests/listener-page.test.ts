@@ -486,6 +486,19 @@ describe('listener page, settings', () => {
     expect(document.getElementById('keep-none')!.hidden).toBe(false);
   });
 
+  it('colours the strip behind the phone status bar like the page, never white', async () => {
+    expect(LISTENER_PAGE).toContain('var(--c3,#4c1d95)) var(--c1,#1b1033);'); // a gradient alone leaves the canvas white
+    expect(LISTENER_PAGE).toContain('<meta name="color-scheme" content="dark">');
+    await open(live);
+    const theme = () => /name="theme-color" content="([^"]+)"/.exec(document.head.innerHTML)![1];
+    tintTo(0, 0, 255);
+    expect(theme()).toBe(document.body.style.getPropertyValue('--c1'));
+    box('colours').checked = false;
+    box('colours').dispatchEvent(new Event('change'));
+    expect(theme()).toBe('#1b1033');
+    vi.restoreAllMocks();
+  });
+
   it('turns the cover colours off and on, and remembers the choice', async () => {
     await open(live);
     expect(box('colours').checked).toBe(true);
