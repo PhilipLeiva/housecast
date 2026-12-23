@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- **Search** in the Library, in an open playlist and in the player's queue, by file name, artist or title. A searched playlist plays what it shows.
 - **Upload** your own sound and video files on the Library tab, with **Add files** or by dropping them on the list: progress, cancel, and a history on the History tab, where uploads and downloads can be filtered. A file you already have is not added twice and nothing is overwritten. Up to 2 GB a file (`UPLOAD_MAX_MB`). Needs the container.
 - **Library** tab: the files in the container have a place of their own, beside Party and Download. It lists the newest 5,000 files (was 500, in no useful order) and says when there are more. After a download, **Show in Library** opens it with the new files on top. Without the container, this is where you open files from your computer and keep playlists.
 - Live stream: **Crossfade** on the Party tab blends the end of each track into the next, over 3, 6 or 9 seconds. Off by default, and then nothing changes. With it on, Skip and Choose track fade out in about a second. Tracks shorter than two fades are played whole.

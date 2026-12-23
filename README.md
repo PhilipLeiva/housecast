@@ -30,7 +30,7 @@ Housecast writes a `yt-dlp` command for you to review and run in your own termin
 
 **Housecast** started as a way to write `yt-dlp` commands without memorising its options, and has grown into a small home for your own audio: a library you can play, tag and put in playlists, and a private radio for friends.
 
-* **Library:** play your files in the browser, edit tags and cover art, find lyrics, keep playlists and export them as M3U8.
+* **Library:** play and search your files in the browser, edit tags and cover art, find lyrics, keep playlists and export them as M3U8.
 * **Radio:** go live from a playlist and share a secret listen link. Listeners need no account and get chat, reactions, song requests (which you approve) and a choice of sound quality. It runs from your own machine and is for people you invite.
 * **Command builder:** visually configure a download and get a safely quoted `yt-dlp` command to review and run. In the Docker container a **Run here** button runs it for you.
 
