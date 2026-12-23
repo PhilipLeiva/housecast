@@ -120,7 +120,7 @@ const FileList: React.FC<Props> = ({ files, marked, player, playlists, onDelete 
                       playable.indexOf(f),
                     )
                   }
-                  className="group flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer"
+                  className="group flex min-w-0 flex-[1_1_13rem] items-center gap-3 text-left cursor-pointer"
                 >
                   <span className={TILE}>
                     <Thumb src={trackFromFile(f.path).artworkUrl} />
@@ -135,51 +135,54 @@ const FileList: React.FC<Props> = ({ files, marked, player, playlists, onDelete 
                   {text}
                 </button>
               ) : (
-                <div className="flex min-w-0 flex-1 items-center gap-3" title={f.path}>
+                <div className="flex min-w-0 flex-[1_1_13rem] items-center gap-3" title={f.path}>
                   <span className={TILE}>
                     <HiDocument aria-hidden="true" className="w-4 h-4 text-slate-500" />
                   </span>
                   {text}
                 </div>
               )}
-              {media && (
-                <button
-                  type="button"
-                  onClick={() => enqueue(f.path)}
-                  aria-label={`Add ${f.path} to queue`}
-                  title={added === f.path ? 'Added to queue' : 'Add to queue'}
-                  className={iconButton(added === f.path ? 'text-emerald-300' : undefined)}
-                >
-                  {added === f.path ? <HiCheck className="panel-swap w-5 h-5" /> : <HiPlus className="w-5 h-5" />}
-                </button>
-              )}
-              {media && playlists?.available && (
-                <button
-                  type="button"
-                  onClick={() => setPicking(picking === f.path ? null : f.path)}
-                  aria-expanded={picking === f.path}
-                  aria-label={`Add ${f.path} to a playlist`}
-                  title="Add to playlist"
-                  className={ICON_BUTTON}
-                >
-                  <HiQueueList className="w-5 h-5" />
-                </button>
-              )}
-              <a href={fileUrl(f.path)} download aria-label={`Download ${f.path}`} title="Download" className={ICON_BUTTON}>
-                <HiArrowDownTray className="w-5 h-5" />
-              </a>
-              {onDelete && (
-                <button
-                  type="button"
-                  onClick={() => setConfirming(confirming === f.path ? null : f.path)}
-                  aria-expanded={confirming === f.path}
-                  aria-label={`Delete ${f.path}`}
-                  title="Move to trash"
-                  className={ICON_BUTTON}
-                >
-                  <HiTrash className="w-5 h-5" />
-                </button>
-              )}
+              {/* A narrow screen has no room beside the name: these then take a line of their own. */}
+              <span className="ml-auto flex items-center gap-1">
+                {media && (
+                  <button
+                    type="button"
+                    onClick={() => enqueue(f.path)}
+                    aria-label={`Add ${f.path} to queue`}
+                    title={added === f.path ? 'Added to queue' : 'Add to queue'}
+                    className={iconButton(added === f.path ? 'text-emerald-300' : undefined)}
+                  >
+                    {added === f.path ? <HiCheck className="panel-swap w-5 h-5" /> : <HiPlus className="w-5 h-5" />}
+                  </button>
+                )}
+                {media && playlists?.available && (
+                  <button
+                    type="button"
+                    onClick={() => setPicking(picking === f.path ? null : f.path)}
+                    aria-expanded={picking === f.path}
+                    aria-label={`Add ${f.path} to a playlist`}
+                    title="Add to playlist"
+                    className={ICON_BUTTON}
+                  >
+                    <HiQueueList className="w-5 h-5" />
+                  </button>
+                )}
+                <a href={fileUrl(f.path)} download aria-label={`Download ${f.path}`} title="Download" className={ICON_BUTTON}>
+                  <HiArrowDownTray className="w-5 h-5" />
+                </a>
+                {onDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(confirming === f.path ? null : f.path)}
+                    aria-expanded={confirming === f.path}
+                    aria-label={`Delete ${f.path}`}
+                    title="Move to trash"
+                    className={ICON_BUTTON}
+                  >
+                    <HiTrash className="w-5 h-5" />
+                  </button>
+                )}
+              </span>
               {confirming === f.path && (
                 <div
                   role="group"

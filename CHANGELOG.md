@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- **Upload** your own sound and video files on the Library tab, with **Add files** or by dropping them on the list: progress, cancel, and a history on the History tab, where uploads and downloads can be filtered. A file you already have is not added twice and nothing is overwritten. Up to 2 GB a file (`UPLOAD_MAX_MB`). Needs the container.
 - **Library** tab: the files in the container have a place of their own, beside Party and Download. It lists the newest 5,000 files (was 500, in no useful order) and says when there are more. After a download, **Show in Library** opens it with the new files on top. Without the container, this is where you open files from your computer and keep playlists.
 - Live stream: **Crossfade** on the Party tab blends the end of each track into the next, over 3, 6 or 9 seconds. Off by default, and then nothing changes. With it on, Skip and Choose track fade out in about a second. Tracks shorter than two fades are played whole.
 - Library: each file shows its artist and title from its tags, or its name when it has no title. Hovering shows the file name. No file is renamed.
@@ -37,6 +38,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Notes tab: the same grouped style. Your notes fill one card, with whether they are saved at its foot; the links found in them follow as a list, each with its state and larger Use and Run here buttons.
 
 ### Fixed
+- Library on a phone: file names were squeezed into a few letters a line beside the buttons. The buttons now sit under the name when there is no room.
 - Player: removing or moving a track near the top of a long queue froze the page (12 seconds at 500 tracks, longer with more). It is instant now, also with thousands of tracks.
 - Visiting another tab while a download runs no longer loses it: back on the Download tab the progress, the log and the final status are still there.
 - Timed lyrics now follow the music on the listener page. It only showed the lyrics tag as plain text; it now reads the `.lrc` file beside the track like the host's player, lights the line being sung, and keeps it in view (scroll it yourself and it waits 5 seconds).
