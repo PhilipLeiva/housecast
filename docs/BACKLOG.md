@@ -309,6 +309,12 @@ Decided 2026-12-22 by the owner: changes to a playlist reach the show that is pl
 | 143 | Radio: skip to a chosen track | M | sonnet | Added 2026-12-22. The host can only skip to the next track. While a show is on, let the host pick any track of its playlist to play now: a new `/api/stream` action beside `skip`. Settle what happens to approved requests waiting to play next, and show which track is on. Listeners never get this: they do not choose the music ([POSITIONING.md](POSITIONING.md#live-stream-of-your-own-playlists)). |
 | 144 | Party playlists: add tracks from the Party tab | M | sonnet | Added 2026-12-22. An open playlist can only be reordered and trimmed; adding means going to the Download tab and using the playlist button beside a file. Add an "Add tracks" button that lists the downloaded files with a search and lets the host tick several. `addToPlaylist` takes one file, so add a change for several at once. They join the show on air at their place in the list (#145). |
 
+## P2: library records
+
+| # | Item | Size | Model | Notes |
+|---|------|------|-------|-------|
+| 146 | Keep a record of each file: dates and where it came from | M | opus | Added 2026-12-22. For later functions such as sorting by date, "recently added", smart playlists, finding duplicates and subscriptions (#117). Today the library only knows a file's path, size and modified time; what yt-dlp knows is gone once a download ends, so every download made before this is built has to be filled in afterwards, if it can be. Record per file: upload date and release date (from the site), downloaded at, first seen (for files not downloaded here), last edited here, source link, site, video id and channel. Suggested: a `DATA_DIR/library.json` written by the server when a job ends, beside the finished path it already collects (`--print-to-file` in `server/jobs.ts`). Settle first: how a record follows a file that is renamed, moved, deleted or restored; dates as UTC, and "unknown" kept apart from a guess; a one-time fill for existing files from their tags and modified time, marked as such; and privacy: links are kept only in the container, never sent to listeners, and "Keep history" off must be respected ([POSITIONING.md](POSITIONING.md)). Recording only; each function that uses it is its own item. |
+
 ## P2: subscriptions
 
 | # | Item | Size | Model | Notes |
