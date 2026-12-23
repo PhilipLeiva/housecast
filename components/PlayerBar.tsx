@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { syncStripColor } from '../lib/stripColor';
 import {
   HiArrowsPointingIn,
   HiArrowsPointingOut,
@@ -213,6 +214,10 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
+  // The full window covers the page, so the strip behind a phone's status bar takes its color.
+  const covered = size === 'full' && Boolean(current);
+  useEffect(syncStripColor, [covered]);
+
   if (!current) return null;
   const playingConverted = convert.ready && Boolean(current.file);
   const src = playingConverted ? convertedUrl(current.file!) : current.src;
@@ -331,7 +336,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   return (
     <section
       aria-label="Player"
-      className={`text-xs ${full ? 'player-rise fixed inset-0 z-50 overflow-hidden bg-slate-950' : 'sticky bottom-0 z-30 border-t border-slate-700 bg-slate-900/95 backdrop-blur'}`}
+      className={`text-xs ${full ? 'player-full player-rise fixed inset-0 z-50 overflow-hidden bg-slate-950' : 'sticky bottom-0 z-30 border-t border-slate-700 bg-slate-900/95 backdrop-blur'}`}
     >
       {backdrop && (
         <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">

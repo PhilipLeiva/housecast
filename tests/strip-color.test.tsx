@@ -1,0 +1,45 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'vitest';
+import { stripColor, syncStripColor } from '../lib/stripColor';
+
+const root = document.documentElement;
+const tinted = (from: '' | 'tab') => {
+  root.style.setProperty('--cover-c1', '#64200a');
+  root.setAttribute('data-cover', from);
+};
+
+afterEach(() => {
+  root.removeAttribute('data-cover');
+  root.removeAttribute('style');
+  document.head.innerHTML = '';
+  document.body.innerHTML = '';
+});
+
+describe('the strip behind a phone status bar', () => {
+  it('takes the color the page has at its top', () => {
+    expect(stripColor()).toBe('#2e1065');
+    tinted('tab');
+    expect(stripColor()).toBe('#64200a');
+    document.body.innerHTML = '<div class="cover-dim"></div>'; // the Dark theme
+    expect(stripColor()).toBe('#3a1920');
+    tinted(''); // a cover on air is shown as it is in both themes
+    expect(stripColor()).toBe('#64200a');
+    document.body.innerHTML = '<section class="player-full"></section>';
+    expect(stripColor()).toBe('#020618');
+  });
+
+  it('is written to theme-color', () => {
+    document.head.innerHTML = '<meta name="theme-color" content="#000000">';
+    tinted('tab');
+    syncStripColor();
+    expect(document.querySelector('meta')!.content).toBe('#64200a');
+  });
+
+  it('is given to the body too, which the page covers with a color of its own', () => {
+    const css = readFileSync('index.css', 'utf8');
+    expect(css).toMatch(/:root\[data-cover\] body \{\s*background-color: var\(--cover-c1\);/);
+    expect(readFileSync('App.tsx', 'utf8')).toContain('min-h-screen flex flex-col bg-zinc-900');
+    expect(readFileSync('index.html', 'utf8')).toContain('<meta name="color-scheme" content="dark" />');
+  });
+});

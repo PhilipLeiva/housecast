@@ -10,6 +10,22 @@ body {
   color: #f8fafc;
 }
 
+/*
+ * The body's color is what a phone paints behind its status bar (and past the ends of the page), so it is the color the
+ * page has at its top. The page itself is opaque over it (App.tsx). lib/stripColor.ts says the same to `theme-color`.
+ */
+:root[data-cover] body {
+  background-color: var(--cover-c1);
+}
+
+:root[data-cover='tab']:has(.cover-dim) body {
+  background-color: color-mix(in srgb, var(--cover-c1) 40%, #1e152e);
+}
+
+body:has(.player-full) {
+  background-color: #020618 !important; /* slate-950 */
+}
+
 @layer utilities {
   @keyframes shimmer {
     from {

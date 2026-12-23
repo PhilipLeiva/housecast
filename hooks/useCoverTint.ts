@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react';
 import { paletteOf, type Palette } from '../lib/palette';
+import { syncStripColor } from '../lib/stripColor';
 import { tabPalette, type Tab, type TabPalette } from '../lib/tabColors';
 
 const SIDE = 48;
@@ -28,6 +29,7 @@ const paint = (palette: TabPalette, from: '' | 'tab') => {
   const page = root();
   for (const name of NAMES) page.style.setProperty(`--cover-${name}`, palette[name]);
   page.setAttribute('data-cover', from);
+  syncStripColor();
   page.setAttribute('data-fading', '');
   clearTimeout(fading);
   fading = setTimeout(() => page.removeAttribute('data-fading'), FADE_MS);
@@ -38,6 +40,7 @@ const clear = () => {
   if (tabColors) return paint(tabColors, 'tab');
   root().removeAttribute('data-cover');
   for (const name of NAMES) root().style.removeProperty(`--cover-${name}`);
+  syncStripColor();
 };
 
 /** Give the page the colors of the open tab. A cover on air goes before them (useCoverTint). */

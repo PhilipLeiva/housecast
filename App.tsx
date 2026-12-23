@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Footer from './components/Footer';
 import type { PreviewSite } from './components/LinkPreview';
 import Header, { type MainView, type View } from './components/Header';
@@ -19,6 +19,7 @@ import { useRunJob } from './hooks/useRunJob';
 import { useSettings } from './hooks/useSettings';
 import { useUploads } from './hooks/useUploads';
 import { useResolvedTheme } from './hooks/useTheme';
+import { syncStripColor } from './lib/stripColor';
 import type { HistoryEntry } from './lib/history';
 
 const App = () => {
@@ -66,6 +67,7 @@ const App = () => {
   const [previewSites, setPreviewSites] = useState<PreviewSite[]>([]);
   const resolvedTheme = useResolvedTheme(config.theme);
   useTabTint(view);
+  useEffect(syncStripColor, [resolvedTheme]); // the Dark theme dims the colors, so the strip changes too
 
   /** Put back a link and the options it was used with. The settings that are not about the link stay as they are. */
   const reuse = (e: HistoryEntry) => {
@@ -75,7 +77,7 @@ const App = () => {
 
   return (
     <div
-      className={`min-h-screen flex flex-col ${resolvedTheme === 'dark' ? 'bg-gradient-to-br from-violet-950/25 via-violet-950/25 to-violet-600/25' : 'bg-gradient-to-br from-violet-950 via-violet-950 to-violet-600'} text-violet-100 font-sans selection:bg-blue-500/30`}
+      className={`min-h-screen flex flex-col bg-zinc-900 ${resolvedTheme === 'dark' ? 'bg-gradient-to-br from-violet-950/25 via-violet-950/25 to-violet-600/25' : 'bg-gradient-to-br from-violet-950 via-violet-950 to-violet-600'} text-violet-100 font-sans selection:bg-blue-500/30`}
     >
       {/* The colors of the open tab, or of the cover on air while the Party tab shows a live show (hooks/useCoverTint.ts). */}
       <div aria-hidden="true" className={`cover-backdrop ${resolvedTheme === 'dark' ? 'cover-dim' : ''}`} />
