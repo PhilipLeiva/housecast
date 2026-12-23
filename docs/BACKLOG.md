@@ -353,6 +353,85 @@ Decided 2026-12-22 by the owner: changes to a playlist reach the show that is pl
 | `sc_trans` | Reported as no longer supported; newest build found is from 2011. |
 | `sc_serv` instead of Icecast | Does not mix tracks, and is closed source. |
 
+## P1: uploads, and downloading as a plugin
+
+Asked for 2026-12-23 by the owner: files can be uploaded, and downloading becomes a plugin that can be installed later. Settings gets one menu for the app and one per plugin. Build in this order; each step can be released alone.
+
+| # | Item | Size | Model | Notes |
+|---|------|------|-------|-------|
+| 161 | Library tab: the file list gets its own place | M | sonnet | The list sits inside the Download page (`RunPanel`), so it would disappear with the plugin. Move it to a new main tab, Library, and lift the limit of 500 files. Planned below. |
+| 162 | Upload files into the library | M | sonnet | Button and drag and drop on the Library tab, with progress. Needs #161. Planned below. |
+| 163 | Downloading as a plugin: the server part | L | opus | Move jobs, link check, history and cookies to `plugins/download/` behind a small plugin contract. Nothing changes for the user. Planned below. |
+| 164 | Downloading as a plugin: the page part, with a Settings menu per plugin | L | opus | Download and History tabs, Help sections and settings come from the plugin. Moves saved settings to a new format. Needs #161 and #163. Planned below. |
+| 165 | Install or leave out the download plugin | M | opus | One setting at build time decides; without it the image has no yt-dlp and no deno. Needs #164. Planned below. |
+
+### Plan for #161 to #165: uploads and the download plugin
+
+**The app without the plugin:** library, uploads, player, tags, lyrics, playlists, Party and backup. ffmpeg stays in the app, which needs it for the radio, tags and covers. Only yt-dlp and deno belong to the plugin.
+
+| Stays in the app | Moves to `plugins/download/` |
+|---|---|
+| Library, Party, Settings, Help (the general parts) | Download and History tabs, the download parts of Help |
+| `files`, `library`, `tags`, `lyrics`, `lookups`, `playback`, `playlists`, `stream`, `backup` | `jobs`, `linkinfo`, `history`, `cookie-view`, `validate`, link pictures |
+| Theme, settings file, backup | Settings groups **Downloads** and **Sign-in**, the command builder, `#url=` links and the browser extension |
+
+**#161 Library tab**
+
+- Main tabs: Library, Party, Download. The app still opens on Download while the plugin is there, else on Library.
+- The Download tab keeps the result of a run, with a link to the file in the Library.
+- `server/files.ts` stops at 500 files, in folder order and without saying so. Raise it to 5,000 and say so when the list is cut.
+- Without the container, Library shows the files opened in the browser (`LocalLibrary`), as Party does today.
+- #151 (search) belongs on this tab: build it after this step.
+
+**#162 Upload**
+
+- One request per file: `POST /api/upload?name=`, the file itself as the body, written to disk as it arrives (never held in memory). Two at a time.
+- Content type `application/octet-stream`, so another site cannot send one without the browser asking first; sign-in and the Host/Origin check apply as elsewhere.
+- Written under a hidden name ending in `.part`, which the file list and the backup already skip; check that the library records skip it too. Removed on failure, on cancel and at the next start.
+- Accepted: the types in `lib/media.ts`, and only if ffprobe finds sound or video in the file. Names are cleaned; no path from the browser is used.
+- Never overwrites: a second file of the same name becomes "Name (2)". The same content (same size, then SHA-256) is reported as already there and not kept twice.
+- Limits: `UPLOAD_MAX_MB` (2048 by default), and refused if it would leave less than 1 GB free.
+- Library record: `addedAt` and `source.from: 'upload'`. **Not** `uploadedAt`: that already means the day a site published the item.
+- Progress per file, cancel, and a summary. Uploads go on while visiting other tabs; leaving the page asks first. Needs `XMLHttpRequest`, as `fetch` reports no upload progress.
+- Two traps: Node ends any request after 5 minutes (`requestTimeout`), so raise that for slow lines while keeping `headersTimeout`; and a tunnel or proxy can have its own size limit (Cloudflare: 100 MB on the free plan), so error 413 needs a clear message.
+- Later, not now: uploads that resume, folders, `.lrc` files.
+
+**#163 Server part**
+
+- A plugin is a folder with an id, a name, its routes, its part of `/api/health`, and `close`. It gets the app's services passed in (config, library records, files, process priority) and imports nothing else from `server/`.
+- Routes keep their addresses (`/api/jobs`, `/api/history`, `/api/linkinfo`, `/api/cookies`, `/api/thumb`); without the plugin they answer 404. Data files stay where they are in `/data`, so nothing is converted and reinstalling brings everything back.
+- `/api/health` lists the plugins, and `ytDlp` and `cookiesFile` move under the plugin's entry.
+- Ties to cut: `server/live.ts` starts a download when a listener's request is approved, so the app asks for "something that can fetch a request". `server/library.ts` waits for running jobs and asks the history whether links may be kept. `drawThumb` in `server/thumbs.ts` is also used by the radio, so it stays in the app.
+- Without the plugin, listeners are not offered requests, and the host does not see that switch. Waiting ones can still be declined.
+- A lint rule forbids the app to import from `plugins/`, except in the one file that lists them.
+
+**#164 Page part and Settings**
+
+- The plugin lists its main tab, More tabs, Help sections and settings page; `App.tsx` and `Header.tsx` build the tabs from that instead of naming them.
+- Settings opens as a list, like Settings on a phone: **Housecast** (Appearance, Back up and move), then **Plugins** with one row each. A row opens that menu; from tablet width the list stays beside it.
+- The **Download** menu has the groups Downloads and Sign-in exactly as they are now, Keep history included.
+- Reset works per menu. One settings file still holds everything, and old files can still be imported.
+- Saved settings: a new format with an `app` part and one part per plugin, under a new key. The old key is read once and left alone, so going back a version loses nothing. Settings of a plugin that is not installed are kept, also on export.
+
+**#165 Installing it**
+
+- `PLUGINS=download` in `.env`, then `docker compose up --build -d`. The image build then includes the plugin's page and server parts and fetches yt-dlp and deno. Removing the word removes them; data and settings stay.
+- Settings, Plugins shows what is installed, and for the download plugin when it is not, this line to add.
+- The owner's `.env` gets the line in the same step, before the next rebuild, or Download would vanish from the running copy. The default for new installs is without.
+- CI builds and tests both ways, and checks that the image without the plugin has neither yt-dlp nor deno.
+- Update README, [ARCHITECTURE.md](ARCHITECTURE.md) and [POSITIONING.md](POSITIONING.md). It keeps the yt-dlp part separable from a paid app, which is a question for #118, not an answer to it.
+
+**Considered and not chosen**
+
+| Option | Why not |
+|---|---|
+| An Install button that fetches the plugin into the running app | The app would download and run code with full access to the library. The container is read-only, and the rule that the server never fetches a program while it runs ([ARCHITECTURE.md](ARCHITECTURE.md#where-yt-dlp-and-ffmpeg-come-from)) would fall. |
+| The plugin as its own container | Best separation, but its page would need to be loaded from there and it needs an API between the two. Look again if Housecast is ever sold as a ready-made image, which customers cannot rebuild. The contract in #163 is the first step either way. |
+| Only a switch that hides downloading | Not a plugin: yt-dlp would still be in every copy. |
+| Plugins by others | A public contract has to stay stable, and a plugin can do anything the app can. Only the project's own for now. |
+
+**Checks:** all existing tests pass with the plugin, and the app's own without it. Uploads: too large, wrong type with a media name, cut off midway, a full disk, the same file twice, names in other scripts, during a live show (`scripts/check-stream.mjs`), and from a real iPhone. Settings from an older version and an older settings file. Screens at 320, 390, 768 and 1100 px, with three main tabs and with two.
+
 ## P2: library records
 
 | # | Item | Size | Model | Notes |
