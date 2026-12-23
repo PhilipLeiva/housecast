@@ -1,6 +1,6 @@
 // Stand-in for yt-dlp in server tests. Behaviour is chosen by the URL it is given.
 import { spawn } from 'node:child_process';
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 
 const args = process.argv.slice(2);
 if (args.includes('--version')) {
@@ -36,6 +36,29 @@ if (args.includes('--dump-single-json')) {
   process.exit(0);
 }
 console.log(`ARGS ${args.join(' ')}`);
+// "v=<id>" in the link is one song, which the download archive can skip.
+const song = url.includes('onesong') ? new URL(url).searchParams.get('v') : null;
+if (song) {
+  const at = args.indexOf('--download-archive');
+  const archive = at < 0 ? '' : args[at + 1];
+  let held = [];
+  try {
+    held = readFileSync(archive, 'utf8').split('\n');
+  } catch {
+    // no archive yet
+  }
+  if (held.includes(`youtube ${song}`)) {
+    console.log(`[download] ${song}: has already been recorded in the archive`);
+    process.exit(0);
+  }
+  const name = `${song}.${args.includes('-x') ? 'mp3' : 'mp4'}`;
+  writeFileSync(name, 'x');
+  if (archive) appendFileSync(archive, `youtube ${song}\n`);
+  appendFileSync(args[args.indexOf('--print-to-file') + 2], `${process.cwd()}/${name}\n`);
+  const facts = { filepath: `${process.cwd()}/${name}`, webpage_url: url, extractor_key: 'Youtube', id: song };
+  appendFileSync(args[args.lastIndexOf('--print-to-file') + 2], `${JSON.stringify(facts)}\n`);
+  process.exit(0);
+}
 if (url.includes('sleep')) {
   // A grandchild, like ffmpeg under yt-dlp. Its pid is recorded so the test can check it is gone after a cancel.
   const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' });

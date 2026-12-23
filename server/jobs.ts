@@ -2,7 +2,7 @@
 // Download jobs: starting yt-dlp, keeping its log, retries after YouTube's bot check, cancelling, and a history that survives restarts.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { argValues, buildYtDlpArgs } from '../lib/args.ts';
@@ -28,6 +28,8 @@ const MAX_ATTEMPTS = 3;
 /** A link that has failed this many tries in a row is written into the notes, to try again later. */
 const FAILS_BEFORE_NOTE = 3;
 const RETRY_ARGS = ['--extractor-args', 'youtube:player_client=default,web_safari'];
+/** What yt-dlp prints for an item its download archive holds: the id, then the title if it got that far. */
+const SKIPPED = /^\[download\] ([^\s:]+): (?:.* )?has already been recorded in the archive$/;
 
 export type Status = 'running' | 'done' | 'failed' | 'cancelled';
 export interface Job {
@@ -50,6 +52,10 @@ export interface Job {
   listeners: Set<ServerResponse>;
   /** Whether the record of each file may say where it came from. */
   keepSource?: boolean;
+  /** Files that were here already, for items of this run that were skipped. */
+  had: Set<string>;
+  /** The download archive made for this run, and what was in it at the start. */
+  skipList?: { file: string; start: Set<string>; keep: boolean };
   /** Called once when the run is over, whatever the outcome. */
   onEnd?: (job: Job) => void;
 }
@@ -59,7 +65,16 @@ const isStatus = (v: unknown): v is Status => v === 'running' || v === 'done' ||
 /** `onFiles` hears of the files of every run, whatever its outcome, with what yt-dlp says about them. */
 export const createJobs = (
   cfg: ServerConfig,
-  { notes, onFiles }: { notes: NoteStore; onFiles?: (reports: Report[], startedAt: number, keepSource: boolean) => void },
+  {
+    notes,
+    onFiles,
+    have,
+  }: {
+    notes: NoteStore;
+    onFiles?: (reports: Report[], startedAt: number, keepSource: boolean) => void;
+    /** Archive lines of what is here already, each with its file; audio files or video files. */
+    have?: (audio: boolean) => Promise<Map<string, string>>;
+  },
 ) => {
   const jobs = new Map<string, Job>();
   // ---- persistence ----
@@ -101,6 +116,7 @@ export const createJobs = (
           lines,
           files: Array.isArray(r.files) ? r.files.filter((f: unknown) => typeof f === 'string') : [],
           tries: Number(r.tries) || undefined,
+          had: new Set(),
           listeners: new Set(),
         });
       }
@@ -137,14 +153,15 @@ export const createJobs = (
   const inLibrary = (path: string) => relative(cfg.downloadDir, resolve(cfg.downloadDir, path)).split(sep).join('/');
   const usable = (path: string) => !path.startsWith('../') && Boolean(mediaType(path));
   const collectFiles = (job: Job) => {
-    job.files = [...new Set(linesOf(producedList(job.id)).map(inLibrary).filter(usable))];
+    const produced = [...new Set(linesOf(producedList(job.id)).map(inLibrary).filter(usable))];
+    job.files = [...new Set([...produced, ...job.had])];
     const about = new Map<string, Report>();
     for (const line of linesOf(reportList(job.id))) {
       const report = parseReport(line);
       if (report) about.set(inLibrary(report.path), report);
     }
     // A file without a usable report still counts as downloaded.
-    const reports = job.files.map((path) => ({ about: {}, ...about.get(path), path }));
+    const reports = produced.map((path) => ({ about: {}, ...about.get(path), path }));
     onFiles?.(reports, job.startedAt, job.keepSource !== false);
   };
 
@@ -159,6 +176,20 @@ export const createJobs = (
     return total;
   };
 
+  /** Remove the run's download archive; with "archive.txt" on, what yt-dlp added to it goes there first. */
+  const closeSkipList = (job: Job) => {
+    const list = job.skipList;
+    job.skipList = undefined;
+    if (!list) return;
+    try {
+      const added = list.keep ? linesOf(list.file).filter((l) => !list.start.has(l)) : [];
+      if (added.length) appendFileSync(join(cfg.downloadDir, 'archive.txt'), `${added.join('\n')}\n`);
+    } catch (e) {
+      console.error('Could not add to archive.txt:', (e as Error).message);
+    }
+    rmSync(list.file, { force: true });
+  };
+
   const finish = (job: Job, status: Status, code: number | null) => {
     if (job.status !== 'running') return;
     job.status = status;
@@ -166,6 +197,7 @@ export const createJobs = (
     job.child = undefined;
     if (job.cookiesCopy) rmSync(job.cookiesCopy, { force: true });
     job.cookiesCopy = undefined;
+    closeSkipList(job);
     collectFiles(job);
     if (status === 'failed') {
       const tries = failedTries(job.url);
@@ -210,9 +242,8 @@ export const createJobs = (
 
   const running = () => [...jobs.values()].some((j) => j.status === 'running');
   const busy = () => [...jobs.values()].filter((j) => j.status === 'running').length >= cfg.maxRunning;
-  const startJob = (body: unknown): Job => launch(parseRunRequest(body)); // throws on invalid input
-
-  const launch = ({ useCookiesFile, keepSource, ...opts }: RunRequest, onEnd?: Job['onEnd']): Job => {
+  /** `here` is what yt-dlp is to skip; without it nothing is (a listener's request needs its file either way). */
+  const launch = ({ useCookiesFile, keepSource, again, ...opts }: RunRequest, onEnd?: Job['onEnd'], here?: Map<string, string>): Job => {
     if (useCookiesFile && !(cfg.cookiesFile && existsSync(cfg.cookiesFile))) throw new Error('No cookies file is mounted in the container');
     const id = randomUUID();
     let cookiesCopy: string | undefined;
@@ -225,6 +256,18 @@ export const createJobs = (
       ...['--print-to-file', 'after_move:filepath', producedList(id)],
       ...['--print-to-file', `after_move:%(.{${REPORT_FIELDS.join(',')}})j`, reportList(id)],
     ];
+    let skipList: Job['skipList'];
+    const byId = new Map<string, string>();
+    if (here?.size && !again && !opts.listFormats) {
+      // yt-dlp takes one archive, so the user's own archive.txt goes into the run's when it is on.
+      const own = join(cfg.downloadDir, 'archive.txt');
+      const kept = opts.useArchive && existsSync(own) ? readFileSync(own, 'utf8').split(/\r?\n/).filter(Boolean) : [];
+      const lines = [...kept, ...here.keys()];
+      skipList = { file: join(tmpdir(), `dlc-have-${id}`), start: new Set(lines), keep: opts.useArchive === true };
+      writeFileSync(skipList.file, `${lines.join('\n')}\n`);
+      for (const [line, path] of here) byId.set(line.split(' ')[1], path);
+    }
+    const extra = skipList ? ['--download-archive', skipList.file] : again ? ['--force-overwrites'] : [];
     const argv = [
       ...cfg.ytDlpPrefix,
       '--newline',
@@ -234,6 +277,7 @@ export const createJobs = (
       ...argValues(
         buildYtDlpArgs({
           ...opts,
+          useArchive: opts.useArchive && !skipList && !again,
           cookiesFile: cookiesCopy,
           ffmpegPath: undefined,
           outputPath: cfg.downloadDir,
@@ -241,6 +285,9 @@ export const createJobs = (
         }),
       ),
     ];
+    argv.splice(argv.lastIndexOf('--'), 0, ...extra);
+    // The log shows the command without the parts that are the app's own.
+    const hidden = skipList ? [...report, ...extra] : report;
     const job: Job = {
       id,
       url: opts.url,
@@ -252,6 +299,8 @@ export const createJobs = (
       listeners: new Set(),
       cookiesCopy,
       keepSource,
+      had: new Set(),
+      skipList,
       onEnd,
     };
     jobs.set(job.id, job);
@@ -264,7 +313,7 @@ export const createJobs = (
         job,
         `$ ${cfg.ytDlpBin} ${args
           .slice(cfg.ytDlpPrefix.length)
-          .filter((a) => !report.includes(a))
+          .filter((a) => !hidden.includes(a))
           .join(' ')}`,
       );
       const child = spawn(cfg.ytDlpBin, args, {
@@ -278,6 +327,12 @@ export const createJobs = (
       const read = (line: string) => {
         blocked ||= BOT_CHECK.test(line);
         addLine(job, line);
+        const path = byId.get(SKIPPED.exec(line)?.[1] ?? '');
+        if (path && !job.had.has(path)) {
+          job.had.add(path);
+          // Said the way yt-dlp says it of a file with the same name, which the page already understands.
+          addLine(job, `[download] ${cfg.downloadDir}/${path} has already been downloaded`);
+        }
       };
       for (const stream of [child.stdout, child.stderr]) {
         let tail = '';
@@ -338,7 +393,10 @@ export const createJobs = (
       return send(res, 400, { error: (e as Error).message });
     }
     try {
-      return send(res, 201, summary(startJob(body)));
+      const run = parseRunRequest(body); // throws on invalid input
+      const here = run.again ? undefined : await have?.(run.isAudioOnly);
+      if (busy()) return send(res, 429, { error: 'Too many running jobs' });
+      return send(res, 201, summary(launch(run, undefined, here)));
     } catch (e) {
       return send(res, 400, { error: (e as Error).message });
     }

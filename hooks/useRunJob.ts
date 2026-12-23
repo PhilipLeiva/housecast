@@ -14,6 +14,8 @@ export interface RunJob {
   error: string | null;
   /** Start a run. Resolves true once the container accepted it. */
   start: (config: CommandConfig & { keepHistory?: boolean }, useCookies: boolean) => Promise<boolean>;
+  /** Start the run on screen over, downloading what was skipped; null for a run that was not started here. */
+  again: (() => Promise<boolean>) | null;
   /** Show an earlier run, and follow it if it is still going. */
   open: (job: JobSummary) => Promise<void>;
   /** The panel on screen says what to do when a run ends (reload its file list); null when none is. */
@@ -30,6 +32,7 @@ export const useRunJob = (): RunJob => {
   const [lines, setLines] = useState<string[]>([]);
   const [made, setMade] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [asked, setAsked] = useState<{ config: CommandConfig & { keepHistory?: boolean }; useCookies: boolean } | null>(null);
   const sourceRef = useRef<EventSource | null>(null);
   const endRef = useRef<(() => void) | null>(null);
 
@@ -54,12 +57,14 @@ export const useRunJob = (): RunJob => {
   }, []);
 
   const start = useCallback(
-    async (config: CommandConfig & { keepHistory?: boolean }, useCookies: boolean) => {
+    async (config: CommandConfig & { keepHistory?: boolean }, useCookies: boolean, again = false) => {
       setError(null);
+      setAsked(null);
       setLines([]);
       setMade([]);
       try {
-        const { id } = await startJob(config, useCookies);
+        const { id } = await startJob(config, useCookies, again);
+        setAsked({ config, useCookies });
         setJobId(id);
         setStatus('running');
         attach(id);
@@ -75,6 +80,7 @@ export const useRunJob = (): RunJob => {
   const open = useCallback(
     async (j: JobSummary) => {
       sourceRef.current?.close();
+      setAsked(null);
       setJobId(j.id);
       setStatus(j.status);
       setError(null);
@@ -90,5 +96,7 @@ export const useRunJob = (): RunJob => {
     endRef.current = fn;
   }, []);
 
-  return { jobId, status, lines, made, error, start, open, onEnd };
+  const again = asked ? () => start(asked.config, asked.useCookies, true) : null;
+
+  return { jobId, status, lines, made, error, start, again, open, onEnd };
 };

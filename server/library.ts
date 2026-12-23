@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSyn
 import { readdir, stat } from 'node:fs/promises';
 import type { ServerResponse } from 'node:http';
 import { join, posix, relative, sep } from 'node:path';
-import { defined, webLink, type FileRecord, type Report } from '../lib/library.ts';
+import { archiveLine, defined, webLink, type FileRecord, type Report } from '../lib/library.ts';
 import { mediaType } from '../lib/media.ts';
 import type { ServerConfig } from './config.ts';
 import { send } from './http.ts';
@@ -90,6 +90,21 @@ export const createLibrary = (
     } catch {
       return undefined;
     }
+  };
+
+  /**
+   * What is here already, as yt-dlp archive lines with the file for each. Only files of the kind that is asked for
+   * count (a video does not stand in for its audio), and only ones that are in the folder now: not the trash.
+   */
+  const have = async (audio: boolean): Promise<Map<string, string>> => {
+    const out = new Map<string, string>();
+    for (const [path, r] of [...(records ?? [])]) {
+      const line = r.source && !r.deletedAt && !path.startsWith(`${TRASH}/`) ? archiveLine(r.source) : undefined;
+      if (!line || out.has(line) || !mediaType(path)?.startsWith(audio ? 'audio/' : 'video/')) continue;
+      const st = await stat(join(cfg.downloadDir, path)).catch(() => undefined);
+      if (st?.isFile()) out.set(line, path);
+    }
+    return out;
   };
 
   /** A run is over. `keepSource` false (Keep history is off): the dates are recorded, the link and names are not. */
@@ -252,6 +267,7 @@ export const createLibrary = (
   };
 
   return {
+    have,
     downloaded,
     trashed,
     edited,

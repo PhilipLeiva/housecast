@@ -80,6 +80,12 @@ describe('running a note link', () => {
     });
     expect(await screen.findByText('Already downloaded.')).toBeTruthy();
     await waitFor(() => expect(order()).toEqual(['Play Old.mp3', 'Play New.mp3']));
+
+    // It can be fetched again, with the link that was asked for.
+    await userEvent.click(screen.getByRole('button', { name: 'Download again and replace the file' }));
+    await screen.findByRole('button', { name: /^Cancel$/ });
+    const sent = vi.mocked(fetch).mock.calls.filter((c) => c[0] === '/api/jobs' && c[1]?.method === 'POST');
+    expect(sent.map((c) => JSON.parse(String(c[1]!.body)).again)).toEqual([false, true]);
   });
 
   it('has no Run here without a container', async () => {

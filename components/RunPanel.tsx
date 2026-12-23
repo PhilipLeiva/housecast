@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { HiArrowDownTray, HiChevronRight, HiStop } from 'react-icons/hi2';
 import type { CommandConfig } from '../types';
 import { looksLikePlaylist } from '../lib/args';
-import { hadAlready, needsLoginHint, runStage, ytDlpAgeDays } from '../lib/progress';
+import { keptFiles, needsLoginHint, runStage, ytDlpAgeDays } from '../lib/progress';
 import {
   cancelJob,
   deleteFile,
@@ -144,7 +144,11 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, onRun,
   const age = ytDlpAgeDays(health.ytDlp ?? null);
   const folder = health.hostDownloadDir ?? health.downloadDir;
   const empty = !config.url.trim();
-  const nothingNew = status === 'done' && hadAlready(lines, made);
+  const kept = status === 'done' ? keptFiles(lines, made) : [];
+  const nothingNew = kept.length > 0 && kept.length === made.length;
+  const downloadAgain = async () => {
+    if (await job.again?.()) onRun?.();
+  };
   // The files of the run on screen come first: one that was there before keeps its old date, so it would be far down.
   const ofRun = new Set(made);
   const listed = [...files.filter((f) => ofRun.has(f.path)), ...files.filter((f) => !ofRun.has(f.path))];
@@ -214,6 +218,27 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, onRun,
                 )}
               </p>
             </>
+          )}
+          {!running && kept.length > 0 && (
+            <div className="mx-auto mt-3 max-w-lg text-sm text-slate-300">
+              {!nothingNew && (
+                <p className="mb-1 text-slate-400">
+                  {kept.length} of {made.length} were already downloaded, so they were skipped:
+                </p>
+              )}
+              <ul className="max-h-32 overflow-auto panel-scroll">
+                {kept.map((path) => (
+                  <li key={path} dir="auto" className="font-mono text-xs break-all">
+                    {path}
+                  </li>
+                ))}
+              </ul>
+              {job.again && (
+                <button onClick={downloadAgain} className={`mt-3 ${button('secondary', 'md')}`}>
+                  {made.length === 1 ? 'Download again and replace the file' : 'Download all again and replace the files'}
+                </button>
+              )}
+            </div>
           )}
           {confirmPlaylist && (
             <p role="alert" className="mx-auto mt-4 max-w-lg text-sm text-amber-300">

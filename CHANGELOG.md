@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- Download tab: a link you already have is skipped before anything is downloaded, matched by the video's id, so another form of the same link counts too. The page names the file and can download it again, replacing it. In a playlist only the items you have are skipped. Audio and video count separately, and a deleted or trashed file does not count.
 - The container now keeps a record of each file: when it was uploaded, released, downloaded and edited, and the link, site and channel it came from. Nothing shows it yet; it is there for features to come, such as sorting by date. With "Keep history" off, only the dates are recorded.
 - Live stream: changes to a playlist reach the show that is playing it at once. Reorder, add or remove tracks and the show and "Up next" follow; the track that is playing is never cut, and approved requests still play next. The playlist on air is marked, with a line about this when you open it, and Help has the details.
 - Listener page: tap a track on the Playlist screen for its cover, album, year, where it is in the show and who asked for it, with Like and Dislike. A listener sees the totals only after choosing, and their own thumb then shows in the row. The host gets one line per track in the chat on the Party tab, and can turn this off under Listener page. Totals are kept in `DATA_DIR/ratings.json` without names.

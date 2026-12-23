@@ -96,6 +96,7 @@ export const createApp = (cfg: ServerConfig): App => {
   const library = createLibrary(cfg, { tools, busy: () => runner.running(), keepsLinks: history.keepsLinks });
   const runner = createJobs(cfg, {
     notes,
+    have: library.have,
     onFiles: (...run) => {
       library.downloaded(...run);
       void library.sync();

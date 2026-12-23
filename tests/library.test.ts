@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { day, parseReport, webLink, type FileRecord } from '../lib/library';
+import { archiveLine, day, parseReport, webLink, type FileRecord } from '../lib/library';
 import { configFromEnv, createApp, type App } from '../server/app';
 
 const FAKE = resolve(__dirname, 'fixtures/fake-yt-dlp.mjs');
@@ -173,5 +173,55 @@ describe('library records', () => {
     await new Promise<void>((ok) => app!.server.listen(0, '127.0.0.1', ok));
     expect((await fetch(`http://127.0.0.1:${(app.server.address() as AddressInfo).port}/api/library`)).status).toBe(404);
     expect(existsSync(saved())).toBe(false);
+  });
+});
+
+describe('skipping what is here already', () => {
+  const song = 'https://example.com/onesong?v=abcdefghijk';
+  const audio = (body: Record<string, unknown> = {}) => run({ url: song, isAudioOnly: true, ...body });
+  const skipped = (job: { lines: string[] }) => job.lines.some((l) => l.includes('already been recorded in the archive'));
+
+  it('skips the link, names the file, and keeps its record', async () => {
+    await start();
+    expect(skipped(await audio())).toBe(false);
+    const before = (await records())['abcdefghijk.mp3'];
+    const job = await audio();
+    expect(job).toMatchObject({ status: 'done', files: ['abcdefghijk.mp3'] });
+    expect(skipped(job)).toBe(true);
+    expect(job.lines).toContainEqual(expect.stringMatching(/\/abcdefghijk\.mp3 has already been downloaded$/));
+    expect(job.lines[0]).not.toContain('dlc-have');
+    expect((await records())['abcdefghijk.mp3']).toEqual(before);
+  });
+
+  it('downloads when asked again, for the other kind, and after the file has gone', async () => {
+    await start();
+    await audio();
+    const again = await audio({ again: true });
+    expect(skipped(again)).toBe(false);
+    expect(again.lines[0]).toContain('--force-overwrites');
+    expect(skipped(await audio({ isAudioOnly: false }))).toBe(false);
+    await fetch(`${api}/file?path=abcdefghijk.mp3`, { method: 'DELETE' });
+    expect(skipped(await audio())).toBe(false);
+  });
+
+  it('skips what archive.txt holds as well, and adds to it', async () => {
+    await start();
+    await audio();
+    writeFileSync(join(downloads(), 'archive.txt'), 'youtube 00000000000\n');
+    const held = await audio({ url: 'https://example.com/onesong?v=00000000000', useArchive: true });
+    expect(skipped(held)).toBe(true);
+    await audio({ url: 'https://example.com/onesong?v=zzzzzzzzzzz', useArchive: true });
+    expect(readFileSync(join(downloads(), 'archive.txt'), 'utf8')).toBe('youtube 00000000000\nyoutube zzzzzzzzzzz\n');
+  });
+});
+
+describe('the archive line of a source', () => {
+  it('uses the id yt-dlp told, or reads it from a YouTube link', () => {
+    const from = 'download' as const;
+    expect(archiveLine({ from, url: 'https://x.test/a', site: 'Vimeo', id: '123' })).toBe('vimeo 123');
+    for (const url of ['https://youtu.be/dQw4w9WgXcQ?t=3', 'https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=x'])
+      expect(archiveLine({ from: 'tags', url })).toBe('youtube dQw4w9WgXcQ');
+    expect(archiveLine({ from, url: 'https://x.test/video.mp4', site: 'Generic', id: 'video' })).toBeUndefined();
+    expect(archiveLine({ from: 'tags', url: 'https://x.test/a' })).toBeUndefined();
   });
 });

@@ -1,6 +1,8 @@
 // What is known about each file of the library: its dates and where it came from. Pure parts, shared by the server
 // (server/library.ts keeps the records) and whoever reads `GET /api/library`. No DOM and no Node here.
 
+import { embedFor } from './embed.ts';
+
 /** Where a file was downloaded from. */
 export interface Source {
   /** `download`: told by yt-dlp when the file was made. `tags`: read from the file later, for one that was there before. */
@@ -82,6 +84,18 @@ export const webLink = (v: unknown): string | undefined => {
   } catch {
     return undefined;
   }
+};
+
+/**
+ * The line yt-dlp's `--download-archive` holds for this source ("youtube dQw4w9WgXcQ"), so that it can be told to skip it.
+ * A link read from a file's tags has no id of its own; only YouTube's can be worked out from the address. yt-dlp's
+ * "Generic" ids are file names, which say nothing across sites, so those are left out.
+ */
+export const archiveLine = ({ site, id, url }: Source): string | undefined => {
+  if (site && id) return site === 'Generic' || /\s/.test(id) ? undefined : `${site.toLowerCase()} ${id}`;
+  const embed = embedFor(url);
+  const video = embed?.site === 'YouTube' ? /\/embed\/([\w-]{11})$/.exec(embed.src)?.[1] : undefined;
+  return video ? `youtube ${video}` : undefined;
 };
 
 /** The fields asked of yt-dlp for every finished file. */

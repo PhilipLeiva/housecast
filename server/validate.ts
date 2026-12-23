@@ -36,6 +36,8 @@ export type RunRequest = YtDlpOptions & {
   useCookiesFile: boolean;
   /** False while "Keep history" is off: the record of each file then says when, but not from where. */
   keepSource: boolean;
+  /** Download even what is here already, replacing the file of the same name. */
+  again: boolean;
 };
 
 export const parseRunRequest = (body: unknown): RunRequest => {
@@ -68,6 +70,7 @@ export const parseRunRequest = (body: unknown): RunRequest => {
     enableRemoteSolvers: bool(b.enableRemoteSolvers, 'enableRemoteSolvers'),
     outputTemplate: template,
     useCookiesFile: bool(b.useCookiesFile, 'useCookiesFile'),
+    again: bool(b.again, 'again'),
     keepSource: b.keepSource === undefined || bool(b.keepSource, 'keepSource'),
     videoQuality: oneOf(b.videoQuality, VIDEO_QUALITIES, 'best', 'videoQuality'),
     videoContainer: oneOf(b.videoContainer, VIDEO_CONTAINERS, 'auto', 'videoContainer'),
