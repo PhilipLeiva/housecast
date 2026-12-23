@@ -1,6 +1,5 @@
 // Playing a file in the browser: inline streaming with Range requests, and "play anyway" (a converted copy for formats the browser cannot play).
 import { type IncomingMessage, type ServerResponse } from 'node:http';
-import { createReadStream } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
@@ -8,7 +7,7 @@ import { isVideo, mediaType } from '../lib/media.ts';
 import { cacheKey, createConverter } from './convert.ts';
 import { readDuration, readHasVideo } from './tags.ts';
 import type { ServerConfig } from './config.ts';
-import { send } from './http.ts';
+import { send, sendStream } from './http.ts';
 import type { Tools } from './tags.ts';
 
 /** One `bytes=a-b`, `bytes=a-` or `bytes=-n` range. undefined: no header (send all); 'invalid': answer 416. */
@@ -77,10 +76,7 @@ export const createPlayback = (cfg: ServerConfig, { resolveInside, tools }: { re
       ...(range ? { 'Content-Range': `bytes ${start}-${end}/${found.size}` } : {}),
     });
     if (req.method === 'HEAD' || found.size === 0) return res.end();
-    const stream = createReadStream(found.real, { start, end });
-    stream.on('error', () => res.destroy());
-    res.on('close', () => stream.destroy());
-    stream.pipe(res);
+    sendStream(res, found.real, { start, end });
   };
 
   /** POST starts a conversion (or says it is done), GET reports on it, DELETE stops it. The file is named in the query. */

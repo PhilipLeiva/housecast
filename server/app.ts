@@ -4,8 +4,7 @@
 import { execFile } from 'node:child_process';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { createReadStream, existsSync, statSync } from 'node:fs';
-import { extname, join, normalize, sep } from 'node:path';
+import { existsSync } from 'node:fs';
 import { readJson } from './json.ts';
 import { createPlaylists } from './playlists.ts';
 import { createBackupApi } from './backup-api.ts';
@@ -22,6 +21,7 @@ import { createUploads } from './uploads.ts';
 import { createLive } from './live.ts';
 import { configFromEnv, type ServerConfig } from './config.ts';
 import { send } from './http.ts';
+import { createStatic } from './static.ts';
 
 export { configFromEnv, parseRange, type ServerConfig };
 
@@ -29,20 +29,6 @@ const COOKIE_NAME = 'dlc_session';
 /** Node ends a request that takes longer than `requestTimeout`; only uploads may take that long. */
 const REQUEST_MS = 5 * 60_000;
 const UPLOAD_MS = 12 * 3600_000;
-
-const MIME: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.ico': 'image/x-icon',
-  '.json': 'application/json',
-  '.webmanifest': 'application/manifest+json',
-  '.map': 'application/json',
-  // Firefox offers to install the extension only with this type.
-  '.xpi': 'application/x-xpinstall',
-};
 
 const hostnameOf = (hostHeader: string | undefined) => (hostHeader ?? '').replace(/:\d+$/, '').toLowerCase();
 
@@ -221,34 +207,7 @@ export const createApp = (cfg: ServerConfig): App => {
     return send(res, 404, { error: 'Not found' });
   };
 
-  const serveStatic = (res: ServerResponse, path: string) => {
-    let rel: string;
-    try {
-      rel = decodeURIComponent(path);
-    } catch {
-      res.writeHead(400).end();
-      return;
-    }
-    let file = normalize(join(cfg.staticDir, rel));
-    if (file !== cfg.staticDir && !file.startsWith(cfg.staticDir + sep)) {
-      res.writeHead(403).end();
-      return;
-    }
-    if (!existsSync(file) || statSync(file).isDirectory()) {
-      // A missing extension must not come back as the page, which Firefox would report as a broken add-on.
-      if (extname(file) === '.xpi') {
-        res.writeHead(404).end('Not found');
-        return;
-      }
-      file = join(cfg.staticDir, 'index.html'); // SPA fallback
-    }
-    if (!existsSync(file)) {
-      res.writeHead(404).end('Frontend not built. Run `npm run build`.');
-      return;
-    }
-    res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' });
-    createReadStream(file).pipe(res);
-  };
+  const serveStatic = createStatic(cfg.staticDir);
 
   const server = createServer(async (req, res) => {
     const late = setTimeout(() => !req.complete && !uploads.isArriving(req) && req.destroy(), REQUEST_MS).unref();
@@ -258,7 +217,7 @@ export const createApp = (cfg: ServerConfig): App => {
       const path = new URL(req.url ?? '/', 'http://x').pathname;
       if (path.startsWith('/api/')) return await handleApi(req, res, path);
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not allowed' });
-      serveStatic(res, path);
+      await serveStatic(req, res, path);
     } catch (e) {
       console.error(e);
       if (!res.headersSent) send(res, 500, { error: 'Internal error' });

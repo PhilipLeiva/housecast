@@ -1,13 +1,13 @@
 // Files in the download folder: the list, a download, and delete (which moves a file to a trash folder).
 import { type ServerResponse } from 'node:http';
-import { createReadStream, existsSync, mkdirSync, renameSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync } from 'node:fs';
 import { readdir, realpath, stat } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { EDIT_PREFIX } from './tags.ts';
 import type { ServerConfig } from './config.ts';
 import type { Library } from './library.ts';
 import type { PlaylistStore } from './playlists.ts';
-import { send } from './http.ts';
+import { send, sendStream } from './http.ts';
 
 export interface FileInfo {
   path: string;
@@ -75,11 +75,11 @@ export const createFiles = (
     const real = found.real;
     res.writeHead(200, {
       'Content-Type': 'application/octet-stream',
-      'Content-Length': (await stat(real)).size,
+      'Content-Length': found.size,
       'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(basename(real))}`,
       'X-Content-Type-Options': 'nosniff',
     });
-    createReadStream(real).pipe(res);
+    sendStream(res, real);
   };
 
   /** DELETE /api/file?path=: move one file to the trash folder and take it out of every playlist. */
