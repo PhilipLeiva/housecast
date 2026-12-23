@@ -17,8 +17,9 @@ export default defineConfig(({ mode }) => ({
     proxy: { '/api': 'http://localhost:8080' },
     watch: { ignored: ['**/*.png'] },
   },
-  // Many tests start ffmpeg or a server: 5 seconds, the default, is too short when the computer is busy.
-  test: { testTimeout: 30_000, hookTimeout: 30_000 },
+  // Many tests start ffmpeg, which wants several cores itself, and some measure sound in real time: 5 seconds (the default)
+  // is too short when the computer is busy, and a test file on every core starves them.
+  test: { testTimeout: 30_000, hookTimeout: 30_000, maxWorkers: '50%' },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, '.') },
