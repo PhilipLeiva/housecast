@@ -16,6 +16,7 @@ import { IS_DEMO } from '../constants';
 import { useDragReorder } from '../hooks/useDragReorder';
 import { trackFromFile, type Player } from '../hooks/usePlayer';
 import type { PlaylistStore } from '../hooks/usePlaylists';
+import { useTrackSearch } from '../hooks/useTrackSearch';
 import { useTrackTags } from '../hooks/useTrackTags';
 import { loadCovers, saveCovers } from '../lib/coversPref';
 import {
@@ -36,8 +37,10 @@ import {
 } from '../lib/playlists';
 import type { Track } from '../lib/queue';
 import { artworkUrl } from '../lib/runner';
+import { searchNote } from '../lib/search';
 import AddTracks from './AddTracks';
 import PlaylistNameForm from './PlaylistNameForm';
+import SearchField from './SearchField';
 import { newId } from './PlaylistPicker';
 import Thumb from './Thumb';
 import { button, ICON_BUTTON } from './ui';
@@ -163,8 +166,15 @@ const Row: React.FC<RowProps> = ({
     addRef.current?.focus();
   };
 
+  const [query, setQuery] = useState('');
+  const search = useTrackSearch(mode === 'open' ? query : '', local ? [] : playable);
+  /** A search narrows what is listed and played, and stops reordering: places in a part of a list mislead. */
+  const filtered = search.active;
+  const listed = items.map((path, i) => ({ path, i })).filter(({ path }) => !filtered || search.matches(path, trackName(path)));
+  const playing = filtered ? playable.filter((path) => search.matches(path, trackName(path))) : playable;
+
   const track = (path: string) => local?.(path) ?? trackFromFile(path);
-  const play = (path?: string) => player.play(playable.map(track), path ? playable.indexOf(path) : 0);
+  const play = (path?: string) => player.play(playing.map(track), path ? playing.indexOf(path) : 0);
   const change = async (next: Change) => setError(await store.apply(next));
   const toggle = (next: typeof mode) => setMode(mode === next ? 'closed' : next);
   const { drag, offset, handleProps } = useDragReorder({
@@ -186,9 +196,9 @@ const Row: React.FC<RowProps> = ({
       <div className="flex items-center gap-1">
         <button
           type="button"
-          aria-label={`Play playlist ${name}`}
-          title="Play"
-          disabled={!playable.length}
+          aria-label={filtered ? `Play the files found in ${name}` : `Play playlist ${name}`}
+          title={filtered ? 'Play the files found' : 'Play'}
+          disabled={!playing.length}
           onClick={() => play()}
           className={`${ICON_BUTTON} ${DIMMED}`}
         >
@@ -306,16 +316,31 @@ const Row: React.FC<RowProps> = ({
           playlist={playlist}
           files={files}
           cutOff={!local && partial}
+          tagged={!local}
           onAdd={(paths) => store.apply(addManyToPlaylist(playlist.id, paths))}
           onClose={closeAdding}
         />
+      )}
+      {mode === 'open' && items.length > 1 && (
+        <div className="py-1">
+          <SearchField
+            label={`Search ${name}`}
+            value={query}
+            onChange={setQuery}
+            note={
+              filtered
+                ? `${searchNote(listed.length, items.length, 'file', search.reading)}${listed.length ? ' Play plays these; clear the search to reorder.' : ''}`
+                : ''
+            }
+          />
+        </div>
       )}
       {mode === 'open' && (
         <ol ref={listRef} aria-label={`Files in ${name}`} className="panel-swap pt-1">
           {items.length === 0 && (
             <li className="px-2 py-1 text-xs text-slate-500">Empty. Use Add tracks, or the playlist button next to a file.</li>
           )}
-          {items.map((path, i) => (
+          {listed.map(({ path, i }) => (
             <li
               key={path}
               style={offset(i) ? { transform: `translateY(${offset(i)}px)` } : undefined}
@@ -323,23 +348,26 @@ const Row: React.FC<RowProps> = ({
                 drag?.from === i ? 'relative z-10 bg-slate-700 shadow-xl shadow-black/50' : drag ? 'transition-transform duration-200' : ''
               }`}
             >
-              <span
-                aria-hidden="true"
-                title="Drag to reorder"
-                {...handleProps(i)}
-                className={`self-stretch grid place-items-center w-7 shrink-0 touch-none select-none text-slate-600 group-hover:text-slate-400 ${drag ? 'cursor-grabbing' : 'cursor-grab'}`}
-              >
-                <HiBars2 className="w-4 h-4" />
-              </span>
+              {!filtered && (
+                <span
+                  aria-hidden="true"
+                  title="Drag to reorder"
+                  {...handleProps(i)}
+                  className={`self-stretch grid place-items-center w-7 shrink-0 touch-none select-none text-slate-600 group-hover:text-slate-400 ${drag ? 'cursor-grabbing' : 'cursor-grab'}`}
+                >
+                  <HiBars2 className="w-4 h-4" />
+                </span>
+              )}
               <FileButton
                 path={path}
-                covers={covers && !local}
+                // While searching, the titles and artists searched are shown, so that each match makes sense.
+                covers={(covers || filtered) && !local}
                 current={player.current?.id === path}
                 missing={missing(path)}
                 local={Boolean(local)}
                 onPlay={() => play(path)}
               />
-              {([-1, 1] as const).map((step) => (
+              {(filtered ? [] : ([-1, 1] as const)).map((step) => (
                 <button
                   key={step}
                   type="button"

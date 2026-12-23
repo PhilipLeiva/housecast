@@ -10,3 +10,9 @@ export const matchesSearch = (query: string, text: string): boolean => {
     .split(/\s+/)
     .every((word) => folded.includes(word));
 };
+
+/** The line under a search box: what was found, and whether titles are still being read. */
+export const searchNote = (found: number, total: number, noun: string, reading: boolean): string => {
+  const count = found ? `${found.toLocaleString()} of ${total.toLocaleString()} ${noun}${total === 1 ? '' : 's'}` : `No ${noun} matches`;
+  return `${count}${reading ? ' so far. Still reading titles.' : '.'}`;
+};

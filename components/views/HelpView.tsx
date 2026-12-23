@@ -187,7 +187,8 @@ const HelpView: React.FC<HelpViewProps> = ({ container, uploadMax = 2 * 1024 ** 
           <p className={TITLE}>Playlists</p>
           <p className={TEXT}>
             Name a playlist, add files with Add tracks or with the list button next to a file in the Library, then play, reorder (drag or
-            arrows) or export it as M3U8. These are your own lists, not a site's playlists.{' '}
+            arrows) or export it as M3U8. These are your own lists, not a site's playlists. The search box in the Library, a playlist or the
+            queue finds files by name, artist or title; a searched playlist plays what it shows, and is reordered after clearing the search.{' '}
             {container
               ? 'The container keeps them, and after a download of several files you can save them all as one.'
               : 'Without the container they are kept in this browser by file name: open the files again to play them.'}

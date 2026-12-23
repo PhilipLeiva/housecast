@@ -1,8 +1,11 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HiBars2, HiChevronDown, HiChevronUp, HiXMark } from 'react-icons/hi2';
 import { useDragReorder } from '../hooks/useDragReorder';
+import { useTrackSearch } from '../hooks/useTrackSearch';
 import { useTrackTags } from '../hooks/useTrackTags';
 import type { Queue, Track } from '../lib/queue';
+import { searchNote } from '../lib/search';
+import SearchField from './SearchField';
 import Thumb from './Thumb';
 
 const SMALL_BUTTON =
@@ -60,6 +63,17 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
     return `${t.id}#${n}`;
   });
 
+  const [query, setQuery] = useState('');
+  const search = useTrackSearch(
+    query,
+    queue.tracks.flatMap((t) => (t.file ? [t.file] : [])),
+  );
+  /** A search narrows the list and stops reordering. */
+  const filtered = search.active;
+  /** The queue places of the rows the list is made of. */
+  const places = queue.tracks.map((_, i) => i).filter((i) => !filtered || search.matches(queue.tracks[i].file, queue.tracks[i].title));
+  const total = places.length;
+
   // Rows that changed place slide there from where they were.
   useLayoutEffect(() => {
     const rows = Array.from(listRef.current?.children ?? []) as HTMLElement[];
@@ -114,8 +128,8 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
     setFirst(at - (at % 10)); // in steps, so that not every row scrolled past draws the list again
   };
   // The dragged row stays drawn however far the list scrolls: it holds the pointer.
-  const from = Math.min(first, Math.max(0, count - DRAWN), drag?.from ?? count);
-  const to = Math.min(count, Math.max(first + DRAWN, (drag?.from ?? 0) + 1));
+  const from = Math.min(first, Math.max(0, total - DRAWN), drag?.from ?? total);
+  const to = Math.min(total, Math.max(first + DRAWN, (drag?.from ?? 0) + 1));
 
   return (
     <>
@@ -131,14 +145,29 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
           Clear queue
         </button>
       </div>
+      {count > 1 && (
+        <div className="px-4 pb-2">
+          <SearchField
+            label="Search the queue"
+            value={query}
+            onChange={(value) => {
+              setQuery(value);
+              setFirst(0);
+              if (listRef.current) listRef.current.scrollTop = 0;
+            }}
+            note={filtered ? searchNote(total, count, 'file', search.reading) : ''}
+          />
+        </div>
+      )}
       <ol
         ref={listRef}
         aria-label="Queue"
-        onScroll={count > DRAWN ? onScroll : undefined}
+        onScroll={total > DRAWN ? onScroll : undefined}
         className="panel-scroll relative min-h-0 overflow-y-auto overscroll-contain space-y-1 px-2 pb-3"
       >
-        {queue.tracks.slice(from, to).map((t, n) => {
-          const i = from + n;
+        {places.slice(from, to).map((i, n) => {
+          const t = queue.tracks[i];
+          const at = from + n;
           const active = i === queue.index;
           const dragged = drag?.from === i;
           return (
@@ -152,7 +181,7 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
                 transform: offset(i) ? `translateY(${offset(i)}px)` : undefined,
                 // Room for the rows left out. As padding of the list it would keep the list from fitting its panel.
                 marginTop: n === 0 && from > 0 ? from * pitch : undefined,
-                marginBottom: i === to - 1 && to < count ? (count - to) * pitch : undefined,
+                marginBottom: at === to - 1 && to < total ? (total - to) * pitch : undefined,
               }}
               className={`group flex items-center gap-2 h-13 rounded-xl pr-1 ${
                 dragged
@@ -160,19 +189,21 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
                   : `${drag ? 'transition-transform duration-200' : 'transition-colors'} ${active ? 'bg-emerald-400/10' : 'hover:bg-white/5'}`
               }`}
             >
-              <span
-                aria-hidden="true"
-                title="Drag to reorder"
-                {...handleProps(i)}
-                className={`self-stretch grid place-items-center w-8 shrink-0 touch-none text-slate-600 group-hover:text-slate-400 ${drag ? 'cursor-grabbing' : 'cursor-grab'}`}
-              >
-                <HiBars2 className="w-4 h-4" />
-              </span>
+              {!filtered && (
+                <span
+                  aria-hidden="true"
+                  title="Drag to reorder"
+                  {...handleProps(i)}
+                  className={`self-stretch grid place-items-center w-8 shrink-0 touch-none text-slate-600 group-hover:text-slate-400 ${drag ? 'cursor-grabbing' : 'cursor-grab'}`}
+                >
+                  <HiBars2 className="w-4 h-4" />
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => onPlay(i)}
                 aria-current={active || undefined}
-                className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-left cursor-pointer"
+                className={`flex min-w-0 flex-1 items-center gap-3 self-stretch text-left cursor-pointer ${filtered ? 'pl-2' : ''}`}
               >
                 <span className="relative grid place-items-center w-10 h-10 shrink-0 overflow-hidden rounded-lg bg-slate-800">
                   <Thumb src={t.artworkUrl} />
@@ -186,7 +217,7 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
                 </span>
                 <QueueText track={t} active={active} playing={playing} />
               </button>
-              {([true, false] as const).map((up) => (
+              {(filtered ? [] : ([true, false] as const)).map((up) => (
                 <button
                   key={String(up)}
                   type="button"

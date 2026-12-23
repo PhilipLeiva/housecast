@@ -4,8 +4,10 @@ import { trackFromLocal, type LocalFiles } from '../hooks/useLocalFiles';
 import type { Player } from '../hooks/usePlayer';
 import { usePlaylists } from '../hooks/usePlaylists';
 import { browserStorage } from '../lib/playlistStore';
+import { matchesSearch, searchNote } from '../lib/search';
 import PlaylistPicker from './PlaylistPicker';
 import PlaylistSection from './PlaylistSection';
+import SearchField from './SearchField';
 import { button, ICON_BUTTON } from './ui';
 
 /** Without the container: play files from this computer, with playlists kept in this browser. */
@@ -15,6 +17,8 @@ const LocalLibrary: React.FC<{ local: LocalFiles; player: Player }> = ({ local, 
   const [skipped, setSkipped] = useState(0);
   const [over, setOver] = useState(false);
   const { files, add } = local;
+  const [query, setQuery] = useState('');
+  const shown = files.filter((f) => matchesSearch(query, f.path));
   const find = (path: string) => {
     const file = files.find((f) => f.path === path);
     return file && trackFromLocal(file);
@@ -61,14 +65,24 @@ const LocalLibrary: React.FC<{ local: LocalFiles; player: Player }> = ({ local, 
           {skipped} {skipped === 1 ? 'file is' : 'files are'} not a playable type.
         </p>
       )}
+      {files.length > 1 && (
+        <div className="mt-3">
+          <SearchField
+            label="Search your files"
+            value={query}
+            onChange={setQuery}
+            note={query.trim() ? searchNote(shown.length, files.length, 'file', false) : ''}
+          />
+        </div>
+      )}
       {files.length > 0 && (
         <ul aria-label="Opened files" className="panel-scroll mt-3 space-y-1 max-h-96 overflow-y-auto">
-          {files.map((f, i) => (
+          {shown.map((f, i) => (
             <li key={f.path} className="flex flex-wrap items-center gap-1 rounded-xl bg-white/[0.03] p-1.5">
               <button
                 type="button"
                 aria-label={`Play ${f.path}`}
-                onClick={() => player.play(files.map(trackFromLocal), i)}
+                onClick={() => player.play(shown.map(trackFromLocal), i)}
                 className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer"
               >
                 <span className="grid place-items-center w-9 h-9 shrink-0 rounded-lg bg-slate-800">

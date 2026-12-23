@@ -5,11 +5,14 @@ import type { LocalFiles } from '../../hooks/useLocalFiles';
 import type { Player } from '../../hooks/usePlayer';
 import { usePlaylists } from '../../hooks/usePlaylists';
 import type { Uploads } from '../../hooks/useUploads';
-import { MEDIA_TYPES } from '../../lib/media';
+import { MEDIA_TYPES, mediaType } from '../../lib/media';
 import { serverStorage } from '../../lib/playlistStore';
 import { deleteFile, type Health } from '../../lib/runner';
+import { useTrackSearch } from '../../hooks/useTrackSearch';
+import { searchNote } from '../../lib/search';
 import FileList from '../FileList';
 import LocalLibrary from '../LocalLibrary';
+import SearchField from '../SearchField';
 import SignInForm from '../SignInForm';
 import UploadPanel from '../UploadPanel';
 import { button } from '../ui';
@@ -86,7 +89,14 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'jobStatus'
 
   // A file that was there before a run keeps its old date, so by date alone it could be far down.
   const first = new Set(shown);
-  const listed = first.size ? [...files.filter((f) => first.has(f.path)), ...files.filter((f) => !first.has(f.path))] : files;
+  const ordered = first.size ? [...files.filter((f) => first.has(f.path)), ...files.filter((f) => !first.has(f.path))] : files;
+  const [query, setQuery] = useState('');
+  const search = useTrackSearch(
+    query,
+    files.filter((f) => mediaType(f.path)).map((f) => f.path),
+  );
+  const listed = search.active ? ordered.filter((f) => search.matches(f.path)) : ordered;
+  const note = search.active ? searchNote(listed.length, files.length, 'file', search.reading) : '';
 
   return (
     <section
@@ -157,7 +167,19 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'jobStatus'
           </div>
         </div>
       )}
-      {files.length > 0 && <FileList files={listed} marked={first} player={player} playlists={playlists} onDelete={trash} />}
+      {files.length > 0 && (
+        <>
+          <div className="mb-3">
+            <SearchField
+              label="Search the library"
+              value={query}
+              onChange={setQuery}
+              note={note && listed.length > 1 ? `${note} Playing one plays these.` : note}
+            />
+          </div>
+          <FileList files={listed} marked={first} player={player} playlists={playlists} onDelete={trash} />
+        </>
+      )}
     </section>
   );
 };

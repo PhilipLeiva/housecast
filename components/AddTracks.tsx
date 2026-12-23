@@ -1,22 +1,26 @@
 import React, { useState } from 'react';
 import { useRowBatches } from '../hooks/useRowBatches';
+import { useTrackSearch } from '../hooks/useTrackSearch';
 import { mediaType } from '../lib/media';
 import { trackName, type Playlist } from '../lib/playlists';
-import { matchesSearch } from '../lib/search';
-import { button, FIELD } from './ui';
+import { searchNote } from '../lib/search';
+import SearchField from './SearchField';
+import { button } from './ui';
 
 interface Props {
   playlist: Playlist;
   files: { path: string }[];
   /** True when the file list was cut off, so there may be files it does not offer. */
   cutOff: boolean;
+  /** The files are in the container, so a search can read the artist and title in their tags. */
+  tagged: boolean;
   /** Answers with why the files could not be added, or null. */
   onAdd: (paths: string[]) => Promise<string | null>;
   onClose: () => void;
 }
 
 /** Tick downloaded files to add to a playlist, narrowed by a search. */
-const AddTracks: React.FC<Props> = ({ playlist, files, cutOff, onAdd, onClose }) => {
+const AddTracks: React.FC<Props> = ({ playlist, files, cutOff, tagged, onAdd, onClose }) => {
   const [query, setQuery] = useState('');
   /** In the order ticked, which is the order they are added in. A tick stays when a search hides its row. */
   const [ticked, setTicked] = useState<string[]>([]);
@@ -25,7 +29,8 @@ const AddTracks: React.FC<Props> = ({ playlist, files, cutOff, onAdd, onClose })
 
   const listed = new Set(playlist.items);
   const offered = files.map((f) => f.path).filter((path) => mediaType(path) && !listed.has(path));
-  const shown = offered.filter((path) => matchesSearch(query, path));
+  const search = useTrackSearch(query, tagged ? offered : []);
+  const shown = offered.filter((path) => search.matches(path));
   const available = new Set(offered);
   const chosen = ticked.filter((path) => available.has(path));
   const { rows, more, moreRef, showMore } = useRowBatches(shown.length);
@@ -46,13 +51,11 @@ const AddTracks: React.FC<Props> = ({ playlist, files, cutOff, onAdd, onClose })
         </p>
       ) : (
         <>
-          <input
-            type="search"
-            aria-label="Search files"
-            placeholder="Search files"
+          <SearchField
+            label="Search files"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className={`${FIELD} w-full px-3 py-2 text-sm`}
+            onChange={setQuery}
+            note={search.active ? searchNote(shown.length, offered.length, 'file', search.reading) : ''}
           />
           <ul className="max-h-72 overflow-y-auto overscroll-contain rounded-xl bg-black/20 py-1">
             {shown.slice(0, rows).map((path) => {
@@ -88,9 +91,6 @@ const AddTracks: React.FC<Props> = ({ playlist, files, cutOff, onAdd, onClose })
               </li>
             )}
           </ul>
-          <p role="status" className="px-1 text-xs text-slate-500 empty:hidden">
-            {shown.length === 0 && 'No file matches.'}
-          </p>
           {cutOff && <p className="px-1 text-xs text-slate-500">Only the newest {files.length.toLocaleString()} files are listed.</p>}
         </>
       )}
