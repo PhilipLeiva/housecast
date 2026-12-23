@@ -67,6 +67,7 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean }> = ({ 
           files={files}
           player={player}
           store={playlists}
+          livePlaylistId={station.status?.live ? station.status.playlistId : undefined}
           onGoLive={station.status ? (playlistId) => void station.send({ action: 'start', playlistId }) : undefined}
         />
       )}

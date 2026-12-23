@@ -122,7 +122,7 @@ Behaviour:
 
 `server/stream.ts`, `icecast/`, `hooks/useStation.ts`, `components/LiveStation.tsx`.
 
-The Party tab shows two cards and the playlists. `LiveStation` is the live card: off air it offers a picker of the playlists that have songs and one Go live button (`start`), while live the song, Skip and Stop; under that the planned start, then the listen link with its copy buttons, then the licence note (`role="note"`, it must stay visible where a show is started). `ListenerRoom` is the second card: who is there, the three listener page settings as `Toggle` switches folded under one row, then requests and chat. The Go live button on each playlist row stays as a second way in.
+The Party tab shows two cards and the playlists. `LiveStation` is the live card: off air it offers a picker of the playlists that have songs and one Go live button (`start`), while live the song, Skip and Stop; under that the planned start, then the listen link with its copy buttons, then the licence note (`role="note"`, it must stay visible where a show is started). `ListenerRoom` is the second card: who is there, the three listener page settings as `Toggle` switches folded under one row, then requests and chat. The Go live button on each playlist row stays as a second way in. The playlist on air says so in its row, and one quiet line in it, when opened, says that the show follows edits; the full rules are in Help under Party, so change both when the rules change.
 
 **Read [STREAMING.md](STREAMING.md) before changing anything here**: what keeps the stream responsive and unbroken, the faults found so far, what happens when a part fails, and how to measure.
 

@@ -35,6 +35,8 @@ interface Props {
   local?: (path: string) => Track | undefined;
   /** Set when the container can broadcast. */
   onGoLive?: (playlistId: string) => void;
+  /** The playlist being broadcast, if one is. */
+  livePlaylistId?: string;
 }
 
 const download = (playlist: Playlist) => {
@@ -46,7 +48,8 @@ const download = (playlist: Playlist) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-const Row: React.FC<Props & { playlist: Playlist }> = ({ playlist, files, player, store, local, onGoLive }) => {
+const Row: React.FC<Props & { playlist: Playlist }> = ({ playlist, files, player, store, local, onGoLive, livePlaylistId }) => {
+  const onAir = playlist.id === livePlaylistId;
   const [mode, setMode] = useState<'closed' | 'open' | 'rename' | 'delete'>('closed');
   const [error, setError] = useState<string | null>(null);
   const known = new Set(files.map((f) => f.path));
@@ -80,8 +83,11 @@ const Row: React.FC<Props & { playlist: Playlist }> = ({ playlist, files, player
         >
           <span className="min-w-0">
             <span className="block truncate text-sm text-slate-200">{name}</span>
-            <span className="block text-xs text-slate-500">
-              {items.length} {items.length === 1 ? 'file' : 'files'}
+            <span className="flex flex-wrap gap-x-2 text-xs text-slate-500">
+              <span>
+                {items.length} {items.length === 1 ? 'file' : 'files'}
+              </span>
+              {onAir && <span className="text-red-400">On air</span>}
             </span>
           </span>
           <HiChevronDown
@@ -137,7 +143,7 @@ const Row: React.FC<Props & { playlist: Playlist }> = ({ playlist, files, player
       )}
       {mode === 'delete' && (
         <div className="panel-swap flex flex-wrap items-center gap-2 px-1 pt-2 pb-1 text-xs text-slate-300">
-          <span>Delete this playlist? The files stay.</span>
+          <span>Delete this playlist? The files stay{onAir && ', and the show goes on until you stop it'}.</span>
           <button type="button" onClick={() => change(deletePlaylist(playlist.id))} className={button('danger')}>
             Delete
           </button>
@@ -145,6 +151,11 @@ const Row: React.FC<Props & { playlist: Playlist }> = ({ playlist, files, player
             Keep
           </button>
         </div>
+      )}
+      {mode === 'open' && onAir && (
+        <p className="panel-swap px-2 pt-2 pb-1 text-xs text-slate-400">
+          The show follows changes you make here. The song playing now always finishes, and approved requests still play next.
+        </p>
       )}
       {mode === 'open' && (
         <ol aria-label={`Files in ${name}`} className="panel-swap pt-1">

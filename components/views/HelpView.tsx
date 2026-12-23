@@ -166,6 +166,11 @@ const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) 
               Pick a playlist and press Go live. It repeats until you stop it. Anyone with the listen link can hear it, so send it only to
               people you invite. You are the broadcaster: music licences are up to you.
             </p>
+            <p className={TEXT}>
+              You can change the playlist during the show. The song playing now always finishes, even if you move or remove it, and the show
+              goes on from its new place. Approved requests play next, then the playlist goes on where it was. Deleting or emptying the
+              playlist does not end the show; Stop does.
+            </p>
           </div>
         )}
       </Group>

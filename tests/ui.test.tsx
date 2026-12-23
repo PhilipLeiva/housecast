@@ -823,6 +823,37 @@ describe('playlists', () => {
     await userEvent.type(box, 'Commute{Enter}');
     expect(await screen.findByRole('button', { name: 'Play playlist Commute' })).toBeTruthy();
   });
+
+  it('says that the show follows edits, only in the playlist that is on air', async () => {
+    const saved = {
+      playlists: [
+        { id: 'a', name: 'Live mix', items: ['a/one.mp3'] },
+        { id: 'b', name: 'Other', items: ['a/one.mp3'] },
+      ],
+      rev: 1,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => saved })),
+    );
+    const Live = () => {
+      const player = usePlayer();
+      const store = usePlaylists(serverStorage);
+      const files = [{ path: 'a/one.mp3' }];
+      return <>{store.available && <PlaylistSection files={files} player={player} store={store} livePlaylistId="a" />}</>;
+    };
+    render(<Live />);
+    const note = () => screen.queryByText(/The show follows changes you make here/);
+    await userEvent.click(await screen.findByRole('button', { name: /^Other/ }));
+    expect(note()).toBeNull();
+    const live = screen.getByRole('button', { name: /^Live mix.*On air$/ });
+    await userEvent.click(live);
+    expect(note()).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Live mix' }));
+    expect(screen.getByText(/the show goes on until you stop it/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Other' }));
+    expect(screen.getByText('Delete this playlist? The files stay.')).toBeTruthy();
+  });
 });
 
 describe('playlists without the container', () => {
