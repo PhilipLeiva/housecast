@@ -103,7 +103,7 @@ describe('licence notice', () => {
 describe('listen link', () => {
   it('opens the listener page in a new tab', () => {
     render(<LiveStation station={station} playlists={[]} />);
-    const link = screen.getByRole('link', { name: /open player/i });
+    const link = screen.getByRole('link', { name: /open listener page/i });
     expect(link.getAttribute('href')).toBe('https://radio.example.com/listen/abc/');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toContain('noopener');
@@ -117,7 +117,7 @@ describe('listen link', () => {
     expect(writeText).toHaveBeenCalledWith('https://radio.example.com/listen/abc/');
     expect(said()).toBe('Listen link copied');
     expect(screen.getByRole('button', { name: /^copied$/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /copy audio link/i })).toBeTruthy();
+    expect(screen.getByText('Copy audio link')).toBeTruthy();
     act(() => vi.advanceTimersByTime(COPY_FEEDBACK_MS));
     expect(said()).toBe('');
     expect(screen.getByRole('button', { name: /^copy link$/i })).toBeTruthy();
@@ -126,9 +126,49 @@ describe('listen link', () => {
   it('says when nothing was copied, as on a plain http address with no clipboard', async () => {
     stubClipboard();
     render(<LiveStation station={station} playlists={[]} />);
+    fireEvent.click(screen.getByText('Link options'));
     await click(/copy audio link/i);
     expect(said()).toMatch(/could not copy/i);
     expect(screen.getByRole('button', { name: /not copied/i })).toBeTruthy();
+  });
+
+  it('asks before it makes a new link, then points at the new one', async () => {
+    const send = vi.fn();
+    const status = { ...station.status!, live: true, name: 'Mix', title: 'Song', listeners: 3 };
+    const view = render(<LiveStation station={{ ...station, status, send }} playlists={[]} />);
+    fireEvent.click(screen.getByText('Link options'));
+    await click(/^new link$/i);
+    expect(send).not.toHaveBeenCalled();
+    expect(screen.getByRole('group', { name: 'Confirm a new link' }).textContent).toMatch(/cuts off all 3 people/);
+    await click(/^keep this one$/i);
+    expect(screen.queryByRole('group', { name: 'Confirm a new link' })).toBeNull();
+
+    await click(/^new link$/i);
+    await click(/^make a new link$/i);
+    expect(send).toHaveBeenCalledWith({ action: 'newLink' });
+    expect(screen.queryByText(/This is the new link/)).toBeNull(); // not before there is one
+    view.rerender(<LiveStation station={{ ...station, status: { ...status, pagePath: '/listen/new/' }, send }} playlists={[]} />);
+    expect(screen.getByText(/This is the new link/)).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Confirm a new link' })).toBeNull();
+    const field = screen.getByRole('textbox', { name: 'Listen link' }) as HTMLInputElement;
+    expect([field.value, document.activeElement]).toEqual(['https://radio.example.com/listen/new/', field]);
+  });
+
+  it('offers the share sheet where the browser has one, and says when the link works on this computer only', async () => {
+    const view = render(<LiveStation station={station} playlists={[]} />);
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+    expect(screen.queryByText(/this computer only/)).toBeNull();
+    view.unmount();
+    const share = vi.fn(() => Promise.reject(new Error('closed')));
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+    try {
+      render(<LiveStation station={{ ...station, status: { ...station.status!, publicUrl: null } }} playlists={[]} />);
+      await click(/^share$/i);
+      expect(share).toHaveBeenCalledWith({ url: expect.stringMatching(/:8002\/listen\/abc\/$/) });
+      expect(screen.getByText(/this computer only/)).toBeTruthy();
+    } finally {
+      delete (navigator as { share?: unknown }).share;
+    }
   });
 });
 

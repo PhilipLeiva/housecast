@@ -21,6 +21,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ### Changed
 - Party tab: while a show is on, the whole page takes its colors from the cover, fading from track to track, like the page your listeners have. The live card is that player too: a large cover, the title and artist, and Skip as the round button with the time as a ring around it, beside a list of what is up next with covers. Stop stream moved to the top corner, away from Skip. Choose track opens in place of Up next and shows covers, titles and artists. The chat has the listeners' bubbles, with yours at the right, and stays at the newest message.
+- Party tab: the listen link is now "Invite listeners": the link with Copy link beside it, Share where your browser offers it, and Open listener page (was Open player). The audio link for radio apps and New link are under Link options, each with what it does. New link asks first and says how many people it cuts off.
 - The Notes tab is gone; History takes its place. The links written in Notes are moved into History, and the notes file is kept in the data folder. History is no longer under the Download tab. A link that keeps failing is no longer added to a notepad: every failed run shows in History.
 - License: all rights reserved instead of MIT. Release 0.2.0 and other versions published under MIT stay under it.
 - Download tab: when a link's file is already in your downloads, the page says "Already downloaded" instead of "Done. Saved to", and shows the file at the top of the list.

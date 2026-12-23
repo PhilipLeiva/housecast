@@ -13,7 +13,7 @@ interface Props {
   /** What a screen reader hears when copying failed. */
   failed?: string;
   tone?: 'primary' | 'secondary' | 'quiet';
-  size?: 'sm' | 'lg';
+  size?: 'sm' | 'md' | 'lg';
   title?: string;
   disabled?: boolean;
   /** Another way to copy, for when the browser offers no clipboard or refuses it. Says whether it worked. */

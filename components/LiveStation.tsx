@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { HiArrowTopRightOnSquare, HiScale, HiSignal } from 'react-icons/hi2';
+import { HiScale, HiSignal } from 'react-icons/hi2';
 import type { Station } from '../hooks/useStation';
 import { CROSSFADES } from '../lib/party';
 import type { Playlist } from '../lib/playlists';
-import CopyButton from './CopyButton';
+import InviteListeners from './InviteListeners';
 import OnAir from './OnAir';
 import PlannedStart from './PlannedStart';
 import Segmented from './Segmented';
@@ -65,8 +65,6 @@ const LiveStation: React.FC<{ station: Station; playlists: Playlist[] }> = ({ st
   const { status, error, send } = station;
   if (!status) return null;
   const origin = status.publicUrl ?? `${window.location.protocol}//${window.location.hostname}:${status.port}`;
-  const link = `${origin}${status.pagePath}`;
-  const direct = `${origin}${status.path}`;
   const problem = error || (status.health?.state === 'down' ? '' : status.error); // the health line says it already
 
   return (
@@ -110,49 +108,14 @@ const LiveStation: React.FC<{ station: Station; playlists: Playlist[] }> = ({ st
         </div>
       </div>
 
-      <div className="border-t border-white/10 px-5 sm:px-8 py-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            readOnly
-            aria-label="Listen link"
-            value={link}
-            onFocus={(e) => e.target.select()}
-            className="min-w-0 basis-full truncate bg-transparent py-1.5 font-mono text-xs text-slate-300 focus:outline-none sm:basis-0 sm:grow"
-          />
-          <CopyButton key={link} text={link} label="Copy link" done="Listen link copied" />
-          <a
-            href={link}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Open the listener page in a new tab"
-            className={button('secondary')}
-          >
-            <HiArrowTopRightOnSquare aria-hidden="true" className="w-3.5 h-3.5" /> Open player
-          </a>
-        </div>
-        <p className="mt-2 flex flex-wrap items-center gap-x-1 text-xs text-slate-500">
-          <span>
-            Anyone with the link can listen, right in their browser.
-            {!status.publicUrl && ' It works on this computer only until a public address is set (STREAM_PUBLIC_URL).'}
-          </span>
-          <CopyButton
-            key={direct}
-            text={direct}
-            label="Copy audio link"
-            done="Audio link copied"
-            tone="quiet"
-            title="The audio alone, for VLC or another player"
-          />
-          <button
-            type="button"
-            title="Make a new link and cut off the old one"
-            onClick={() => void send({ action: 'newLink' })}
-            className={button('quiet')}
-          >
-            New link
-          </button>
-        </p>
-      </div>
+      <InviteListeners
+        link={`${origin}${status.pagePath}`}
+        audio={`${origin}${status.path}`}
+        isPublic={Boolean(status.publicUrl)}
+        live={status.live}
+        listeners={status.listeners}
+        onNewLink={() => void send({ action: 'newLink' })}
+      />
       <LicenceNotice />
     </section>
   );
