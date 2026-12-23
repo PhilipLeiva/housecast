@@ -40,6 +40,7 @@ Housecast is a React 19 + Vite 6 + Tailwind 4 single-page app that builds `yt-dl
 | `server/config.ts`, `server/http.ts` | `ServerConfig` and `configFromEnv`; `send`, the one JSON reply helper. |
 | `server/library.ts`, `lib/library.ts` | The record of each file: its dates and where it came from. See "Library records" below. |
 | `server/playlists.ts`, `history.ts`, `backup-api.ts` | One module per saved thing: playlists, saved history with run outcomes, link check and pictures, and the "Back up now" route. Each is `createX(cfg)` and returns its handlers. |
+| `server/uploads.ts`, `lib/uploads.ts`, `hooks/useUploads.ts`, `components/UploadPanel.tsx`, `UploadHistory.tsx` | Files sent from the user's computer into the library. See "Uploads" below. |
 | `server/jobs.ts` | Download jobs: yt-dlp runs, log, retries, cancel, job history in `jobs.json`, and the `/api/jobs` routes. `createJobs(cfg, { history })` returns `launch` and `busy` for the live stream's requests. |
 | `server/files.ts`, `playback.ts`, `tag-api.ts`, `lyrics.ts`, `lookups.ts` | The download folder (list, download, delete to `.trash`, `resolveInside`, the only path check), inline streaming with Range and "play anyway", tags and cover art, lyrics beside a file, and the two lookups that leave the machine (sharing one rate limit). They take `resolveInside` rather than their own path checks. |
 | `server/live.ts` | The live stream and party over HTTP: builds the station, listen port, planned start and party from `stream.ts`, `party.ts` and `schedule.ts`, and has the `/api/stream` and `/api/party` handlers. |
@@ -211,7 +212,7 @@ There are two kinds of backup. Each keeps its **2 newest**, verifies every copie
 | | `scripts/backup.ps1` (weekly task) | "Back up now" (Settings tab, `server/backup.ts`) |
 |---|---|---|
 | Folder | `%USERPROFILE%\dl-commander-backups\dl-commander-<date>-<time>` | `BACKUP_DIR` (default `./backups`), `housecast-app-<date>-<time>` |
-| History, job history, downloads (and the old `notes.json`) | yes | yes |
+| History (links and uploads), job history, downloads (and the old `notes.json`) | yes | yes |
 | `.env*` files (secrets) | yes | no |
 | Browser settings | no | yes (`settings.json`) |
 
@@ -284,6 +285,8 @@ API (all JSON except the event stream):
 | `POST /api/backup` | Back up to the mounted folder (see "Backup and restore"). |
 | `GET /api/library` | The record of every file, by path (`{ files }`), after a look round the folder. 404 without `DATA_DIR`, 500 if the file cannot be read. |
 | `GET /api/files` | Files under the download directory, newest first (depth 4, partial files hidden). At most the newest 5,000 (`LIST_MAX` in `server/files.ts`); the header `X-Total-Count` has the number of all, and the Library says when the list is cut. |
+| `POST /api/upload?name=&batch=&keep=` | One file, as an `application/octet-stream` body. See "Uploads". |
+| `GET /api/uploads`, `DELETE /api/uploads` | The upload history with the limits (`{ entries, maxBytes, freeBytes }`); clear it, or with `?batch=` remove one group. |
 | `GET /api/media?path=<relative path>` (also `HEAD`) | Stream a downloaded media file inline for the player. Only extensions in `lib/media.ts` (415 otherwise); fixed `Content-Type`, `Accept-Ranges` and single-range `206`/`416` replies so seeking works, `nosniff`, `Content-Security-Policy: sandbox`. Same `realpath` containment as `/api/file`. |
 | `GET /api/lyrics?path=` | `{ kind: 'lrc' \| 'captions', name, text }` for the lyrics file beside a media file, else 404. |
 | `GET /api/tags?path=` | `{ tags, hasArtwork }` for a media file. |
@@ -294,7 +297,7 @@ API (all JSON except the event stream):
 | `POST /api/lookup` | `{ "artist", "title" }` returns `{ candidates, unavailable }`. JSON only; 15 a minute (429). |
 | `GET /api/file?path=<relative path>` | Download one file as an attachment. The path is resolved with `realpath` and must stay inside the download directory. |
 
-Security model: `yt-dlp` is started with `spawn` and an argv array (never a shell); the client cannot choose the binary, paths or arbitrary flags; the output template must be relative without `..`; requests need a `Host` in `ALLOWED_HOSTS` (default localhost) and a matching `Origin` if present, and POSTs must be `application/json`. The compose file publishes the port on 127.0.0.1 only, runs the container read-only with all capabilities dropped, and mounts `./downloads`. Without `AUTH_TOKEN` there is no authentication, so keep the port on localhost. `useCookiesFile` is a boolean: the client can never choose the cookies path (`COOKIES_FILE`, mounted read-only from `./cookies`).
+Security model: `yt-dlp` is started with `spawn` and an argv array (never a shell); the client cannot choose the binary, paths or arbitrary flags; the output template must be relative without `..`; requests need a `Host` in `ALLOWED_HOSTS` (default localhost) and a matching `Origin` if present, and POSTs must be `application/json` (an upload: `application/octet-stream`; neither can be sent by another site without a preflight). The compose file publishes the port on 127.0.0.1 only, runs the container read-only with all capabilities dropped, and mounts `./downloads`. Without `AUTH_TOKEN` there is no authentication, so keep the port on localhost. `useCookiesFile` is a boolean: the client can never choose the cookies path (`COOKIES_FILE`, mounted read-only from `./cookies`).
 
 Media playback: `/api/media` is the only route that serves file content inline from the app origin, so an `.html` or `.svg` file in the downloads folder must never be playable (allow-list plus a test). Browsers cannot play every download (mkv, some codecs, webm on Safari); the player then offers the Download link. To use a larger library tool, mount the same downloads folder into Jellyfin or Navidrome; this player is only for listening to or checking what you just downloaded. Plan and later phases: [MEDIA_PLAN.md](MEDIA_PLAN.md).
 
@@ -308,7 +311,7 @@ Gotchas: the yt-dlp standalone binary unpacks itself into `/tmp`, so the tmpfs m
 
 Downloads live in a bind mount (`${DOWNLOADS_DIR:-./downloads}:/downloads`), not a named volume, so files are visible on the host. `HOST_DOWNLOAD_HINT` is display-only text for the UI.
 
-Env vars: `PORT` (8080), `HOST`, `DOWNLOAD_DIR`, `STATIC_DIR`, `YTDLP_BIN`, `MAX_RUNNING_JOBS` (2), `HOST_DOWNLOAD_HINT`, `ALLOWED_HOSTS` (comma-separated host names, default localhost; compose passes it through), `AUTH_TOKEN`. Local development: `npm run dev:server` (API on 8080, needs yt-dlp on PATH) next to `npm run dev` (Vite proxies `/api`).
+Env vars: `PORT` (8080), `HOST`, `DOWNLOAD_DIR`, `STATIC_DIR`, `YTDLP_BIN`, `MAX_RUNNING_JOBS` (2), `HOST_DOWNLOAD_HINT`, `UPLOAD_MAX_MB` (2048), `ALLOWED_HOSTS` (comma-separated host names, default localhost; compose passes it through), `AUTH_TOKEN`. Local development: `npm run dev:server` (API on 8080, needs yt-dlp on PATH) next to `npm run dev` (Vite proxies `/api`).
 
 ### Adding an API route
 
@@ -412,6 +415,19 @@ The only part of the app that loads another site's page, so it is opt-in and nar
 - The frame is sandboxed (`allow-scripts allow-same-origin allow-presentation`): it keeps its own origin, and cannot open windows or navigate the app, so "Watch on YouTube" inside it does nothing.
 - YouTube gets this page's origin as referrer, because without it the player stops with error 153; the warning says so. The others get `no-referrer`. YouTube uses `youtube-nocookie.com` and Vimeo `dnt=1`.
 - Hidden in the demo build, whose host does not allow frames. If the app page ever gets a Content-Security-Policy, `frame-src` must list the three player hosts.
+
+## Uploads
+
+Files from the user's computer into the library (#162), in the container only. `tests/uploads.test.ts`, `tests/uploads-ui.test.tsx`.
+
+- **One request per file,** two at a time (`hooks/useUploads.ts`, held by `App` so it goes on across tabs; leaving the page asks first). `XMLHttpRequest`, because `fetch` reports no upload progress. The file is written as it arrives, never held in memory.
+- **Safety:** written as `.dlc-upload-<id>.part` (hidden from the file list, the records and the backup; removed on failure, cancel and at the next start). The name is cleaned by `cleanName` and no path from the browser is used. Only the types in `lib/media.ts`, and only if ffprobe finds sound or video. Nothing is overwritten: the name is taken with `wx` first, then "Name (2)". Same size and SHA-256 as a library file means `duplicate`, and it is not kept.
+- **Limits:** `UPLOAD_MAX_MB`, and 1 GB of disk stays free, counting uploads still arriving. An upload silent for 2 minutes is given up. The page refuses what it can tell by itself (type, empty, size, space) without sending it, so those are not in the history.
+- **Time limits:** Node's `requestTimeout` would end a slow upload after 5 minutes, so it is raised, and `server/app.ts` applies the old limit itself to every other request.
+- **Proxies** have their own size limit (Cloudflare free plan: 100 MB); the page explains a 413.
+- **Record:** `addedAt` and `source.from: 'upload'`. Not `uploadedAt`, which means the day a site published an item.
+- **History:** `DATA_DIR/uploads.json`, the last 200 files, apart from `history.json`. A list that cannot be read is never written over. Files chosen together share a `batch` and show as one row. Settings > Library > "Keep upload history" sends `keep=0` when off. "Clear history" never deletes library files.
+- **Later:** resumable uploads, folders, `.lrc` files.
 
 ## Saved history and link check
 
