@@ -149,3 +149,23 @@ describe('going live', () => {
     expect(screen.queryByRole('button', { name: /^go live$/i })).toBeNull();
   });
 });
+
+describe('choosing a track', () => {
+  const playlists = [{ id: 'p', name: 'Mix', items: ['a/first.mp3', 'a/second.mp3'] }];
+  const status = { ...station.status!, live: true, name: 'Mix', title: 'first', playlistId: 'p', item: 'a/first.mp3' };
+
+  it('lists the tracks of the playlist on air, marks the one on and plays the one pressed', async () => {
+    const send = vi.fn();
+    render(<LiveStation station={{ ...station, status, send }} playlists={playlists} />);
+    expect(screen.queryByRole('list', { name: 'Tracks to play now' })).toBeNull();
+    await click(/choose track/i);
+    expect(screen.getByRole('button', { name: /first/ }).getAttribute('aria-current')).toBe('true');
+    await click(/second/);
+    expect(send).toHaveBeenCalledWith({ action: 'jump', item: 'a/second.mp3' });
+  });
+
+  it('is not offered off air, or when the playlist is gone', () => {
+    render(<LiveStation station={{ ...station, status }} playlists={[]} />);
+    expect(screen.queryByRole('button', { name: /choose track/i })).toBeNull();
+  });
+});

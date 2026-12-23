@@ -52,3 +52,31 @@ export const queueNext = (order: Order, item: string): Order => {
   const head = [...before, ...items.slice(index, index + 1 + queued)];
   return { ...order, items: [...head, item, ...after], index: before.length, queued: queued + 1 };
 };
+
+/**
+ * The host picked an item to play now: it becomes the one on. Requests still waiting stay next. After an item of the
+ * playlist the show goes on from there; a waiting request picked early leaves the playlist's turn where it was.
+ */
+export const jump = (order: Order, item: string): Order => {
+  const { items, index, queued, turn, leaving } = order;
+  const now = items[index];
+  if (item === now || !items.includes(item)) return order;
+  const waiting = items.slice(index + 1, index + 1 + queued);
+  const others = waiting.filter((i) => i !== item);
+  // The one on now is cut short; if it was taken out of the playlist, this is where it goes.
+  const kept = (list: string[]) => (leaving ? list.filter((i) => i !== now) : list);
+  if (waiting.includes(item)) {
+    const head = kept(items.slice(0, index + 1));
+    const rest = [...head, item, ...others, ...items.slice(index + 1 + queued)];
+    return { items: rest, index: head.length, queued: others.length, turn, leaving: false };
+  }
+  const base = kept(items.filter((i) => !others.includes(i)));
+  const at = base.indexOf(item);
+  return {
+    items: [...base.slice(0, at + 1), ...others, ...base.slice(at + 1)],
+    index: at,
+    queued: others.length,
+    turn: item,
+    leaving: false,
+  };
+};

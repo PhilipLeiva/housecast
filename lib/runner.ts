@@ -280,6 +280,8 @@ export interface StreamStatus {
   playlistId: string;
   index: number;
   count: number;
+  /** The playlist entry on now. */
+  item: string;
   next: { title: string; artist: string }[];
   /** The planned start, if there is one. */
   planned: { at: number; playlistId: string } | null;
@@ -294,6 +296,7 @@ export interface StreamStatus {
 export type StreamCommand =
   | { action: 'start'; playlistId: string }
   | { action: 'schedule'; playlistId: string; at: number }
+  | { action: 'jump'; item: string }
   | { action: 'unschedule' | 'skip' | 'stop' | 'newLink' };
 
 const asJson = async <T>(res: Response): Promise<T> => {

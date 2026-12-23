@@ -14,7 +14,7 @@ import { HEAD_START_SECONDS, LEVELS, PROBE_BYTES, SOURCES, type Level } from './
 import { LISTENER_PAGE, LISTENER_PAGE_CSP } from './listener-page.ts';
 import { firstFrame, JOIN_BYTES, SEAM } from './mp3.ts';
 import { createShowFile, type SavedShow } from './onair.ts';
-import { advance, follow, queueNext, type Order } from './order.ts';
+import { advance, follow, jump, queueNext, type Order } from './order.ts';
 import { createPacer, type Pacer } from './pace.ts';
 import type { Party } from './party.ts';
 
@@ -124,6 +124,8 @@ export interface StationStatus {
   playlistId: string;
   index: number;
   count: number;
+  /** The playlist entry on now, for the host only: it tells which of the tracks to mark. */
+  item: string;
   /** What plays after the file on now. */
   next: Song[];
   listeners: number;
@@ -173,6 +175,8 @@ interface Show extends Order {
   /** Goes on with the file on now once the encoder takes data again. */
   resume?: () => void;
   decoder?: ChildProcess;
+  /** Counts the calls to `play`, so that one overtaken while it looked its file up gives way. */
+  plays: number;
   /** The one being heard, then those already being sent; the last is the file on now. */
   tracks: Track[];
   seq: number;
@@ -400,17 +404,19 @@ export const createStation = (opts: StationOptions) => {
 
   const play = async (current: Show): Promise<void> => {
     const item = current.items[current.index];
+    const call = ++current.plays;
+    const stale = () => show !== current || current.plays !== call;
     const { from } = current;
     // Begun near its end, a file may have nothing left to play: not a fault.
     current.cut = current.skipped = from > 0;
     current.hungry ||= performance.now();
     const file = await within(5000, opts.resolve(item));
-    if (show !== current) return; // stopped or replaced while looking the file up
+    if (stale()) return; // stopped, replaced or jumped elsewhere while looking the file up
     if (!file) return next(current, false);
     // The title tag if the file has one, else the file name. Tags are read first (a quick probe, but not allowed to
     // hold the music up for long) so the announced title is right from the first second.
     const tags = await within(3000, opts.tags?.(file));
-    if (show !== current) return;
+    if (stale()) return;
     const seq = ++current.seq;
     const heardFrom = () => Date.now() + (Math.max(0, current.pacer.ahead()) - from) * 1000;
     const startedAt = heardFrom();
@@ -504,7 +510,7 @@ export const createStation = (opts: StationOptions) => {
     const done = () => {
       if (over) return;
       over = true;
-      if (show !== current) return;
+      if (show !== current || current.decoder !== decoder) return; // ended for another file, already on its way
       const { heard } = current;
       remember(current);
       next(current, heard);
@@ -581,7 +587,7 @@ export const createStation = (opts: StationOptions) => {
       ...{ turn: saved?.turn ?? items[saved?.index ?? 0], list: saved ? [] : items },
       ...{ from: saved?.position ?? 0, tries: saved ? saved.tries + 1 : 0, begun: performance.now(), savedAt: 0 },
       ...{ since: 0, lost: 0, lostAt: 0, lostAhead: 0, hungry: 0, blocked: 0, sounded: false, cut: false, skipped: false },
-      ...{ failed: 0, tracks: [], seq: 0, heard: false, next: [], look: 0, songs: new Map() },
+      ...{ failed: 0, tracks: [], seq: 0, plays: 0, heard: false, next: [], look: 0, songs: new Map() },
       pacer: createPacer(BYTES_PER_SECOND, HEAD_START_SECONDS),
     };
     show = current;
@@ -617,6 +623,19 @@ export const createStation = (opts: StationOptions) => {
       if (show) show.skipped = true;
       cut(show);
     },
+    /** Cut the file on now and play this one of the show. False if it is not in the show (or none is on). */
+    jump: (item: string): boolean => {
+      const current = show;
+      if (!current?.items.includes(item)) return false;
+      if (current.items[current.index] === item) return true;
+      remember(current);
+      cut(current);
+      current.decoder = undefined;
+      Object.assign(current, jump(current, item), { from: 0, hungry: 0, next: [] });
+      save(current);
+      void play(current);
+      return true;
+    },
     newLink: newToken,
     /** Tell the host why something that happened by itself did not work. */
     report: (problem: string) => {
@@ -645,6 +664,7 @@ export const createStation = (opts: StationOptions) => {
       playlistId: show?.playlistId ?? '',
       index: show?.index ?? 0,
       count: show?.items.length ?? 0,
+      item: show?.items[show.index] ?? '',
       next: (show?.next ?? []).map(({ title, artist }) => ({ title, artist })),
       listeners: listeners.size,
       health: health(),

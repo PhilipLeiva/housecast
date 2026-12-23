@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { HiArrowTopRightOnSquare, HiForward, HiScale, HiSignal, HiStop } from 'react-icons/hi2';
+import React, { useEffect, useRef, useState } from 'react';
+import { HiArrowTopRightOnSquare, HiForward, HiQueueList, HiScale, HiSignal, HiStop } from 'react-icons/hi2';
 import type { Station } from '../hooks/useStation';
 import type { Playlist } from '../lib/playlists';
 import CopyButton from './CopyButton';
@@ -56,10 +56,47 @@ const GoLive: React.FC<{ playlists: Playlist[]; send: Station['send'] }> = ({ pl
   );
 };
 
+const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
+
+/** The tracks of the playlist on air: pressing one plays it now. Only the host has this; listeners do not choose the music. */
+const TrackPicker: React.FC<{ playlist: Playlist; on: string; send: Station['send'] }> = ({ playlist, on, send }) => {
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    // Bring the one on into view, without moving the page.
+    const row = list.current?.querySelector<HTMLElement>('[aria-current]');
+    if (list.current && row) list.current.scrollTop = row.offsetTop - list.current.clientHeight / 2;
+  }, []);
+  return (
+    <div className="panel-swap mx-auto mt-4 max-w-md text-left">
+      <ol ref={list} aria-label="Tracks to play now" className="relative max-h-72 overflow-y-auto rounded-xl bg-white/[0.03] p-1">
+        {playlist.items.map((item) => (
+          <li key={item}>
+            <button
+              type="button"
+              title={item}
+              aria-current={item === on || undefined}
+              onClick={() => void send({ action: 'jump', item })}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-300 cursor-pointer hover:bg-white/10 hover:text-white aria-[current]:bg-white/10 aria-[current]:font-semibold aria-[current]:text-emerald-300"
+            >
+              <span dir="auto" className="min-w-0 flex-1 truncate">
+                {fileName(item)}
+              </span>
+              {item === on && <span className="shrink-0 text-xs">On now</span>}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-center text-xs text-slate-500">Press a track to play it now. Approved requests still play next.</p>
+    </div>
+  );
+};
+
 /** The live stream: what is on, how to start it, and the link to give listeners. */
 const LiveStation: React.FC<{ station: Station; playlists: Playlist[] }> = ({ station, playlists }) => {
   const { status, error, send } = station;
+  const [picking, setPicking] = useState(false);
   if (!status) return null;
+  const onAir = status.live ? playlists.find((p) => p.id === status.playlistId && p.items.length > 0) : undefined;
   const origin = status.publicUrl ?? `${window.location.protocol}//${window.location.hostname}:${status.port}`;
   const link = `${origin}${status.pagePath}`;
   const direct = `${origin}${status.path}`;
@@ -81,14 +118,20 @@ const LiveStation: React.FC<{ station: Station; playlists: Playlist[] }> = ({ st
             <p className="mt-2 text-sm text-slate-400">
               {[show, `${status.index + 1} of ${status.count}`, `${status.listeners} listening`].filter(Boolean).join(' · ')}
             </p>
-            <div className="mt-6 flex justify-center gap-3">
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button type="button" onClick={() => send({ action: 'skip' })} className={button('secondary', 'md')}>
                 <HiForward className="w-4 h-4" /> Skip
               </button>
+              {onAir && (
+                <button type="button" aria-expanded={picking} onClick={() => setPicking(!picking)} className={button('secondary', 'md')}>
+                  <HiQueueList aria-hidden="true" className="w-4 h-4" /> Choose track
+                </button>
+              )}
               <button type="button" onClick={() => send({ action: 'stop' })} className={button('quietDanger', 'md')}>
                 <HiStop className="w-4 h-4" /> Stop stream
               </button>
             </div>
+            {picking && onAir && <TrackPicker playlist={onAir} on={status.item} send={send} />}
             <div className="mx-auto mt-6 flex max-w-md flex-col items-center text-center">
               <StreamHealth health={status.health} />
             </div>

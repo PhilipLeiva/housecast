@@ -226,6 +226,25 @@ describe.skipIf(!hasFfmpeg)('live stream, when something fails', () => {
     expect(station!.status().count).toBe(3); // the removed one is gone for good
   }, 30_000);
 
+  it('plays the track the host picks, at once, and goes on from there', async () => {
+    song(60);
+    for (const name of ['two', 'three', 'four']) copyFileSync(join(dir, 'one.mp3'), join(dir, `${name}.mp3`));
+    await onAir({}, (s) => s.start('Mix', ['one.mp3', 'two.mp3', 'three.mp3', 'four.mp3'], 'p'));
+    await until(() => station!.status().health?.state === 'good');
+    expect(station!.jump('other.mp3')).toBe(false);
+    expect(station!.jump('three.mp3')).toBe(true);
+    expect(station!.status()).toMatchObject({ item: 'three.mp3', index: 2 });
+    await until(() => station!.status().title === 'three' && station!.status().next[0]?.title === 'four');
+    // Twice in a row, the second before the first has its file: only the last one plays.
+    station!.jump('two.mp3');
+    station!.jump('four.mp3');
+    await until(() => station!.status().title === 'four');
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(station!.status()).toMatchObject({ item: 'four.mp3', title: 'four', health: { problems: [] } });
+    station!.stop();
+    expect(station!.jump('one.mp3')).toBe(false);
+  }, 30_000);
+
   it('serves small covers of the listed songs, and of no other', async () => {
     song(2);
     copyFileSync(join(dir, 'one.mp3'), join(dir, 'two.mp3'));

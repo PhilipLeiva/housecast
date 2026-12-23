@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advance, follow, queueNext, type Order } from '../server/order';
+import { advance, follow, jump, queueNext, type Order } from '../server/order';
 
 const list = (text: string) => [...text];
 /** A show of single letters, with the letter on now. */
@@ -48,5 +48,34 @@ describe('the order of a show', () => {
     expect(plays(follow(asked, list('ABCDX')), 5)).toBe('XCDAB');
     expect(plays(follow(asked, list('ACDX')), 4)).toBe('XCDA'); // that item is gone
     expect(plays(follow(asked, list('ABDC')), 6)).toBe('XDCABD'); // the request is gone: not played again
+  });
+});
+
+describe('jumping to a track', () => {
+  it('goes on from the one picked, also backwards', () => {
+    expect(plays(jump(on('ABCD', 'B'), 'D'), 5)).toBe('DABCD');
+    expect(plays(jump(on('ABCD', 'C'), 'A'), 5)).toBe('ABCDA');
+  });
+
+  it('keeps waiting requests next, then goes on after the one picked', () => {
+    const asked = queueNext(queueNext(on('ABCD', 'A'), 'X'), 'Y');
+    expect(plays(jump(asked, 'C'), 7)).toBe('CXYDABC');
+  });
+
+  it('plays a waiting request at once, and the playlist stays where it was', () => {
+    const asked = queueNext(queueNext(on('ABCD', 'B'), 'X'), 'Y');
+    expect(plays(jump(asked, 'Y'), 6)).toBe('YXCDAB');
+  });
+
+  it('drops the one cut short if it was taken out of the playlist', () => {
+    const gone = follow(on('ABCD', 'B'), list('ACD'));
+    expect(plays(jump(gone, 'D'), 4)).toBe('DACD');
+    expect(plays(jump(follow(queueNext(on('ABC', 'B'), 'X'), list('ACX')), 'X'), 4)).toBe('XCAX');
+  });
+
+  it('leaves the show alone for the one on now or one not in it', () => {
+    const show = on('ABC', 'B');
+    expect(jump(show, 'B')).toBe(show);
+    expect(jump(show, 'Z')).toBe(show);
   });
 });
