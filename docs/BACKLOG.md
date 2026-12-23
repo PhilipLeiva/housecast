@@ -306,13 +306,13 @@ The goal: listeners feel part of the show and the host learns what they enjoy, w
 
 ## P2: hosting from the Party tab
 
-Decided 2026-12-22 by the owner: changes to a playlist reach the show that is playing it at once. That was #145, done; next #144, #141, #143, and #142 last.
+Decided 2026-12-22 by the owner: changes to a playlist reach the show that is playing it at once. That was #145, done; then #144, #141, #143, and #142 last, all done.
 
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
 | 145 | ✅ Radio: playlist edits reach the show on air | M | - | Done 2026-12-22: saving a playlist updates the show that plays it, without cutting the track on now; approved requests stay next, a deleted or emptied playlist does not end the show, and a restart goes on with the edited list. Tested with a fake Icecast and real ffmpeg, not yet tried by hand in a real show. Rules in [ARCHITECTURE.md](ARCHITECTURE.md). |
 | 141 | ✅ Party playlists: drag and drop to reorder | M | - | Done 2026-12-22: each file of an open playlist has a drag handle (mouse and touch); the arrows stay for the keyboard. The queue's drag code is now `hooks/useDragReorder.ts`, used by both. Checked in a browser, also at 320 px; not tried with a finger on a real phone. |
-| 142 | Radio: crossfade between tracks | L | opus | Added 2026-12-22, design chosen 2026-12-23, planned below: the server mixes the end of one track into the start of the next. Off by default; 3, 6 or 9 seconds. |
+| 142 | ✅ Radio: crossfade between tracks | L | - | Done 2026-12-23: Off (default), 3, 6 or 9 seconds, set on the live card, also during a show. Skip and Choose track fade out in a second; short tracks are played whole; a late track lets the song end as it is. Checked with recorded tones, for 5 minutes on copies of both containers (cushion as big at the end as at the start), and in a real browser with a skip and a jump. Not yet judged by ear with real music. How it works, and where it differs from the plan below: [STREAMING.md](STREAMING.md#crossfade). |
 | 143 | ✅ Radio: skip to a chosen track | M | - | Done 2026-12-23: "Choose track" in the live card lists the playlist, marks the track on, and plays the one pressed at once (`jump` on `/api/stream`). The show goes on from there; approved requests stay next, and picking a waiting one plays it now without moving the playlist's place. Checked in a browser at phone width with test files; not on a real phone or with real listeners. |
 | 144 | ✅ Party playlists: add tracks from the Party tab | M | - | Done 2026-12-23: **Add tracks** in an open playlist lists the files not in it yet, with a search, and adds the ticked ones in one save. Also there without the container, for the files opened in the browser. The search matches file and folder names, not tags; its matching is `lib/search.ts`, for #151 to share. Checked in a browser at 320 px with made-up files, not tried on a real phone. |
 

@@ -98,6 +98,22 @@ The same moments are shown to the host: the Party tab has a health line (`compon
 
 Every recovery writes a line starting with `Stream` to the container's log: `docker logs housecast-app`. None of them should be there on a normal day.
 
+## Crossfade
+
+`server/crossfade.ts` holds the audio (pure, no clock or processes); `server/stream.ts` decides when to send. Off by default, kept in `stream.json` next to the token.
+
+- **How:** the last 3, 6 or 9 s of a track are held back. When its decoder ends they are the *tail*, which is mixed with the first seconds of the next track. With 8 s sent ahead plus the tail there is time to start the next decoder only then, so there is never more than one, and stall detection has one to watch. The first plan had two.
+- **Off is the old path:** every block goes through as it is read. Tested on bytes.
+- **The sum:** equal power (cosine and sine). Where both together are louder than full scale the volume dips smoothly in steps of 50 ms, instead of cutting peaks off.
+- **Short tracks:** a track must be at least twice as long as the tail before it is blended, so the first two tail lengths are read before anything of it is sent. Shorter: the tail goes out as it is, then the whole track.
+- **Skip and Choose track:** one second of what was held fades out, the rest is dropped. A skip during a fade fades out the mixture.
+- **Late or missing next track:** with less than 2 s sent ahead, `lookAfter` sends the tail as it is, bit by bit, and silence only after that. What is left when the track comes is blended.
+- **`starved` is not `hungry`:** `hungry` is the time since a file gave anything (stuck files), `starved` the time since anything was sent (silence). A slow file can give audio that is all held back. An emergency send must not reset `starved`: it did at first, so only the first quarter of a second of the tail was sent and then nothing.
+- **Pages** change halfway through the fade (`shownAfter`), but `startedAt` stays the true beginning, so timed lyrics fit.
+- **Restart:** `onair.json` counts what was sent. A restart during a fade goes on in the new song; what was left of the old one's end is lost.
+
+`tests/stream-crossfade.test.ts` records the stream with one tone per track and measures how loud each one is at a given second. Use the same way to look into any fault at a track change.
+
 ## Formats: Opus beside MP3
 
 Medium and Low are encoded twice, as Opus (`.64.ogg`, `.32.ogg`) and as MP3. High is MP3 only. The page takes Opus where the browser can play it.
@@ -143,4 +159,4 @@ node scripts/check-stream.mjs <listen link> 300 128
 
 Then do it once more with the page open in a real browser: `jsdom` has no player, and both Chrome faults above were only found that way. In the page, log `playing`, `waiting`, `pause` and `ended` with `currentTime`. Use a low volume rather than mute: a muted page may be paused by the browser.
 
-Automated: `tests/pace.test.ts`, `tests/mp3.test.ts`, `tests/stream.test.ts` ("when something fails"), `tests/listener-page.test.ts` ("quality").
+Automated: `tests/pace.test.ts`, `tests/crossfade.test.ts`, `tests/stream-crossfade.test.ts`, `tests/mp3.test.ts`, `tests/stream.test.ts` ("when something fails"), `tests/listener-page.test.ts` ("quality").

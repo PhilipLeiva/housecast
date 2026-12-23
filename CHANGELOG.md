@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- Live stream: **Crossfade** on the Party tab blends the end of each track into the next, over 3, 6 or 9 seconds. Off by default, and then nothing changes. With it on, Skip and Choose track fade out in about a second. Tracks shorter than two fades are played whole.
 - Downloads list: each file shows its artist and title from its tags, or its name when it has no title. Hovering shows the file name. No file is renamed.
 - Playlists: **Add tracks** in an open playlist lists the files that are not in it yet, with a search, and adds all you tick at once.
 - Party tab: **Choose track** plays any track of the playlist on air at once, and the show goes on from there. Approved requests still play next. Listeners can't do this.

@@ -47,7 +47,7 @@ Built with React and Vite, with a small Node server in the container. No account
 
 **Private radio**
 
-* **Go live from a playlist:** share a secret listen link; nothing is listed publicly. Listeners need no account. The sound is level between tracks, and you can plan a start time with a countdown.
+* **Go live from a playlist:** share a secret listen link; nothing is listed publicly. Listeners need no account. The sound is level between tracks, they can blend into each other (crossfade), and you can plan a start time with a countdown.
 * **For friends listening together:** nicknames, chat, emoji reactions, likes and dislikes for each track, what is playing, recently played and up next, lyrics, and cover-art colours. Listeners can suggest a song, but nothing downloads or plays until you approve it.
 * **Works on a phone:** play and pause from the lock screen, automatic reconnect, and a choice of High, Medium, Low or Automatic sound quality that steps down on a slow connection.
 
