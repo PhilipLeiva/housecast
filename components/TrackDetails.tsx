@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { HiArrowUturnLeft, HiChevronRight, HiMagnifyingGlass, HiMusicalNote } from 'react-icons/hi2';
+import { HiArrowUturnLeft, HiCheck, HiChevronRight, HiMagnifyingGlass, HiMusicalNote, HiXMark } from 'react-icons/hi2';
 import type { Candidate, LookupResult } from '../lib/lookup';
 import { lookupLyrics, lookupTags, saveLrc, saveTags } from '../lib/runner';
 import type { LyricsCandidate, LyricsLookupResult } from '../lib/lyricsLookup';
@@ -25,6 +25,9 @@ const WIDE: readonly string[] = ['title', 'comment'];
 /** Long text: has its own box under the fields. */
 const LONG: readonly string[] = ['lyrics'];
 const SECONDARY = button('secondary', 'sm');
+/** The same words, however the line breaks came back. */
+const sameWords = (a: string | undefined, b: string) => a !== undefined && a.replace(/\r\n?/g, '\n').trim() === b.trim();
+const reason = (err: unknown) => (err instanceof Error ? err.message : 'Could not save');
 
 /** Cover art and the file's tags, editable. Give it a `key` per file so the form starts fresh. */
 const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, duration, onLrcSaved }) => {
@@ -55,9 +58,14 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
   const [findingLyrics, setFindingLyrics] = useState(false);
   const [lyricsResults, setLyricsResults] = useState<LyricsLookupResult | null>(null);
 
+  /** Which result's timed lyrics this list wrote beside the track. */
+  const [lrcFrom, setLrcFrom] = useState<number | null>(null);
+  const findButton = useRef<HTMLButtonElement>(null);
+
   const findLyrics = async () => {
     setFindingLyrics(true);
     setLyricsResults(null);
+    setLrcFrom(null);
     setMessage(null);
     try {
       setLyricsResults(await lookupLyrics(artist, title, duration));
@@ -93,27 +101,71 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
 
   const wordsOf = (c: LyricsCandidate) => c.plain ?? toPlainText(parseLrc(c.synced ?? ''));
 
+  // The results stay open after a choice: the words and the timed file often both come from the same one.
   const fillLyrics = (c: LyricsCandidate) => {
     setEdits((prev) => ({ ...prev, lyrics: wordsOf(c) }));
-    setLyricsResults(null);
     setMessage({ text: 'Lyrics filled in. Read them, then Save to file.', ok: true });
   };
 
-  const saveTimed = async (c: LyricsCandidate) => {
+  const writeLrc = async (synced: string, i: number) => {
+    await saveLrc(file, synced);
+    setLrcFrom(i);
+    onLrcSaved?.();
+  };
+
+  const saveTimed = async (c: LyricsCandidate, i: number) => {
     if (!c.synced) return;
     setBusy(true);
     setMessage(null);
     try {
-      await saveLrc(file, c.synced);
-      setLyricsResults(null);
+      await writeLrc(c.synced, i);
       setMessage({ text: 'Saved the timed lyrics beside the file as an .lrc file.', ok: true });
-      onLrcSaved?.();
     } catch (err) {
-      setMessage({ text: err instanceof Error ? err.message : 'Could not save', ok: false });
+      setMessage({ text: reason(err), ok: false });
     } finally {
       setBusy(false);
     }
   };
+
+  // Each write is tried even if the other fails (an .lrc already there is never overwritten).
+  const saveBoth = async (c: LyricsCandidate, i: number) => {
+    if (!c.synced) return;
+    setBusy(true);
+    setMessage(null);
+    let lrcError: string | null = null;
+    let tagError: string | null = null;
+    try {
+      await writeLrc(c.synced, i);
+    } catch (err) {
+      lrcError = reason(err);
+    }
+    try {
+      // Only the lyrics tag: other unsaved edits stay in the form.
+      const saved = await saveTags(file, { lyrics: wordsOf(c) });
+      setEdits(({ lyrics: _replaced, ...rest }) => rest);
+      onSaved(saved);
+    } catch (err) {
+      tagError = reason(err);
+    }
+    setBusy(false);
+    if (!lrcError && !tagError) setMessage({ text: 'Saved the lyrics to the tags and the .lrc file.', ok: true });
+    else if (!tagError) setMessage({ text: `Saved the lyrics to the tags, but not the .lrc file: ${lrcError}`, ok: false });
+    else if (!lrcError) setMessage({ text: `Saved the .lrc file, but not the lyrics tag: ${tagError}`, ok: false });
+    else setMessage({ text: `Nothing was saved. .lrc file: ${lrcError} Tags: ${tagError}`, ok: false });
+  };
+
+  const closeLyrics = () => {
+    setLyricsResults(null);
+    findButton.current?.focus();
+  };
+
+  /** What the form and the track already hold from this result. */
+  const used = (c: LyricsCandidate, i: number) =>
+    [
+      sameWords(edits.lyrics, wordsOf(c)) && !sameWords(info.tags.lyrics, wordsOf(c)) && 'In the Lyrics box, not saved yet',
+      sameWords(edits.lyrics ?? info.tags.lyrics, wordsOf(c)) && sameWords(info.tags.lyrics, wordsOf(c)) && 'In the lyrics tag',
+      lrcFrom === i && 'Saved as .lrc',
+    ].filter(Boolean);
 
   const use = (c: Candidate) => {
     setEdits((prev) => ({ ...prev, ...c.tags }));
@@ -195,6 +247,13 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
         </details>
         {lyricsResults && (
           <div ref={lyricsList} className="panel-swap mt-3">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="text-slate-400">Lyrics found on LRCLIB</span>
+              <button type="button" onClick={closeLyrics} aria-label="Close lyrics results" className={SECONDARY}>
+                <HiXMark aria-hidden="true" className="w-4 h-4" />
+                Close
+              </button>
+            </div>
             {lyricsResults.unavailable && <p className="text-amber-400">Could not reach LRCLIB. Try again in a moment.</p>}
             {!lyricsResults.unavailable && lyricsResults.candidates.length === 0 ? (
               <p role="status" className="text-slate-400">
@@ -237,6 +296,7 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
                       <button
                         type="button"
                         onClick={() => fillLyrics(c)}
+                        disabled={busy}
                         aria-label={`Use the lyrics of ${c.title} by ${c.artist}`}
                         className={SECONDARY}
                       >
@@ -245,7 +305,7 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
                       {c.synced && (
                         <button
                           type="button"
-                          onClick={() => saveTimed(c)}
+                          onClick={() => saveTimed(c, i)}
                           disabled={busy}
                           title="Writes a .lrc file next to the track, so the player can follow along"
                           aria-label={`Save the timed lyrics of ${c.title} by ${c.artist} as a .lrc file`}
@@ -254,7 +314,25 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
                           Save timed (.lrc)
                         </button>
                       )}
+                      {c.synced && (
+                        <button
+                          type="button"
+                          onClick={() => saveBoth(c, i)}
+                          disabled={busy}
+                          title="Writes the .lrc file and the lyrics tag in the file"
+                          aria-label={`Save both the .lrc file and the lyrics tag of ${c.title} by ${c.artist}`}
+                          className={SECONDARY}
+                        >
+                          Save both
+                        </button>
+                      )}
                     </span>
+                    {used(c, i).length > 0 && (
+                      <span className="mt-1.5 flex items-center gap-1 text-emerald-300">
+                        <HiCheck aria-hidden="true" className="w-4 h-4 shrink-0" />
+                        {used(c, i).join(' · ')}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -332,6 +410,7 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
             {searching ? 'Looking up…' : 'Look up tags'}
           </button>
           <button
+            ref={findButton}
             type="button"
             onClick={findLyrics}
             disabled={findingLyrics || busy || !title}

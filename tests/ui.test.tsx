@@ -197,10 +197,50 @@ describe('PlayerBar', () => {
     expect(await screen.findByText(/as an .lrc file/)).toBeTruthy();
     const saved = fetchMock.mock.calls.find((c) => c[0].startsWith('/api/lyrics?') && c[1]?.method === 'POST')!;
     expect(JSON.parse(saved[1]!.body!)).toEqual({ lrc: '[00:01.00]one\n[00:02.00]two' });
-    await userEvent.click(screen.getByRole('button', { name: 'Find lyrics' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Use the lyrics of Song by Band' }));
+    // The results stay open, so the same one can also fill the box.
+    expect(screen.getByText('Saved as .lrc')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Use the lyrics of Song by Band' }));
+    expect(screen.getByText('In the Lyrics box, not saved yet · Saved as .lrc')).toBeTruthy();
     expect((screen.getByLabelText('Lyrics', { selector: 'textarea' }) as HTMLTextAreaElement).value).toBe('one\ntwo');
     expect((screen.getByRole('button', { name: 'Save to file' }) as HTMLButtonElement).disabled).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Close lyrics results' }));
+    expect(screen.queryByRole('list', { name: 'Lyrics results' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Find lyrics' }));
+  });
+  it.each([
+    { lrcFails: false, tagFails: false, said: 'Saved the lyrics to the tags and the .lrc file.' },
+    { lrcFails: true, tagFails: false, said: 'Saved the lyrics to the tags, but not the .lrc file: There is one already.' },
+    { lrcFails: false, tagFails: true, said: 'Saved the .lrc file, but not the lyrics tag: Read only.' },
+    { lrcFails: true, tagFails: true, said: 'Nothing was saved. .lrc file: There is one already. Tags: Read only.' },
+  ])('saves the .lrc and the lyrics tag at once: $said', async ({ lrcFails, tagFails, said }) => {
+    const c = { source: 'LRCLIB', title: 'Song', artist: 'Band', plain: 'one', synced: '[00:01.00]one' };
+    const fail = (error: string) => ({ ok: false, status: 409, json: async () => ({ error }) });
+    const fetchMock = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+      if (url.startsWith('/api/lyrics-lookup'))
+        return { ok: true, json: async () => ({ candidates: [{ ...c, titleMatches: true, artistMatches: true }], unavailable: false }) };
+      if (url.startsWith('/api/lyrics') && init?.method === 'POST')
+        return lrcFails ? fail('There is one already.') : { ok: true, json: async () => ({ name: 'one.lrc' }) };
+      if (url.startsWith('/api/lyrics')) return fail('none');
+      if (init?.method === 'POST')
+        return tagFails
+          ? fail('Read only.')
+          : { ok: true, json: async () => ({ tags: { title: 'Song', artist: 'Band', lyrics: 'one' }, hasArtwork: false }) };
+      return { ok: true, json: async () => ({ tags: { title: 'Song', artist: 'Band' }, hasArtwork: false }) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<Harness />);
+    await userEvent.click(screen.getByText('start'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Details' }));
+    await userEvent.type(screen.getByLabelText('Album'), 'Unsaved');
+    await userEvent.click(screen.getByRole('button', { name: 'Find lyrics' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Save both the .lrc file and the lyrics tag of Song by Band' }));
+    expect(await screen.findByText(said)).toBeTruthy();
+    const tagPost = fetchMock.mock.calls.find((call) => call[0].startsWith('/api/tags') && call[1]?.method === 'POST')!;
+    expect(JSON.parse(tagPost[1]!.body!)).toEqual({ tags: { lyrics: 'one' } });
+    expect((screen.getByLabelText('Album') as HTMLInputElement).value).toBe('Unsaved');
+    expect(screen.getByRole('list', { name: 'Lyrics results' })).toBeTruthy();
+    expect(!!screen.queryByText(/In the lyrics tag/)).toBe(!tagFails);
+    expect(!!screen.queryByText(/Saved as .lrc/)).toBe(!lrcFails);
   });
   it('shows tag lookup results as cards that follow the direction of their title, and fills the form from one', async () => {
     const found = {
