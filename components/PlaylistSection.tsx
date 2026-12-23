@@ -300,7 +300,9 @@ const Row: React.FC<RowProps> = ({ playlist, files, player, store, local, onGoLi
       )}
       {mode === 'open' && (
         <ol ref={listRef} aria-label={`Files in ${name}`} className="panel-swap pt-1">
-          {items.length === 0 && <li className="px-2 py-1 text-xs text-slate-500">Empty. Use Add tracks, or the playlist button next to a file.</li>}
+          {items.length === 0 && (
+            <li className="px-2 py-1 text-xs text-slate-500">Empty. Use Add tracks, or the playlist button next to a file.</li>
+          )}
           {items.map((path, i) => (
             <li
               key={path}
