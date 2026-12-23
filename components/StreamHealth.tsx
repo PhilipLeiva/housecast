@@ -3,7 +3,7 @@ import type { StreamStatus } from '../lib/runner';
 
 const LOOK = {
   starting: ['bg-slate-500', 'Starting'],
-  good: ['bg-emerald-400', 'Stream is healthy'],
+  good: ['ok-dot', 'Stream is healthy'],
   low: ['bg-amber-400', 'Running low: listeners may hear a gap'],
   down: ['bg-red-400', 'Reconnecting to the streaming server: listeners may hear a gap'],
 } as const;

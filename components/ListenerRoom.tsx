@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { HiArrowDownTray, HiChevronRight, HiXMark } from 'react-icons/hi2';
+import { HiArrowDownTray, HiArrowUp, HiChevronRight } from 'react-icons/hi2';
 import type { PartyRoom } from '../hooks/useParty';
 import { isLink, MESSAGE_MAX, REQUEST_MAX, type PartyCommand, type RequestState, type SongRequest } from '../lib/party';
 import type { Playlist } from '../lib/playlists';
+import Chat from './Chat';
 import Toggle from './Toggle';
-import { button, FIELD, ICON_BUTTON } from './ui';
+import { button, FIELD } from './ui';
 
 const STATE: Record<RequestState, string> = {
   waiting: '',
@@ -69,7 +70,7 @@ interface Props {
 
 /** The host's side of the listener page: who is there, the chat, and song requests to approve. */
 const SECTION = 'border-t border-white/10 px-5 sm:px-8 py-5 space-y-3';
-const HEADING = 'text-sm font-semibold text-slate-200';
+const HEADING = 'font-semibold text-slate-100';
 const SUMMARY =
   'flex items-center gap-3 px-5 sm:px-8 py-4 text-sm cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400';
 
@@ -94,7 +95,7 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSo
   return (
     <section aria-label="Listeners" className="overflow-hidden rounded-3xl border border-white/10 bg-white/5 text-left">
       <div className="px-5 sm:px-8 pt-6 pb-5">
-        <h3 className="text-lg font-semibold text-slate-100">Listeners</h3>
+        <h3 className="text-xl font-bold tracking-tight text-white">Listeners</h3>
         <p dir="auto" className="mt-1 text-sm text-slate-400 break-words">
           {here.length ? `On the page now: ${here.join(', ')}` : 'Nobody has the listen page open.'}
         </p>
@@ -136,7 +137,7 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSo
           <h4 className={HEADING}>
             Requests <span className="font-normal text-slate-400">{open.length}</span>
           </h4>
-          {open.length === 0 && <p className="text-sm text-slate-500">No requests yet. Nothing is downloaded until you approve it here.</p>}
+          {open.length === 0 && <p className="text-sm text-slate-400">No requests yet. Nothing is downloaded until you approve it here.</p>}
           {open.length > 0 && playlists.length === 0 && (
             <p className="text-sm text-slate-400">Create a playlist first; requests are added to it.</p>
           )}
@@ -166,35 +167,10 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSo
       {(settings.chat || lines.length > 0) && (
         <div className={SECTION}>
           <h4 className={HEADING}>{settings.chat ? 'Chat' : 'Likes'}</h4>
-          {lines.length > 0 && (
-            <ul aria-label="Chat messages" className="max-h-72 overflow-auto panel-scroll divide-y divide-white/5">
-              {lines.map((m) => (
-                <li key={m.id} className="flex items-start justify-between gap-2 text-sm text-slate-300">
-                  <span
-                    dir="auto"
-                    title={m.detail}
-                    className={`min-w-0 break-words py-2 ${m.kind === 'rating' ? 'italic text-slate-400' : ''}`}
-                  >
-                    {m.from && <b className={m.kind === 'host' ? 'text-amber-300' : 'text-slate-100'}>{m.from} </b>}
-                    {m.text}
-                    {m.detail && <span className="sr-only"> ({m.detail})</span>}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`Remove message: ${m.text}`}
-                    title="Remove for everyone"
-                    onClick={() => send({ action: 'delete', id: m.id })}
-                    className={ICON_BUTTON}
-                  >
-                    <HiXMark className="w-4 h-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          {lines.length > 0 && <Chat messages={lines} onRemove={(id) => void send({ action: 'delete', id })} />}
           {settings.chat && (
             <form
-              className="flex gap-2"
+              className="relative"
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (line.trim() && (await send({ action: 'say', text: line }))) setLine('');
@@ -205,11 +181,18 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSo
                 placeholder="Say something as Host"
                 value={line}
                 maxLength={MESSAGE_MAX}
+                autoComplete="off"
+                enterKeyHint="send"
                 onChange={(e) => setLine(e.target.value)}
-                className={`${FIELD} min-w-0 grow px-4 py-2 text-sm`}
+                className="h-11 w-full rounded-full border border-white/20 bg-black/25 pl-4 pr-13 text-slate-100 text-ellipsis transition placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               />
-              <button type="submit" disabled={!line.trim()} className={button('secondary', 'md')}>
-                Send
+              <button
+                type="submit"
+                aria-label="Send"
+                disabled={!line.trim()}
+                className="absolute right-1.5 top-1.5 grid h-8 w-8 place-items-center rounded-full bg-emerald-500 text-slate-950 cursor-pointer transition active:scale-90 disabled:cursor-default disabled:bg-white/10 disabled:text-white disabled:opacity-60"
+              >
+                <HiArrowUp aria-hidden="true" className="h-4 w-4 stroke-1" />
               </button>
             </form>
           )}

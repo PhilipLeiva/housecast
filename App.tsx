@@ -67,7 +67,9 @@ const App = () => {
     <div
       className={`min-h-screen flex flex-col ${resolvedTheme === 'dark' ? 'bg-gradient-to-br from-violet-950/25 via-violet-950/25 to-violet-600/25' : 'bg-gradient-to-br from-violet-950 via-violet-950 to-violet-600'} text-violet-100 font-sans selection:bg-blue-500/30`}
     >
-      <div className="w-full flex-1 max-w-4xl mx-auto px-4 py-6 sm:py-12 md:py-20">
+      {/* The colors of the cover on air, over the page's own while the Party tab shows a live show (hooks/useCoverTint.ts). */}
+      <div aria-hidden="true" className="cover-backdrop" />
+      <div className="relative w-full flex-1 max-w-4xl mx-auto px-4 py-6 sm:py-12 md:py-20">
         <Header view={view} home={home} setView={show} hasConfirmedInstall={config.hasConfirmedInstall} container={container} />
         <main>
           {view === 'help' && (

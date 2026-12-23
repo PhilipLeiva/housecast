@@ -175,3 +175,162 @@ details::details-content {
 details[open]::details-content {
   block-size: auto;
 }
+
+/*
+ * The colors of the cover on air (hooks/useCoverTint.ts sets them, and data-cover, on the page). Registered, so that a change
+ * of cover fades into the next.
+ */
+@property --cover-c1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1b1033;
+}
+
+@property --cover-c2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #2a1458;
+}
+
+@property --cover-c3 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #4c1d95;
+}
+
+@property --cover-t1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #c4b5fd;
+}
+
+@property --cover-t2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #a78bfa;
+}
+
+@property --cover-a1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #a855f7;
+}
+
+@property --cover-a2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #6366f1;
+}
+
+:root {
+  transition:
+    --cover-c1 1.6s,
+    --cover-c2 1.6s,
+    --cover-c3 1.6s,
+    --cover-t1 1.6s,
+    --cover-t2 1.6s,
+    --cover-a1 1.6s,
+    --cover-a2 1.6s;
+}
+
+.cover-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(135deg, var(--cover-c1), var(--cover-c2) 55%, var(--cover-c3));
+  transition: opacity 1.6s;
+}
+
+:root[data-cover] .cover-backdrop {
+  opacity: 1;
+}
+
+:root[data-cover] .cover-tab {
+  background-color: var(--cover-a2);
+}
+
+/*
+ * Everything in the Party view follows: its grays become tints of the cover and its green the cover's strongest color, by giving
+ * Tailwind's own color variables new values in there. Colors that mean something (red, amber, the green of a healthy stream,
+ * which is `ok-dot`) stay.
+ */
+:root[data-cover] .cover-tint {
+  --color-slate-100: #fff;
+  --color-slate-200: color-mix(in oklab, #fff 75%, var(--cover-t1));
+  --color-slate-300: color-mix(in oklab, #fff 35%, var(--cover-t1));
+  --color-slate-400: var(--cover-t1);
+  --color-slate-500: color-mix(in srgb, var(--cover-t1) 82%, transparent);
+  --color-slate-600: color-mix(in srgb, var(--cover-t1) 60%, transparent);
+  --color-slate-700: color-mix(in oklab, #fff 14%, var(--cover-c2));
+  --color-slate-800: rgb(255 255 255 / 0.1);
+  --color-slate-900: var(--cover-c1);
+  --color-slate-950: #fff;
+  --color-fuchsia-400: #fff;
+  --color-red-400: #fca5a5;
+  --color-emerald-300: var(--cover-t2);
+  --color-emerald-400: color-mix(in oklab, #fff 12%, var(--cover-a2));
+  --color-emerald-500: var(--cover-a2);
+  --color-emerald-700: color-mix(in srgb, var(--cover-a2) 88%, #000);
+}
+
+/*
+ * The colors above fade by themselves. A color transition of an element's own would start again at every step of that and stay
+ * behind for seconds, so in here only movement has transitions.
+ */
+:root[data-cover] :is(.cover-tab, .cover-tint *, .cover-tint *::after) {
+  transition-property: transform, translate, scale, rotate, opacity;
+}
+
+:root[data-cover] .cover-tint .eq i {
+  background: var(--cover-t2);
+}
+
+.ok-dot {
+  background-color: #34d399;
+}
+
+/* The big round button of the live card, with the time of the track as a ring around it, like the play button listeners have. */
+.ring-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--cover-a1), var(--cover-a2));
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--cover-a1) 40%, transparent);
+  transition: transform 0.15s;
+}
+
+.ring-button:hover {
+  transform: scale(1.05);
+}
+
+.ring-button:active {
+  transform: scale(0.96);
+}
+
+.ring-button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 11px;
+}
+
+/* The chat grows from the bottom and fades out at the top. */
+.chat-fade {
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 28px);
+}
+
+.arrive {
+  animation: arrive 0.25s ease-out backwards;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

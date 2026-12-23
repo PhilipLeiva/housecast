@@ -55,7 +55,7 @@ const TABS = [
 
 const MAIN_TABS = [
   { view: 'download', label: 'Download', Icon: HiArrowDownTray, hover: 'hover:text-sky-300', on: 'bg-blue-600' },
-  { view: 'party', label: 'Party', Icon: HiSignal, hover: 'hover:text-fuchsia-300', on: 'bg-fuchsia-600' },
+  { view: 'party', label: 'Party', Icon: HiSignal, hover: 'hover:text-fuchsia-300', on: 'bg-fuchsia-600 cover-tab' },
 ] as const;
 
 const CHIP = 'inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300';

@@ -3,9 +3,10 @@ import type { LocalFiles } from '../../hooks/useLocalFiles';
 import type { Player } from '../../hooks/usePlayer';
 import { useParty } from '../../hooks/useParty';
 import { usePlaylists } from '../../hooks/usePlaylists';
+import { useCoverTint } from '../../hooks/useCoverTint';
 import { useStation } from '../../hooks/useStation';
 import { serverStorage } from '../../lib/playlistStore';
-import { listFiles, type FileInfo, type Health } from '../../lib/runner';
+import { artworkUrl, listFiles, type FileInfo, type Health } from '../../lib/runner';
 import ListenerRoom from '../ListenerRoom';
 import LiveStation from '../LiveStation';
 import LocalLibrary from '../LocalLibrary';
@@ -37,6 +38,8 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean; keepHis
 }) => {
   const playlists = usePlaylists(serverStorage);
   const station = useStation(Boolean(health.stream), active);
+  const on = station.status?.live ? station.status.item : '';
+  useCoverTint(active && on ? artworkUrl(on) : undefined);
   const [files, setFiles] = useState<FileInfo[]>([]);
   const { reload } = playlists;
   // Asked again on coming back to the tab: a file downloaded meanwhile can then be added to a playlist.
@@ -85,7 +88,7 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean; keepHis
 };
 
 const PartyView: React.FC<Props> = ({ health, reloadHealth, player, localFiles, active = true, keepHistory }) => (
-  <div className="view-enter">
+  <div className="view-enter cover-tint">
     {health === null && (
       <>
         <p className={NOTE}>
