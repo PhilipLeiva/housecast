@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HiBars2, HiChevronDown, HiChevronUp, HiXMark } from 'react-icons/hi2';
 import { useDragReorder } from '../hooks/useDragReorder';
 import { useTrackTags } from '../hooks/useTrackTags';
@@ -7,6 +7,12 @@ import Thumb from './Thumb';
 
 const SMALL_BUTTON =
   'shrink-0 grid place-items-center w-7 h-8 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer transition active:scale-90 disabled:opacity-20 disabled:cursor-default disabled:hover:bg-transparent';
+
+/** Rows drawn of a longer queue: enough for a tall screen, and some to scroll into on both sides. */
+const DRAWN = 80;
+const BEFORE = 25;
+/** A row and the gap below it, in pixels, until they can be measured. */
+const PITCH = 56;
 
 interface Props {
   queue: Queue;
@@ -41,21 +47,31 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
   /** The arrow to focus again once its row has moved, so it can be pressed repeatedly from the keyboard. */
   const refocus = useRef<{ at: number; up: boolean } | null>(null);
   const tops = useRef(new Map<string, number>());
+  const [pitch, setPitch] = useState(PITCH);
+  const count = queue.tracks.length;
+  /** The first row drawn; the rows left out are empty room of the same height. */
+  const [first, setFirst] = useState(() => Math.max(0, queue.index - BEFORE));
 
   // The same file may be queued twice, so number the repeats; a key by position would not follow a move.
-  const keys = queue.tracks.map((t, i) => `${t.id}#${queue.tracks.slice(0, i).filter((o) => o.id === t.id).length}`);
+  const times = new Map<string, number>();
+  const keys = queue.tracks.map((t) => {
+    const n = times.get(t.id) ?? 0;
+    times.set(t.id, n + 1);
+    return `${t.id}#${n}`;
+  });
 
   // Rows that changed place slide there from where they were.
   useLayoutEffect(() => {
     const rows = Array.from(listRef.current?.children ?? []) as HTMLElement[];
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const now = new Map<string, number>();
+    // All read before the first one is animated: reading a position after that lays the whole page out again.
+    const now = new Map(rows.map((row) => [row.dataset.key!, row.offsetTop]));
     rows.forEach((row) => {
       const key = row.dataset.key!;
-      now.set(key, row.offsetTop);
       const before = tops.current.get(key);
-      if (!still && before !== undefined && before !== row.offsetTop)
-        row.animate?.([{ transform: `translateY(${before - row.offsetTop}px)` }, { transform: 'none' }], {
+      const top = now.get(key)!;
+      if (!still && before !== undefined && before !== top)
+        row.animate?.([{ transform: `translateY(${before - top}px)` }, { transform: 'none' }], {
           duration: 260,
           easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
         });
@@ -67,7 +83,8 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
     const target = refocus.current;
     if (!target) return;
     refocus.current = null;
-    const buttons = listRef.current?.children[target.at]?.querySelectorAll<HTMLButtonElement>('button[data-move]');
+    const row = listRef.current?.querySelector(`[aria-posinset="${target.at + 1}"]`);
+    const buttons = row?.querySelectorAll<HTMLButtonElement>('button[data-move]');
     if (!buttons) return;
     const [up, down] = buttons;
     const wanted = target.up ? up : down;
@@ -81,13 +98,24 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
 
   const { drag, offset, handleProps } = useDragReorder({
     listRef,
-    count: queue.tracks.length,
+    count,
     gap: 4,
     onMove: (from, to) => {
       tops.current.clear(); // the rows are already where they are going
       onMove(from, to);
     },
   });
+
+  const onScroll = () => {
+    const list = listRef.current!;
+    const [a, b] = Array.from(list.children) as HTMLElement[];
+    if (a && b && b.offsetTop > a.offsetTop) setPitch(b.offsetTop - a.offsetTop);
+    const at = Math.max(0, Math.floor(list.scrollTop / pitch) - BEFORE);
+    setFirst(at - (at % 10)); // in steps, so that not every row scrolled past draws the list again
+  };
+  // The dragged row stays drawn however far the list scrolls: it holds the pointer.
+  const from = Math.min(first, Math.max(0, count - DRAWN), drag?.from ?? count);
+  const to = Math.min(count, Math.max(first + DRAWN, (drag?.from ?? 0) + 1));
 
   return (
     <>
@@ -103,8 +131,14 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
           Clear queue
         </button>
       </div>
-      <ol ref={listRef} aria-label="Queue" className="panel-scroll relative min-h-0 overflow-y-auto overscroll-contain space-y-1 px-2 pb-3">
-        {queue.tracks.map((t, i) => {
+      <ol
+        ref={listRef}
+        aria-label="Queue"
+        onScroll={count > DRAWN ? onScroll : undefined}
+        className="panel-scroll relative min-h-0 overflow-y-auto overscroll-contain space-y-1 px-2 pb-3"
+      >
+        {queue.tracks.slice(from, to).map((t, n) => {
+          const i = from + n;
           const active = i === queue.index;
           const dragged = drag?.from === i;
           return (
@@ -112,7 +146,14 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
               key={keys[i]}
               data-key={keys[i]}
               data-title={t.title}
-              style={offset(i) ? { transform: `translateY(${offset(i)}px)` } : undefined}
+              aria-posinset={i + 1}
+              aria-setsize={count}
+              style={{
+                transform: offset(i) ? `translateY(${offset(i)}px)` : undefined,
+                // Room for the rows left out. As padding of the list it would keep the list from fitting its panel.
+                marginTop: n === 0 && from > 0 ? from * pitch : undefined,
+                marginBottom: i === to - 1 && to < count ? (count - to) * pitch : undefined,
+              }}
               className={`group flex items-center gap-2 h-13 rounded-xl pr-1 ${
                 dragged
                   ? 'relative z-10 bg-slate-700 shadow-xl shadow-black/50'
