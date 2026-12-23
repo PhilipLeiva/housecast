@@ -431,6 +431,8 @@ Asked for 2026-12-23 by the owner: files can be uploaded, and downloading become
 
 **#165 Installing it**
 
+Decided 2026-12-23 by the owner: a setting and a rebuild for now, no Install button. To look at again if Housecast is sold as a ready-made image; the button would then turn on a separate download container, so that the app itself still never runs code it fetched.
+
 - `PLUGINS=download` in `.env`, then `docker compose up --build -d`. The image build then includes the plugin's page and server parts and fetches yt-dlp and deno. Removing the word removes them; data and settings stay.
 - Settings, Plugins shows what is installed, and for the download plugin when it is not, this line to add.
 - The owner's `.env` gets the line in the same step, before the next rebuild, or Download would vanish from the running copy. The default for new installs is without.
