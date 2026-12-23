@@ -311,9 +311,40 @@ Decided 2026-12-22 by the owner: changes to a playlist reach the show that is pl
 |---|------|------|-------|-------|
 | 145 | ✅ Radio: playlist edits reach the show on air | M | - | Done 2026-12-22: saving a playlist updates the show that plays it, without cutting the track on now; approved requests stay next, a deleted or emptied playlist does not end the show, and a restart goes on with the edited list. Tested with a fake Icecast and real ffmpeg, not yet tried by hand in a real show. Rules in [ARCHITECTURE.md](ARCHITECTURE.md). |
 | 141 | ✅ Party playlists: drag and drop to reorder | M | - | Done 2026-12-22: each file of an open playlist has a drag handle (mouse and touch); the arrows stay for the keyboard. The queue's drag code is now `hooks/useDragReorder.ts`, used by both. Checked in a browser, also at 320 px; not tried with a finger on a real phone. |
-| 142 | Radio: crossfade between tracks | L | opus | Added 2026-12-22. Today one ffmpeg decodes one file at a time into the encoder; a crossfade needs two files decoded at once and mixed. Settle first: length and an on/off setting, skip and very short tracks, files of unknown length, and when the page changes title, cover and timed lyrics during the overlap. Must not weaken stall detection, the silence filler or going on after a restart ([STREAMING.md](STREAMING.md)). |
+| 142 | Radio: crossfade between tracks | L | opus | Added 2026-12-22, design chosen 2026-12-23, planned below: the server mixes the end of one track into the start of the next. Off by default; 3, 6 or 9 seconds. |
 | 143 | Radio: skip to a chosen track | M | sonnet | Added 2026-12-22. The host can only skip to the next track. While a show is on, let the host pick any track of its playlist to play now: a new `/api/stream` action beside `skip`. Settle what happens to approved requests waiting to play next, and show which track is on. Listeners never get this: they do not choose the music ([POSITIONING.md](POSITIONING.md#live-stream-of-your-own-playlists)). |
 | 144 | Party playlists: add tracks from the Party tab | M | sonnet | Added 2026-12-22. An open playlist can only be reordered and trimmed; adding means going to the Download tab and using the playlist button beside a file. Add an "Add tracks" button that lists the downloaded files with a search and lets the host tick several. `addToPlaylist` takes one file, so add a change for several at once. They join the show on air at their place in the list (#145). |
+
+### Plan for #142: crossfade
+
+**Where it happens.** Every track already passes through `server/stream.ts` as raw audio (16-bit stereo, 44.1 kHz) between its own ffmpeg and the encoder, so the server mixes there. Icecast only passes the stream on and has no part in it.
+
+**How.** The last seconds of a track are held back instead of sent. When its decoder ends, they are mixed with the first seconds of the next track, which was started early enough to be ready. No track length has to be known. A 6-second fade holds about 1 MB.
+
+**Behavior**
+
+- A setting on the Party tab: Off (default), 3, 6 or 9 seconds. Off must send exactly what is sent today, for albums that run without gaps.
+- Equal-power fade, with the sum limited so that it cannot clip. Tracks are already brought to one loudness (`loudnorm`).
+- Skip: a quick fade of about 1 second. A track shorter than twice the fade gets none.
+- Title, cover, timed lyrics and "recently played" change halfway through the fade.
+- If the next track is missing, slow or gives no sound, the held seconds are played out as they are and the show goes on as today.
+- Playlist edits (#145) and approved requests count until the next track is started; after that they apply to the one following.
+
+**Must stay true** ([STREAMING.md](STREAMING.md)): the pacer counts what is sent, never what is held back; stall detection watches both decoders; silence still fills in when nothing is due; the place saved in `onair.json` is that of audio really sent; stop and a new show end both decoders.
+
+**Checks**
+
+- Tests: mixing on known samples (levels, no clipping, whole sample frames), Off gives the same bytes as before, skip during a fade, short tracks, a next track that is missing or hangs, an edit during a fade, restart during a fade.
+- `scripts/check-stream.mjs` for at least 5 minutes over several track changes, on copies of the images and never on the station on air: the cushion is as big at the end as at the start. Then by ear, in a real browser.
+
+**Considered and not chosen**
+
+| Option | Why not |
+|---|---|
+| ffmpeg `acrossfade` | Needs both tracks fixed up front in one process, which clashes with skip and with edits during a show. |
+| Liquidsoap | Does crossfades and queues, but would replace most of the streaming code, whose recovery, timing and lyrics would have to be rebuilt; GPL, so check it against the license (#147). Look again if live microphone, jingles or several stations are wanted. |
+| `sc_trans` | Reported as no longer supported; newest build found is from 2011. |
+| `sc_serv` instead of Icecast | Does not mix tracks, and is closed source. |
 
 ## P2: library records
 
