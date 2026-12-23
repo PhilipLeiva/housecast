@@ -359,7 +359,7 @@ Asked for 2026-12-23 by the owner: files can be uploaded, and downloading become
 
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
-| 161 | Library tab: the file list gets its own place | M | sonnet | The list sits inside the Download page (`RunPanel`), so it would disappear with the plugin. Move it to a new main tab, Library, and lift the limit of 500 files. Planned below. |
+| 161 | ✅ Library tab: the file list gets its own place | M | sonnet | Done 2026-12-23: new main tab, the newest 5,000 files with a notice when there are more, Show in Library after a run. Long lists and queues are drawn in parts; removing a track from a long queue no longer freezes the page. |
 | 162 | Upload files into the library, with a history | L | sonnet | Button and drag and drop on the Library tab, with progress, and uploads on the History tab. Needs #161. Planned below. |
 | 163 | Downloading as a plugin: the server part | L | opus | Move jobs, link check, history and cookies to `plugins/download/` behind a small plugin contract. Nothing changes for the user. Planned below. |
 | 164 | Downloading as a plugin: the page part, with a Settings and a Help menu per plugin | L | opus | The Download tab, its rows in History, its help and its settings come from the plugin. Moves saved settings to a new format. Needs #161 and #163. Planned below. |

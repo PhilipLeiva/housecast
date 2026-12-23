@@ -5,8 +5,9 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- **Library** tab: the files in the container have a place of their own, beside Party and Download. It lists the newest 5,000 files (was 500, in no useful order) and says when there are more. After a download, **Show in Library** opens it with the new files on top. Without the container, this is where you open files from your computer and keep playlists.
 - Live stream: **Crossfade** on the Party tab blends the end of each track into the next, over 3, 6 or 9 seconds. Off by default, and then nothing changes. With it on, Skip and Choose track fade out in about a second. Tracks shorter than two fades are played whole.
-- Downloads list: each file shows its artist and title from its tags, or its name when it has no title. Hovering shows the file name. No file is renamed.
+- Library: each file shows its artist and title from its tags, or its name when it has no title. Hovering shows the file name. No file is renamed.
 - Playlists: **Add tracks** in an open playlist lists the files that are not in it yet, with a search, and adds all you tick at once.
 - Party tab: **Choose track** plays any track of the playlist on air at once, and the show goes on from there. Approved requests still play next. Listeners can't do this.
 - **History** tab: the links you copied or ran, how each run ended and why it failed. "Failed" shows the links still to download, with Run here and Use again; they stay until they download or you remove them.
@@ -25,7 +26,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Party tab: the listen link is now "Invite listeners": the link with Copy link beside it, Share where your browser offers it, and Open listener page (was Open player). The audio link for radio apps and New link are under Link options, each with what it does. New link asks first and says how many people it cuts off.
 - The Notes tab is gone; History takes its place. The links written in Notes are moved into History, and the notes file is kept in the data folder. History is no longer under the Download tab. A link that keeps failing is no longer added to a notepad: every failed run shows in History.
 - License: all rights reserved instead of MIT. Release 0.2.0 and other versions published under MIT stay under it.
-- Download tab: when a link's file is already in your downloads, the page says "Already downloaded" instead of "Done. Saved to", and shows the file at the top of the list.
+- Download tab: when a link's file is already in your downloads, the page says "Already downloaded" instead of "Done. Saved to", and **Show in Library** puts the file at the top of the list.
 - The target operating system, Windows terminal and the yt-dlp, FFmpeg and output paths moved from Settings to the Download tab, next to the command, so they show only when you copy the command to your own terminal. The paths are folded under "Locations", which also says where files are saved.
 - Download tab: a new look for "Copy to my terminal". Pick your computer and terminal with one click, read the command in plain type, and copy it with one large button; a line under it says which app to open and which keys paste there.
 - Download tab: the rest of the page in the same calm style. Video or Audio is one switch; Add metadata, Embed thumbnail and the other options are folded into one Options row that says what is on. Run here or Copy to my terminal is one switch with one line under it. Run here has one large Start download button, progress and the result in one place, and the log and past runs folded away; your downloaded files follow as their own list.
@@ -36,6 +37,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Notes tab: the same grouped style. Your notes fill one card, with whether they are saved at its foot; the links found in them follow as a list, each with its state and larger Use and Run here buttons.
 
 ### Fixed
+- Player: removing or moving a track near the top of a long queue froze the page (12 seconds at 500 tracks, longer with more). It is instant now, also with thousands of tracks.
 - Visiting another tab while a download runs no longer loses it: back on the Download tab the progress, the log and the final status are still there.
 - Timed lyrics now follow the music on the listener page. It only showed the lyrics tag as plain text; it now reads the `.lrc` file beside the track like the host's player, lights the line being sung, and keeps it in view (scroll it yourself and it waits 5 seconds).
 - A YouTube Music link downloaded as Video with the thumbnail no longer ends up as an `.mkv`: Run here and the copied command prefer MP4 video and M4A audio at the same resolution, which keep the cover and play everywhere. A Video download of a YouTube Music link offers "Switch to Audio".
