@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { HiArrowDownTray, HiChevronRight, HiStop } from 'react-icons/hi2';
 import type { CommandConfig } from '../types';
 import { looksLikePlaylist } from '../lib/args';
-import { needsLoginHint, runStage, ytDlpAgeDays } from '../lib/progress';
+import { hadAlready, needsLoginHint, runStage, ytDlpAgeDays } from '../lib/progress';
 import {
   cancelJob,
   deleteFile,
@@ -144,6 +144,10 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, onRun,
   const age = ytDlpAgeDays(health.ytDlp ?? null);
   const folder = health.hostDownloadDir ?? health.downloadDir;
   const empty = !config.url.trim();
+  const nothingNew = status === 'done' && hadAlready(lines, made);
+  // The files of the run on screen come first: one that was there before keeps its old date, so it would be far down.
+  const ofRun = new Set(made);
+  const listed = [...files.filter((f) => ofRun.has(f.path)), ...files.filter((f) => !ofRun.has(f.path))];
   return (
     <>
       <div ref={panelRef} className="overflow-hidden rounded-3xl border border-white/10 bg-white/5">
@@ -190,6 +194,12 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, onRun,
                   </>
                 ) : status === 'cancelled' ? (
                   'Cancelled.'
+                ) : nothingNew ? (
+                  <>
+                    <span className={STATUS_STYLE.done}>Already downloaded.</span>{' '}
+                    {made.length === 1 ? 'The file you have was kept. It is' : 'The files you have were kept. They are'} at the top of the
+                    list below.
+                  </>
                 ) : (
                   <>
                     {status === 'done' ? (
@@ -307,7 +317,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, onRun,
           <h2 id="downloads-heading" className="mb-3 px-1 text-lg font-semibold text-sky-400">
             Downloads <span className="font-normal text-slate-400">{files.length}</span>
           </h2>
-          <FileList files={files} player={player} playlists={playlists} onDelete={trash} />
+          <FileList files={listed} player={player} playlists={playlists} onDelete={trash} />
         </section>
       )}
     </>

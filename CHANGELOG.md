@@ -12,6 +12,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - `scripts/refresh-cookies.ps1` writes `cookies/cookies.txt` from the cookies of Firefox on your PC (YouTube and Google only by default), and `scripts/schedule-refresh-cookies.ps1` runs it every few hours.
 
 ### Changed
+- Download tab: when a link's file is already in your downloads, the page says "Already downloaded" instead of "Done. Saved to", and shows the file at the top of the list.
 - The target operating system, Windows terminal and the yt-dlp, FFmpeg and output paths moved from Settings to the Download tab, next to the command, so they show only when you copy the command to your own terminal. The paths are folded under "Locations", which also says where files are saved.
 - Download tab: a new look for "Copy to my terminal". Pick your computer and terminal with one click, read the command in plain type, and copy it with one large button; a line under it says which app to open and which keys paste there.
 - Download tab: the rest of the page in the same calm style. Video or Audio is one switch; Add metadata, Embed thumbnail and the other options are folded into one Options row that says what is on. Run here or Copy to my terminal is one switch with one line under it. Run here has one large Start download button, progress and the result in one place, and the log and past runs folded away; your downloaded files follow as their own list.

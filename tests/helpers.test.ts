@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bookmarkletFor } from '../lib/incoming';
-import { needsLoginHint, parseProgress, runStage, ytDlpAgeDays } from '../lib/progress';
+import { hadAlready, needsLoginHint, parseProgress, runStage, ytDlpAgeDays } from '../lib/progress';
 import { isMusicLink, looksLikePlaylist } from '../lib/args';
 import { MAX_BATCH_URLS, parseUrlList } from '../lib/urls';
 
@@ -114,6 +114,21 @@ describe('listener page', () => {
     expect(LISTENER_PAGE_CSP).toContain("default-src 'none'");
     const own = LISTENER_PAGE.replace(/<link [^>]*href="\/listen\/icon\.(svg|png)"[^>]*>/g, ''); // its own icon
     expect(own).not.toMatch(/<(script|link|img|iframe)[^>]+(src|href)=/);
+  });
+});
+
+describe('hadAlready', () => {
+  const kept = '[download] /downloads/Mix/A (live).mp3 has already been downloaded';
+  it('is true only when every file of the run was there before', () => {
+    expect(hadAlready([kept], ['Mix/A (live).mp3'])).toBe(true);
+    expect(hadAlready([kept], ['Mix/A (live).mp3', 'B.mp3'])).toBe(false);
+    expect(hadAlready([kept], [])).toBe(false);
+    expect(hadAlready(['[download] Destination: /downloads/B.mp3'], ['B.mp3'])).toBe(false);
+  });
+
+  it('is not fooled by a leftover part that was then converted, or by a longer name', () => {
+    expect(hadAlready(['[download] /downloads/B.webm has already been downloaded'], ['B.mp3'])).toBe(false);
+    expect(hadAlready(['[download] /downloads/My B.mp3 has already been downloaded'], ['B.mp3'])).toBe(false);
   });
 });
 

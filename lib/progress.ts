@@ -81,6 +81,15 @@ export const runStage = (lines: string[]): Stage | null => {
   return stage && { ...stage, label: item + stage.label };
 };
 
+/**
+ * True when a finished run made nothing new: yt-dlp found every one of its files in the folder and kept them.
+ * `made` holds paths inside the folder, the log full ones.
+ */
+export const hadAlready = (lines: string[], made: string[]): boolean => {
+  const kept = lines.flatMap((l) => l.match(/^\[download\] (.+) has already been downloaded$/)?.[1].replaceAll('\\', '/') ?? []);
+  return made.length > 0 && made.every((path) => kept.some((k) => k === path || k.endsWith(`/${path}`)));
+};
+
 /** Days since a yt-dlp release, from a version like `2026.12.06`; null if the version is not a date. */
 export const ytDlpAgeDays = (version: string | null, now: Date = new Date()): number | null => {
   const m = version?.match(/^(\d{4})\.(\d{2})\.(\d{2})/);

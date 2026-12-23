@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 
@@ -48,6 +48,38 @@ describe('running a note link', () => {
     // The first run is still going, so the page shows it rather than offering to start another.
     await screen.findByRole('button', { name: /^Cancel$/ });
     expect(posts(fetchMock)).toHaveLength(1);
+  });
+
+  it('says when the file was there before, and shows it first in the list', async () => {
+    Element.prototype.scrollTo ??= () => undefined; // jsdom has none, and the log scrolls to its end
+    const hear: Record<string, (e: { data: string }) => void> = {};
+    vi.stubGlobal(
+      'EventSource',
+      class {
+        addEventListener(name: string, fn: (e: { data: string }) => void) {
+          hear[name] = fn;
+        }
+        close() {}
+      },
+    );
+    const base = server({ ok: true, loggedIn: true, authRequired: false, downloadDir: '/downloads' });
+    const files = ['New.mp3', 'Old.mp3'].map((path, i) => ({ path, size: 1, modified: 2 - i }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => (url === '/api/files' ? reply(files) : base(url, init))),
+    );
+    render(<App />);
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Media URL' }), LINK);
+    await userEvent.click(await screen.findByRole('button', { name: 'Start download' }));
+    await screen.findByRole('button', { name: /^Cancel$/ });
+    const order = () => screen.getAllByRole('button', { name: /^Play .*mp3$/ }).map((b) => b.getAttribute('aria-label'));
+    expect(order()).toEqual(['Play New.mp3', 'Play Old.mp3']);
+    act(() => {
+      hear.line({ data: JSON.stringify('[download] /downloads/Old.mp3 has already been downloaded') });
+      hear.end({ data: JSON.stringify({ status: 'done', files: ['Old.mp3'] }) });
+    });
+    expect(await screen.findByText('Already downloaded.')).toBeTruthy();
+    await waitFor(() => expect(order()).toEqual(['Play Old.mp3', 'Play New.mp3']));
   });
 
   it('has no Run here without a container', async () => {
