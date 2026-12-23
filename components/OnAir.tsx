@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, type RefObject } from 'react';
 import { HiForward, HiQueueList, HiStop } from 'react-icons/hi2';
 import type { Station } from '../hooks/useStation';
 import { useTrackTags } from '../hooks/useTrackTags';
@@ -10,6 +10,8 @@ import StreamHealth from './StreamHealth';
 import Thumb from './Thumb';
 import { button } from './ui';
 
+/** The second line of a row whose file names no artist. */
+const fileType = (path: string) => /\.([^./]+)$/.exec(path)?.[1].toUpperCase();
 const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
 
 /** Headings and rows in the type of the listener page's Playlist screen. */
@@ -84,10 +86,15 @@ const Dock: React.FC<{ status: StreamStatus; onSkip: () => void }> = ({ status, 
   );
 };
 
-/** One track of the playlist on air. Its cover and tags are asked for once it is on screen. */
-const PickRow: React.FC<{ item: string; on: boolean; onPick: () => void }> = ({ item, on, onPick }) => {
+/** One track of the playlist on air. Its tags are asked for when it is near, its cover once it is on screen. */
+const PickRow: React.FC<{ item: string; on: boolean; list: RefObject<Element | null>; onPick: () => void }> = ({
+  item,
+  on,
+  list,
+  onPick,
+}) => {
   const ref = useRef<HTMLButtonElement>(null);
-  const tags = useTrackTags(item, ref);
+  const tags = useTrackTags(item, ref, list);
   return (
     <button
       ref={ref}
@@ -107,7 +114,8 @@ const PickRow: React.FC<{ item: string; on: boolean; onPick: () => void }> = ({ 
           </span>
         )}
       </span>
-      <Words title={tags?.title || fileName(item)} artist={tags?.artist} />
+      {/* Always two lines, so the title does not move when the artist arrives. */}
+      <Words title={tags?.title || fileName(item)} artist={tags ? tags.artist || fileType(item) : '\u00a0'} />
       {on && <span className="shrink-0 text-sm text-slate-400">On now</span>}
     </button>
   );
@@ -122,12 +130,16 @@ const TrackPicker: React.FC<{ playlist: Playlist; on: string; send: Station['sen
     if (list.current && row) list.current.scrollTop = row.offsetTop - list.current.clientHeight / 2 + row.offsetHeight / 2;
   }, []);
   return (
-    <div className="panel-swap">
+    <div className="panel-swap flex flex-col lg:absolute lg:inset-0">
       <h4 className={LIST_TITLE}>Choose a track</h4>
-      <ol ref={list} aria-label="Tracks to play now" className="panel-scroll relative -mx-2 mt-1 max-h-80 overflow-y-auto">
+      <ol
+        ref={list}
+        aria-label="Tracks to play now"
+        className="panel-scroll relative -mx-2 mt-1 max-h-80 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1"
+      >
         {playlist.items.map((item) => (
           <li key={item}>
-            <PickRow item={item} on={item === on} onPick={() => void send({ action: 'jump', item })} />
+            <PickRow item={item} on={item === on} list={list} onPick={() => void send({ action: 'jump', item })} />
           </li>
         ))}
       </ol>
@@ -237,7 +249,8 @@ const OnAir: React.FC<Props> = ({ status, playlists, problem, send }) => {
           )}
         </div>
         {aside && (
-          <div className="min-w-0">
+          // Side by side, the player gives the height and the list of tracks fills it.
+          <div className="relative min-w-0">
             {choosing ? <TrackPicker playlist={playlist} on={status.item} send={send} /> : <UpNext next={status.next} />}
           </div>
         )}

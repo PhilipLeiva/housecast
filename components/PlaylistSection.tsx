@@ -116,9 +116,10 @@ const FileButton: React.FC<FileProps> = ({ path, covers, current, missing, local
           {name}
           {note}
         </span>
-        {covers && tags?.artist && (
+        {/* There from the start while the tags are read, so the title does not move when the artist arrives. */}
+        {stored && (!tags || tags.artist) && (
           <span dir="auto" className="block truncate text-xs text-slate-500">
-            {tags.artist}
+            {tags?.artist ?? '\u00a0'}
           </span>
         )}
       </span>

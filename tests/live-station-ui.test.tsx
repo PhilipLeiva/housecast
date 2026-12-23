@@ -205,7 +205,9 @@ describe('choosing a track', () => {
     render(<LiveStation station={{ ...station, status, send }} playlists={playlists} />);
     expect(screen.queryByRole('list', { name: 'Tracks to play now' })).toBeNull();
     await click(/choose track/i);
-    expect(screen.getByRole('button', { name: /first/ }).getAttribute('aria-current')).toBe('true');
+    const first = screen.getByRole('button', { name: /first/ });
+    expect(first.getAttribute('aria-current')).toBe('true');
+    expect(first.textContent).toContain('first\u00a0'); // the artist's line is there before the artist is known
     await click(/second/);
     expect(send).toHaveBeenCalledWith({ action: 'jump', item: 'a/second.mp3' });
   });
