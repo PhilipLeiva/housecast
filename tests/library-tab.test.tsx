@@ -111,7 +111,16 @@ describe('a long queue', () => {
 describe('a long file list', () => {
   it('is drawn in parts when adding to a playlist, where a search reaches all of it', async () => {
     const files = Array.from({ length: 400 }, (_, i) => file(`${i}.mp3`));
-    render(<AddTracks playlist={{ id: 'a', name: 'A', items: [] }} files={files} cutOff={false} tagged={false} onAdd={vi.fn()} onClose={vi.fn()} />);
+    render(
+      <AddTracks
+        playlist={{ id: 'a', name: 'A', items: [] }}
+        files={files}
+        cutOff={false}
+        tagged={false}
+        onAdd={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
     expect(screen.getAllByRole('checkbox')).toHaveLength(100);
     await userEvent.type(screen.getByLabelText('Search files'), '399');
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);

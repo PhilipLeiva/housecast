@@ -1,5 +1,5 @@
 import path from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -17,8 +17,10 @@ export default defineConfig(({ mode }) => ({
     proxy: { '/api': 'http://localhost:8080' },
     watch: { ignored: ['**/*.png'] },
   },
+  // Many tests start ffmpeg or a server: 5 seconds, the default, is too short when the computer is busy.
+  test: { testTimeout: 30_000, hookTimeout: 30_000 },
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: { '@': path.resolve(__dirname, '.') },
+    alias: { '@': path.resolve(import.meta.dirname, '.') },
   },
 }));
