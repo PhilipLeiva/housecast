@@ -40,6 +40,7 @@ Housecast is a React 19 + Vite 6 + Tailwind 4 single-page app that builds `yt-dl
 | `components/RunPanel.tsx` | The Run here card: one "Start download" button, progress, the result line, folded Log and Past runs rows, then the Downloads list; renders only if `GET /api/health` succeeds. |
 | `server/app.ts` | `createApp(config)`: dependency-free `node:http` server. It holds only the server, sign-in, the Host/Origin check, static files and the route table (about 250 lines); every feature is a module it wires up. A factory so tests can start it with a fake yt-dlp. |
 | `server/config.ts`, `server/http.ts` | `ServerConfig` and `configFromEnv`; `send`, the one JSON reply helper. |
+| `server/library.ts`, `lib/library.ts` | The record of each file: its dates and where it came from. See "Library records" below. |
 | `server/notes.ts`, `playlists.ts`, `history.ts`, `backup-api.ts` | One module per saved thing: the notepad, playlists, saved history with link check and pictures, and the "Back up now" route. Each is `createX(cfg)` and returns its handlers. |
 | `server/jobs.ts` | Download jobs: yt-dlp runs, log, retries, cancel, job history in `jobs.json`, and the `/api/jobs` routes. `createJobs(cfg, { notes })` returns `launch` and `busy` for the live stream's requests. |
 | `server/files.ts`, `playback.ts`, `tag-api.ts`, `lyrics.ts`, `lookups.ts` | The download folder (list, download, delete to `.trash`, `resolveInside`, the only path check), inline streaming with Range and "play anyway", tags and cover art, lyrics beside a file, and the two lookups that leave the machine (sharing one rate limit). They take `resolveInside` rather than their own path checks. |
@@ -117,6 +118,17 @@ Behaviour:
 - M3U8 export writes paths relative to the downloads folder. Import in the container matches by path, else by a file name only one file has; in the browser it keeps file names. The export button is hidden in the demo, whose frame blocks downloads.
 - "Save as playlist" after a run: the server passes `--print-to-file after_move:filepath <temp file>` (this keeps the normal log) and returns the media files as `files` on the job and its `end` event. Offered for two or more files.
 - Playlist ids do not use `crypto.randomUUID`, which is missing over plain HTTP on a LAN address.
+
+## Library records
+
+`DATA_DIR/library.json`, `{ version, filled, files: { <path>: FileRecord } }`; the fields are described in `lib/library.ts`. Recording only (backlog #146): sorting, "recently added", smart playlists and so on read `GET /api/library` and are items of their own. Nothing of it is sent to the listener port. Both backups include it. Tests: `tests/library.test.ts`.
+
+- **Known, or left out.** Times are ISO in UTC, days `YYYY-MM-DD`. A field that is not known is missing. `fileDate` (modified time) and `dateTag` (the tag as written: a year or a day, of release or of upload) are hints for files the app did not download, under names of their own so nobody takes them for facts. For "when was this added" use `downloadedAt`, else `firstSeenAt` unless `before` is set, else `fileDate`.
+- **Downloads:** each run has a second `--print-to-file`, `after_move:%(.{...})j`, which writes one JSON object per finished file (`REPORT_FIELDS`). A new field to keep: add it there and in `parseReport`. yt-dlp reports a file that was already there as well; such a file keeps its first `downloadedAt`. A name that already belongs to another item (another `source.id`) is left alone.
+- **`sync`** looks through the folder at the start, after a run and on `GET /api/library`, never while a download runs (half-made files). The files of the very first look get `before: true`: they are older than the records. `readTags` then reads the date tag of files that were not downloaded here, once each, and the link yt-dlp left in `purl` or `comment`.
+- **A record follows its file.** Deleting in the app moves it to the path in `.trash/` with `deletedAt`. A file renamed, moved or taken back out of the trash by hand is known by its size and modified time to the millisecond, if exactly one missing and one new file match; otherwise it counts as new. A file that is gone gets `missingSince` and its record is dropped after 90 days, so a drive that was not connected loses nothing.
+- **Privacy:** with "Keep history" off the page sends `keepSource: false` (runs and approved requests), and only dates are recorded. Links in the tags of older files are copied only if the container's history has entries. User names and passwords in a link are removed. Clearing the history does not remove the links in these records; there is no button for that yet.
+- **Safety:** the records cannot be made again, so a file that cannot be read or has another `version` is never written over, and then nothing is recorded. Failures are logged and never stop a download, a delete or a save.
 
 ## Live stream
 
@@ -270,6 +282,7 @@ API (all JSON except the event stream):
 | `GET /api/playlists`, `POST /api/playlists` | Read and save all playlists (`{ playlists, rev }`). 409 if `rev` is not the current one; 404 without `DATA_DIR`. |
 | `GET /api/party`, `POST /api/party` | The host's side of the listener page: who is there, chat, requests. `{ action: "say", text } \| { action: "delete" \| "decline", id } \| { action: "approve", id, text, playlistId } \| { action: "settings", settings: { chat, requests, upNext, ratings } }`. Answers with the new state. |
 | `POST /api/backup` | Back up to the mounted folder (see "Backup and restore"). |
+| `GET /api/library` | The record of every file, by path (`{ files }`), after a look round the folder. 404 without `DATA_DIR`, 500 if the file cannot be read. |
 | `GET /api/files` | Files under the download directory, newest first (max 500, depth 4, partial files hidden). |
 | `GET /api/media?path=<relative path>` (also `HEAD`) | Stream a downloaded media file inline for the player. Only extensions in `lib/media.ts` (415 otherwise); fixed `Content-Type`, `Accept-Ranges` and single-range `206`/`416` replies so seeking works, `nosniff`, `Content-Security-Policy: sandbox`. Same `realpath` containment as `/api/file`. |
 | `GET /api/lyrics?path=` | `{ kind: 'lrc' \| 'captions', name, text }` for the lyrics file beside a media file, else 404. |
