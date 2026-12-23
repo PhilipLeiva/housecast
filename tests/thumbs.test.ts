@@ -121,7 +121,7 @@ describe.skipIf(!hasFfmpeg)('small copies of link pictures', () => {
     await expect(drawThumb('ffmpeg', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).rejects.toThrow('Not a JPEG');
     await expect(drawThumb('ffmpeg', Buffer.from([0xff, 0xd8, 0xff, 1, 2, 3]))).rejects.toThrow();
     await expect(drawThumb('ffmpeg', draw('8000x8000', 'png'))).rejects.toThrow();
-  });
+  }, 20_000); // starts ffmpeg ten times: slow on a busy machine
 
   it('keeps a picture only when asked, serves it signed in only, and deletes it with the history entry', async () => {
     const jpeg = draw('1280x720', 'mjpeg');
