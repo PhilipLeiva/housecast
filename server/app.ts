@@ -38,6 +38,7 @@ const MIME: Record<string, string> = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
   '.map': 'application/json',
   // Firefox offers to install the extension only with this type.
   '.xpi': 'application/x-xpinstall',

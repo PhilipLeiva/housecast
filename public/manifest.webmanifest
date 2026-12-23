@@ -1,0 +1,13 @@
+{
+  "name": "Housecast",
+  "short_name": "Housecast",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#2e1065",
+  "theme_color": "#2e1065",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

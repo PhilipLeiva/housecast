@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- **Add to Home Screen** on a phone now opens Housecast as an app of its own, without the browser's bars, under the house icon.
 - **Search** in the Library, in an open playlist and in the player's queue, by file name, artist or title. A searched playlist plays what it shows.
 - **Upload** your own sound and video files on the Library tab, with **Add files** or by dropping them on the list: progress, cancel, and a history on the History tab, where uploads and downloads can be filtered. A file you already have is not added twice and nothing is overwritten. Up to 2 GB a file (`UPLOAD_MAX_MB`). Needs the container.
 - **Library** tab: the files in the container have a place of their own, beside Party and Download. It lists the newest 5,000 files (was 500, in no useful order) and says when there are more. After a download, **Show in Library** opens it with the new files on top. Without the container, this is where you open files from your computer and keep playlists.
