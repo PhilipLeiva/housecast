@@ -15,7 +15,6 @@ import {
 
 // Stored names keep `dl-commander`, the app's name before Housecast: changing them would lose people's saved data.
 export const STORAGE_KEY = 'dl-commander-config';
-export const API_KEY_STORAGE_KEY = 'dl-commander-api-key';
 const LEGACY_OS_KEY = 'dl-commander-os';
 const LEGACY_TERMINAL_KEY = 'dl-commander-terminal';
 
@@ -33,8 +32,6 @@ export interface Settings {
   terminal: WindowsTerminal;
   /** Paths remembered per target (see profileKey), so switching OS does not lose edits. */
   profiles: PathProfiles;
-  /** Persist the API key across browser restarts (localStorage) instead of the tab session only. */
-  rememberApiKey: boolean;
 }
 
 const OSES: OS[] = ['windows', 'mac', 'linux'];
@@ -56,7 +53,6 @@ export const defaultConfig = (os: OS, terminal: WindowsTerminal): AppConfig => (
   enableRemoteSolvers: false,
   ...DEFAULT_EXTRAS,
   hasConfirmedInstall: false,
-  apiKey: '',
   keepHistory: true,
   theme: 'system',
   downloadMode: 'run',
@@ -115,7 +111,7 @@ const safeGet = (store: KeyValueStore, key: string): string | null => {
   }
 };
 
-export const loadSettings = (local: KeyValueStore, session: KeyValueStore, detectedOS: OS): Settings => {
+export const loadSettings = (local: KeyValueStore, detectedOS: OS): Settings => {
   const stored = safeParse(safeGet(local, STORAGE_KEY));
   const versioned = isRecord(stored) && stored.version === 2;
   const legacy = isRecord(stored) && !versioned; // pre-profiles format: the config object itself
@@ -131,35 +127,26 @@ export const loadSettings = (local: KeyValueStore, session: KeyValueStore, detec
   const saved = profiles[profileKey(os, terminal)];
   if (saved) config = { ...config, ...saved };
 
-  // API key: separate storage so it is not written to the settings blob.
-  const legacyKey = legacy && isRecord(stored) && typeof stored.apiKey === 'string' ? stored.apiKey : '';
-  const rememberedKey = safeGet(local, API_KEY_STORAGE_KEY);
-  const sessionKey = safeGet(session, API_KEY_STORAGE_KEY);
-  const rememberApiKey = (versioned && stored.rememberApiKey === true) || (!versioned && legacyKey !== '');
-  config = { ...config, apiKey: (rememberApiKey ? rememberedKey || legacyKey : sessionKey) || '' };
-
-  return { config, os, terminal, profiles, rememberApiKey };
+  return { config, os, terminal, profiles };
 };
 
-export const saveSettings = (s: Settings, local: KeyValueStore, session: KeyValueStore): void => {
-  const { apiKey, ...config } = s.config;
+/** The Gemini key of the AI Metadata tab, removed in #160: do not leave the secret behind in people's browsers. */
+export const forgetApiKey = (...stores: KeyValueStore[]): void => {
+  for (const store of stores) {
+    try {
+      store.removeItem('dl-commander-api-key');
+    } catch {
+      // Storage disabled: nothing was kept.
+    }
+  }
+};
+
+export const saveSettings = (s: Settings, local: KeyValueStore): void => {
   const profiles = { ...s.profiles, [profileKey(s.os, s.terminal)]: pathsOf(s.config) };
   try {
-    local.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ version: 2, os: s.os, terminal: s.terminal, config, profiles, rememberApiKey: s.rememberApiKey }),
-    );
+    local.setItem(STORAGE_KEY, JSON.stringify({ version: 2, os: s.os, terminal: s.terminal, config: s.config, profiles }));
     local.removeItem(LEGACY_OS_KEY);
     local.removeItem(LEGACY_TERMINAL_KEY);
-    if (s.rememberApiKey) {
-      if (apiKey) local.setItem(API_KEY_STORAGE_KEY, apiKey);
-      else local.removeItem(API_KEY_STORAGE_KEY);
-      session.removeItem(API_KEY_STORAGE_KEY);
-    } else {
-      local.removeItem(API_KEY_STORAGE_KEY);
-      if (apiKey) session.setItem(API_KEY_STORAGE_KEY, apiKey);
-      else session.removeItem(API_KEY_STORAGE_KEY);
-    }
   } catch {
     // Storage disabled or full: settings simply do not persist.
   }
@@ -172,17 +159,17 @@ export const changeTarget = (s: Settings, os: OS, terminal: WindowsTerminal): Se
   return { ...s, os, terminal, profiles, config: { ...s.config, ...next } };
 };
 
-/** Reset everything for the current target except the URL and the API key. */
+/** Reset everything for the current target except the URL. */
 export const resetSettings = (s: Settings): Settings => {
   const { [profileKey(s.os, s.terminal)]: _dropped, ...profiles } = s.profiles;
-  return { ...s, profiles, config: { ...defaultConfig(s.os, s.terminal), url: s.config.url, apiKey: s.config.apiKey } };
+  return { ...s, profiles, config: { ...defaultConfig(s.os, s.terminal), url: s.config.url } };
 };
 
 export const EXPORT_FORMAT = 'dl-commander-settings';
 
-/** Settings as a shareable JSON string. Never includes the API key or the current URL. */
+/** Settings as a shareable JSON string. Never includes the current URL. */
 export const exportSettings = (s: Settings): string => {
-  const { apiKey: _key, url: _url, ...config } = s.config;
+  const { url: _url, ...config } = s.config;
   const profiles = { ...s.profiles, [profileKey(s.os, s.terminal)]: pathsOf(s.config) };
   return JSON.stringify({ format: EXPORT_FORMAT, version: 1, os: s.os, terminal: s.terminal, config, profiles }, null, 2);
 };
@@ -193,10 +180,10 @@ export const importSettings = (text: string, current: Settings): Settings => {
   if (!isRecord(raw) || raw.format !== EXPORT_FORMAT) throw new Error('This is not a Housecast settings file.');
   const os = pickOS(raw.os, current.os);
   const terminal = pickTerminal(raw.terminal);
-  const defaults = { ...defaultConfig(os, terminal), url: current.config.url, apiKey: current.config.apiKey };
+  const defaults = { ...defaultConfig(os, terminal), url: current.config.url };
   const profiles = sanitizeProfiles(raw.profiles);
   let config = sanitizeConfig(raw.config, defaults);
-  config = { ...config, url: current.config.url, apiKey: current.config.apiKey };
+  config = { ...config, url: current.config.url };
   const saved = profiles[profileKey(os, terminal)];
   if (saved) config = { ...config, ...saved };
   return { ...current, os, terminal, profiles, config };

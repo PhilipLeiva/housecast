@@ -45,8 +45,6 @@ interface SettingsViewProps {
   downloadFolder: string | null;
   config: AppConfig;
   updateConfig: <K extends keyof AppConfig>(key: K, value: AppConfig[K]) => void;
-  rememberApiKey: boolean;
-  setRememberApiKey: (remember: boolean) => void;
   onReset: () => void;
   exportText: () => string;
   importFrom: (text: string) => string | null;
@@ -61,8 +59,6 @@ const SettingsView: React.FC<SettingsViewProps> = ({
   downloadFolder,
   config,
   updateConfig,
-  rememberApiKey,
-  setRememberApiKey,
   onReset,
   exportText,
   importFrom,
@@ -250,34 +246,6 @@ const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </details>
       </Group>
-
-      {!IS_DEMO && (
-        <Group title="AI Metadata" footer="The key is sent only to Google's API, from your browser.">
-          <div className={CELL}>
-            <label htmlFor="api-key" className={LABEL}>
-              Gemini API key
-            </label>
-            <input
-              id="api-key"
-              type="password"
-              value={config.apiKey}
-              onChange={(e) => updateConfig('apiKey', e.target.value)}
-              placeholder="Needed for the AI Metadata tab"
-              className={`${FIELD} mt-2 w-full px-3 py-2 text-sm`}
-            />
-          </div>
-          <div className="px-5 sm:px-8 py-1">
-            <Toggle
-              checked={rememberApiKey}
-              onChange={setRememberApiKey}
-              label="Remember the key on this device"
-              description={
-                rememberApiKey ? 'Stored in this browser profile until you clear it.' : 'Kept for this tab only; forgotten when it closes.'
-              }
-            />
-          </div>
-        </Group>
-      )}
 
       {(!IS_DEMO || backup) && (
         <Group title="Back up and move">

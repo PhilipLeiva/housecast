@@ -58,6 +58,3 @@ export const getDefaultsForOS = (os: OS, terminal: WindowsTerminal = 'native') =
   // macOS (and unknown platforms)
   return { binaryPath: MACOS_DEFAULT_BINARY_PATH, ffmpegPath: MACOS_DEFAULT_FFMPEG_PATH, outputPath: MACOS_DEFAULT_OUTPUT_FOLDER };
 };
-
-// Gemini model used by the AI Metadata assistant. Not a secret, so it may be overridden at build time.
-export const GEMINI_MODEL = import.meta.env.VITE_GEMINI_MODEL || 'gemini-2.5-flash';

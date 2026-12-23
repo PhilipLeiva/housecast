@@ -10,10 +10,7 @@ const Footer: React.FC = () => (
       responsible for how you use them.
     </p>
     {IS_DEMO && (
-      <p>
-        This hosted demo only builds commands. Running downloads in a container, AI metadata and settings files are in the self-hosted
-        version.
-      </p>
+      <p>This hosted demo only builds commands. Running downloads in a container and settings files are in the self-hosted version.</p>
     )}
     <p>An independent project, not affiliated with yt-dlp, YouTube or any other site. Provided as is, with no warranty.</p>
   </footer>

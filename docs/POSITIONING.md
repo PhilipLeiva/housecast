@@ -38,7 +38,7 @@ Decided 2026-12-14 by the owner: the container can broadcast a playlist to peopl
 
 ## Market note
 
-The space already has free tools (self-hosted web UIs, desktop GUIs). The differentiators here are readable, shell-safe generated commands, per-option guidance and optional AI tagging. In 2026-12 this was judged a good fit for a free open-source project, not a paid product; the owner has since decided otherwise, see below.
+The space already has free tools (self-hosted web UIs, desktop GUIs). The differentiators here are readable, shell-safe generated commands and per-option guidance. In 2026-12 this was judged a good fit for a free open-source project, not a paid product; the owner has since decided otherwise, see below.
 
 ## Commercial plan
 

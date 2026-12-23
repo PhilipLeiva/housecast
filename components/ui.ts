@@ -5,7 +5,6 @@ const BUTTON_BASE =
 const TONE = {
   primary: 'bg-emerald-500 text-slate-950 font-semibold hover:bg-emerald-400 disabled:hover:bg-emerald-500',
   secondary: 'bg-white/10 text-slate-200 hover:bg-white/20',
-  ai: 'bg-purple-600 text-white font-semibold hover:bg-purple-500',
   danger: 'bg-red-500 text-white font-semibold hover:bg-red-400',
   quiet: 'text-slate-300 hover:bg-white/10 hover:text-white',
   quietDanger: 'text-red-400 hover:bg-red-500/15 hover:text-red-300',

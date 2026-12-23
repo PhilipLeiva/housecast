@@ -51,7 +51,6 @@ export type DownloadMode = (typeof DOWNLOAD_MODES)[number];
 
 /** Everything the user can configure in the UI (persisted in the browser). */
 export interface AppConfig extends CommandConfig {
-  apiKey: string;
   /** Remember the links used (and what the site says about them). Off: nothing new is recorded. */
   keepHistory: boolean;
   theme: Theme;
@@ -64,35 +63,3 @@ export interface PathSettings {
   ffmpegPath: string;
   outputPath: string;
 }
-
-export interface MetadataFields {
-  title: string;
-  artist: string;
-  album_artist: string;
-  album: string;
-  track: string;
-  disc: string;
-  year: string;
-  genre: string;
-  bpm: string;
-  grouping: string;
-  composer: string;
-  copyright: string;
-  description: string;
-}
-
-export const EMPTY_METADATA: MetadataFields = {
-  title: '',
-  artist: '',
-  album_artist: '',
-  album: '',
-  track: '',
-  disc: '',
-  year: '',
-  genre: '',
-  bpm: '',
-  grouping: '',
-  composer: '',
-  copyright: '',
-  description: '',
-};

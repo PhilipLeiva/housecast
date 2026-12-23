@@ -435,7 +435,7 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Linux' }));
     await userEvent.click(screen.getByRole('button', { name: /settings/i }));
     expect(screen.queryByRole('radiogroup', { name: 'Your computer' })).toBeNull();
-    for (const label of ['Theme', 'Gemini API key', 'File names']) {
+    for (const label of ['Theme', 'File names']) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
     expect(screen.queryByLabelText('yt-dlp')).toBeNull();
@@ -452,14 +452,13 @@ describe('App', () => {
     expect(binary().value).toBe('/my/yt-dlp');
   });
 
-  it('keeps the API key out of localStorage unless remembered', async () => {
+  it('forgets a Gemini key an older version kept, and has no AI Metadata tab', () => {
+    localStorage.setItem('dl-commander-api-key', 'k-secret');
+    sessionStorage.setItem('dl-commander-api-key', 'k-secret');
     render(<App />);
-    await userEvent.click(screen.getByRole('button', { name: /settings/i }));
-    await userEvent.type(screen.getByLabelText('Gemini API key'), 'k-secret');
-    expect(JSON.stringify(localStorage)).not.toContain('k-secret');
-    expect(sessionStorage.getItem('dl-commander-api-key')).toBe('k-secret');
-    await userEvent.click(screen.getByRole('switch', { name: /remember the key/i }));
-    expect(localStorage.getItem('dl-commander-api-key')).toBe('k-secret');
+    expect(localStorage.getItem('dl-commander-api-key')).toBeNull();
+    expect(sessionStorage.getItem('dl-commander-api-key')).toBeNull();
+    expect(screen.queryByRole('button', { name: /metadata/i })).toBeNull();
   });
 
   it('asks twice before resetting settings', async () => {
@@ -470,31 +469,6 @@ describe('App', () => {
     const reset = screen.getByRole('button', { name: 'Reset to defaults' });
     await userEvent.click(reset);
     expect(within(document.body).getByRole('button', { name: /click again to confirm/i })).toBeTruthy();
-  });
-
-  it('shows an inline error instead of an alert when the AI key is missing', async () => {
-    const alert = vi.fn();
-    vi.stubGlobal('alert', alert);
-    render(<App />);
-    await userEvent.type(screen.getByLabelText('Media URL'), 'https://vimeo.com/1');
-    await userEvent.click(screen.getByRole('button', { name: /ai metadata/i }));
-    await userEvent.click(screen.getByRole('button', { name: 'Suggest tags' }));
-    expect(screen.getByRole('alert').textContent).toMatch(/api key/i);
-    expect(alert).not.toHaveBeenCalled();
-  });
-
-  it('builds a copyable ffmpeg command from the tags and clears them', async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(screen.getByRole('button', { name: /ai metadata/i }));
-    const clear = screen.getByRole('button', { name: 'Clear all' });
-    expect((clear as HTMLButtonElement).disabled).toBe(true);
-    await user.type(screen.getByLabelText('Album artist'), 'Someone');
-    expect(screen.getByRole('region', { name: 'Write them into the file' }).textContent).toContain('album_artist=Someone');
-    expect(screen.getByRole('button', { name: 'Copy command' })).toBeTruthy();
-    expect(screen.getByText('1 of 13 filled')).toBeTruthy();
-    await user.click(clear);
-    expect((screen.getByLabelText('Album artist') as HTMLInputElement).value).toBe('');
   });
 });
 

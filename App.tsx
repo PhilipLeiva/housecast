@@ -5,7 +5,6 @@ import Header, { type MainView, type View } from './components/Header';
 import PlayerBar from './components/PlayerBar';
 import GeneratorView from './components/views/GeneratorView';
 import HelpView from './components/views/HelpView';
-import MetadataView from './components/views/MetadataView';
 import HistoryView from './components/views/HistoryView';
 import PartyView from './components/views/PartyView';
 import SettingsView from './components/views/SettingsView';
@@ -18,7 +17,6 @@ import { useRunJob } from './hooks/useRunJob';
 import { useSettings } from './hooks/useSettings';
 import { useResolvedTheme } from './hooks/useTheme';
 import type { HistoryEntry } from './lib/history';
-import { EMPTY_METADATA, type MetadataFields } from './types';
 
 const App = () => {
   const [view, setView] = useState<View>('download');
@@ -31,7 +29,7 @@ const App = () => {
     if (next === 'party') setPartyOpened(true);
     setView(next);
   }, []);
-  const { settings, config, updateConfig, setTarget, reset, setRememberApiKey, exportText, importFrom } = useSettings();
+  const { settings, config, updateConfig, setTarget, reset, exportText, importFrom } = useSettings();
   const { os, terminal } = settings;
   useIncomingUrl(
     useCallback(
@@ -55,9 +53,6 @@ const App = () => {
   const [previewSites, setPreviewSites] = useState<PreviewSite[]>([]);
   const resolvedTheme = useResolvedTheme(config.theme);
   useTabTint(view);
-  // Kept here so the AI Metadata tab keeps its content while you switch tabs.
-  const [metadata, setMetadata] = useState<MetadataFields>(EMPTY_METADATA);
-  const [inputFilename, setInputFilename] = useState('input.mp4');
 
   /** Put back a link and the options it was used with. The settings that are not about the link stay as they are. */
   const reuse = (e: HistoryEntry) => {
@@ -90,25 +85,11 @@ const App = () => {
               downloadFolder={health?.hostDownloadDir ?? health?.downloadDir ?? null}
               config={config}
               updateConfig={updateConfig}
-              rememberApiKey={settings.rememberApiKey}
-              setRememberApiKey={setRememberApiKey}
               onReset={reset}
               exportText={exportText}
               backup={health?.backup ? { folder: health.hostBackupDir ?? null } : null}
               importFrom={importFrom}
               cookiesFile={Boolean(health?.cookiesFile)}
-            />
-          )}
-          {view === 'metadata' && (
-            <MetadataView
-              config={config}
-              updateConfig={updateConfig}
-              os={os}
-              terminal={terminal}
-              metadata={metadata}
-              setMetadata={setMetadata}
-              inputFilename={inputFilename}
-              setInputFilename={setInputFilename}
             />
           )}
           {view === 'history' && (

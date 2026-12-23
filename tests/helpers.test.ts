@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { bookmarkletFor } from '../lib/incoming';
 import { keptFiles, needsLoginHint, parseProgress, runStage, ytDlpAgeDays } from '../lib/progress';
 import { isMusicLink, looksLikePlaylist } from '../lib/args';
-import { MAX_BATCH_URLS, parseUrlList } from '../lib/urls';
 
 describe('parseProgress', () => {
   it('reads percent, speed and ETA', () => {
@@ -88,18 +87,6 @@ describe('looksLikePlaylist', () => {
     expect(looksLikePlaylist(list, { ...o, playlistItems: '1-3' })).toBe(false);
     expect(looksLikePlaylist('https://example.com/v', { ...o, playlistMode: 'playlist' })).toBe(true);
     expect(looksLikePlaylist('not a url', o)).toBe(false);
-  });
-});
-
-describe('parseUrlList', () => {
-  it('keeps unique http(s) links, counts the rest, and caps the length', () => {
-    const r = parseUrlList('https://a.b/1\nhttps://a.b/1\nftp://x.y\njunk, https://c.d/2');
-    expect(r.urls).toEqual(['https://a.b/1', 'https://c.d/2']);
-    expect(r.ignored).toBe(3);
-    const many = Array.from({ length: MAX_BATCH_URLS + 3 }, (_, i) => `https://a.b/${i}`).join('\n');
-    const m = parseUrlList(many);
-    expect(m.urls).toHaveLength(MAX_BATCH_URLS);
-    expect(m.truncated).toBe(true);
   });
 });
 

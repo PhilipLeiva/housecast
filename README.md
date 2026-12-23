@@ -33,9 +33,8 @@ Housecast writes a `yt-dlp` command for you to review and run in your own termin
 * **Library:** play your files in the browser, edit tags and cover art, find lyrics, keep playlists and export them as M3U8.
 * **Radio:** go live from a playlist and share a secret listen link. Listeners need no account and get chat, reactions, song requests (which you approve) and a choice of sound quality. It runs from your own machine and is for people you invite.
 * **Command builder:** visually configure a download and get a safely quoted `yt-dlp` command to review and run. In the Docker container a **Run here** button runs it for you.
-* **AI Metadata Assistant** (optional, your own Gemini key): cleans up the details a site reports and writes the `ffmpeg` command that applies them.
 
-Built with React and Vite, with a small Node server in the container. No accounts and no telemetry; the optional lookups (Gemini, lyrics, tags) only run when you press their button.
+Built with React and Vite, with a small Node server in the container. No accounts and no telemetry; the optional lookups (lyrics, tags) only run when you press their button.
 
 ## ✨ Key Features
 
@@ -56,7 +55,6 @@ Built with React and Vite, with a small Node server in the container. No account
 * **Intuitive command generation:** visually choose audio or video, quality, playlist handling, subtitles, SponsorBlock, speed limit, proxy and more to build a safely quoted `yt-dlp` command for **macOS**, **Windows (CMD, PowerShell, WSL)** or **Linux**, with output paths and filename templates.
 * **Run here (container):** run the command inside the container with a live log, a progress bar, cancel, a playlist warning, retries and saved history. Check a link's title and length before downloading.
 * **Troubleshooting:** reuse a signed-in `cookies.txt` for content your account can already see, and one-click toggles for `QuickJS` and remote component solvers.
-* **AI Metadata Assistant** (optional, your own Gemini key): cleans up what a site reports, in batches, and writes the `ffmpeg` command that applies it.
 
 **Around it**
 
@@ -86,8 +84,7 @@ Use any of the three on their own.
 
 1. **Paste a link** into the main input field.
 2. **Choose what you want:** Audio (a high-quality MP3) or Video, then **Add Metadata** and **Embed Thumbnail** for tags and cover art. **More options** has video quality and container, playlist handling, subtitles, SponsorBlock, speed limit, proxy and a download archive. The `yt-dlp` command updates as you go.
-3. **(Optional) AI Metadata:** on the **AI Metadata** tab, paste what the site reports and use your own Gemini key to clean it up. The `ffmpeg` command that applies the tags is generated.
-4. **Copy and run** the command in your own terminal. Run the `ffmpeg` command afterwards if you used the AI tab.
+3. **Copy and run** the command in your own terminal.
 
 **2. Download and play with the container** (see [Run with Docker](#-run-with-docker))
 
@@ -205,7 +202,7 @@ curl -fsSL https://deno.land/install.sh | sh
     cp .env.example .env.local
     ```
 
-    Next, open the `.env.local` file and pre-configure default paths for your operating system to streamline your workflow. The Gemini API key is not read from the environment (build-time values would be public); enter it in the app's Settings or AI Metadata tab. It is kept for the browser tab only unless you tick "Remember the key on this device".
+    Next, open the `.env.local` file and pre-configure default paths for your operating system to streamline your workflow.
 
 3. **Run the app:**
 

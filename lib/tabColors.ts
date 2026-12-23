@@ -16,7 +16,6 @@ export const TAB_COLORS = {
   party: { main: [192, 38, 211], second: [124, 58, 237] }, // fuchsia-600, violet-600
   help: { main: [16, 185, 129], second: [14, 165, 233] }, // emerald-500, sky-500
   history: { main: [217, 119, 6], second: [236, 72, 153] }, // amber-600: 500 is too light behind small text; pink-500
-  metadata: { main: [147, 51, 234], second: [236, 72, 153] }, // purple-600, pink-500
   settings: { main: [14, 165, 233], second: [16, 185, 129] }, // sky-500, emerald-500
 } as const satisfies Record<string, { main: Rgb; second: Rgb }>;
 

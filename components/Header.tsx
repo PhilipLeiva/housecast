@@ -1,9 +1,8 @@
 import React from 'react';
-import { IS_DEMO } from '../constants';
-import { HiArrowDownTray, HiClock, HiCog6Tooth, HiQuestionMarkCircle, HiSignal, HiSparkles } from 'react-icons/hi2';
+import { HiArrowDownTray, HiClock, HiCog6Tooth, HiQuestionMarkCircle, HiSignal } from 'react-icons/hi2';
 
 export type MainView = 'download' | 'party';
-export type View = MainView | 'settings' | 'metadata' | 'history' | 'help';
+export type View = MainView | 'settings' | 'history' | 'help';
 
 interface HeaderProps {
   view: View;
@@ -34,14 +33,6 @@ const TABS = [
     Icon: HiClock,
     hover: 'hover:text-amber-300 hover:border-amber-400/60 hover:bg-amber-500/15',
     on: 'bg-amber-500 border-amber-400 text-slate-950',
-  },
-  {
-    view: 'metadata',
-    label: 'AI Metadata',
-    short: 'AI Meta',
-    Icon: HiSparkles,
-    hover: 'hover:text-purple-300 hover:border-purple-400/60 hover:bg-purple-500/15',
-    on: 'bg-purple-600 border-purple-400 text-white',
   },
   {
     view: 'settings',
@@ -95,7 +86,7 @@ const Header: React.FC<HeaderProps> = ({ view, home, setView, hasConfirmedInstal
           </button>
         )}
         <nav aria-label="More" className="grid grid-flow-col auto-cols-fr gap-1.5 w-full sm:flex sm:w-auto sm:gap-2">
-          {TABS.filter((t) => !IS_DEMO || t.view !== 'metadata').map(({ view: tab, label, short, Icon, hover, on }) => {
+          {TABS.map(({ view: tab, label, short, Icon, hover, on }) => {
             const open = view === tab;
             return (
               <button

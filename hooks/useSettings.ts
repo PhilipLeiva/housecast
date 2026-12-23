@@ -3,6 +3,7 @@ import { getOS, type OS, type WindowsTerminal } from '../constants';
 import {
   changeTarget,
   exportSettings,
+  forgetApiKey,
   importSettings,
   loadSettings,
   resetSettings,
@@ -30,16 +31,16 @@ const browserStore = (name: 'localStorage' | 'sessionStorage'): KeyValueStore =>
 
 export const useSettings = () => {
   const [stores] = useState(() => ({ local: browserStore('localStorage'), session: browserStore('sessionStorage') }));
-  const [settings, setSettings] = useState<Settings>(() => loadSettings(stores.local, stores.session, getOS()));
+  const [settings, setSettings] = useState<Settings>(() => loadSettings(stores.local, getOS()));
 
-  useEffect(() => saveSettings(settings, stores.local, stores.session), [settings, stores]);
+  useEffect(() => forgetApiKey(stores.local, stores.session), [stores]);
+  useEffect(() => saveSettings(settings, stores.local), [settings, stores]);
 
   const updateConfig = useCallback(<K extends keyof AppConfig>(key: K, value: AppConfig[K]) => {
     setSettings((s) => ({ ...s, config: { ...s.config, [key]: value } }));
   }, []);
   const setTarget = useCallback((os: OS, terminal: WindowsTerminal) => setSettings((s) => changeTarget(s, os, terminal)), []);
   const reset = useCallback(() => setSettings((s) => resetSettings(s)), []);
-  const setRememberApiKey = useCallback((remember: boolean) => setSettings((s) => ({ ...s, rememberApiKey: remember })), []);
 
   /** Returns an error message, or null on success. */
   const importFrom = useCallback(
@@ -55,5 +56,5 @@ export const useSettings = () => {
   );
   const exportText = useCallback(() => exportSettings(settings), [settings]);
 
-  return { importFrom, exportText, settings, config: settings.config, updateConfig, setTarget, reset, setRememberApiKey };
+  return { importFrom, exportText, settings, config: settings.config, updateConfig, setTarget, reset };
 };

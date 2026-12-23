@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  API_KEY_STORAGE_KEY,
   EXPORT_FORMAT,
   STORAGE_KEY,
   changeTarget,
   defaultConfig,
   exportSettings,
+  forgetApiKey,
   importSettings,
   loadSettings,
   profileKey,
@@ -15,7 +15,6 @@ import {
   type KeyValueStore,
 } from '../lib/settings';
 import { cleanUrl } from '../lib/args';
-import { parseMetadataReply, summariseInfo } from '../lib/gemini';
 import { HISTORY_LIMIT, addEntry, parseHistory, type HistoryEntry } from '../lib/history';
 
 const store = (init: Record<string, string> = {}): KeyValueStore & { data: Map<string, string> } => {
@@ -31,7 +30,7 @@ describe('loadSettings', () => {
       { [STORAGE_KEY]: '"str"' },
       { [STORAGE_KEY]: '[1]' },
     ]) {
-      const s = loadSettings(store(init), store(), 'linux');
+      const s = loadSettings(store(init), 'linux');
       expect(s.os).toBe('linux');
       expect(s.config).toEqual(defaultConfig('linux', 'native'));
     }
@@ -53,19 +52,17 @@ describe('loadSettings', () => {
     expect(sanitizeConfig({ userAgent: 'Mozilla/5.0 Firefox/140.0' }, defaults).userAgent).toBe('Mozilla/5.0 Firefox/140.0');
     expect(sanitizeConfig({ userAgent: 5 }, defaults).userAgent).toBe('');
   });
-  it('migrates the legacy format, keeping a stored API key as remembered', () => {
+  it('migrates the legacy format', () => {
     const local = store({
-      [STORAGE_KEY]: JSON.stringify({ url: 'https://a.b', apiKey: 'k123', stripUrlParams: false }),
+      [STORAGE_KEY]: JSON.stringify({ url: 'https://a.b', stripUrlParams: false }),
       'dl-commander-os': 'windows',
       'dl-commander-terminal': 'powershell',
     });
-    const s = loadSettings(local, store(), 'mac');
+    const s = loadSettings(local, 'mac');
     expect(s.os).toBe('windows');
     expect(s.terminal).toBe('powershell');
     expect(s.config.url).toBe('https://a.b');
     expect(s.config.stripUrlParams).toBe(false);
-    expect(s.config.apiKey).toBe('k123');
-    expect(s.rememberApiKey).toBe(true);
   });
 });
 
@@ -81,26 +78,15 @@ describe('theme migration', () => {
 });
 
 describe('saveSettings', () => {
-  it('keeps the API key out of the settings blob and in session storage by default', () => {
-    const local = store();
-    const session = store();
-    const s = loadSettings(local, session, 'mac');
-    s.config.apiKey = 'secret';
-    saveSettings(s, local, session);
-    expect(local.data.get(STORAGE_KEY)).not.toContain('secret');
-    expect(local.data.has(API_KEY_STORAGE_KEY)).toBe(false);
-    expect(session.data.get(API_KEY_STORAGE_KEY)).toBe('secret');
-    expect(loadSettings(local, session, 'mac').config.apiKey).toBe('secret');
-  });
-  it('stores the key in localStorage only when the user opts in', () => {
-    const local = store();
-    const session = store();
-    const s = { ...loadSettings(local, session, 'mac'), rememberApiKey: true };
-    s.config.apiKey = 'secret';
-    saveSettings(s, local, session);
-    expect(local.data.get(API_KEY_STORAGE_KEY)).toBe('secret');
-    expect(session.data.has(API_KEY_STORAGE_KEY)).toBe(false);
-    expect(loadSettings(local, store(), 'mac').config.apiKey).toBe('secret');
+  it('drops an API key an older version left in the settings', () => {
+    for (const old of [
+      { url: 'https://a.b', apiKey: 'secret' },
+      { version: 2, config: { apiKey: 'secret' }, rememberApiKey: true },
+    ]) {
+      const local = store({ [STORAGE_KEY]: JSON.stringify(old) });
+      saveSettings(loadSettings(local, 'mac'), local);
+      expect(local.data.get(STORAGE_KEY)).not.toMatch(/secret|apiKey/i);
+    }
   });
   it('does not throw when storage is unavailable', () => {
     const broken: KeyValueStore = {
@@ -114,13 +100,14 @@ describe('saveSettings', () => {
         throw new Error('x');
       },
     };
-    expect(() => saveSettings(loadSettings(broken, broken, 'mac'), broken, broken)).not.toThrow();
+    expect(() => saveSettings(loadSettings(broken, 'mac'), broken)).not.toThrow();
+    expect(() => forgetApiKey(broken)).not.toThrow();
   });
 });
 
 describe('path profiles', () => {
   it('remembers edited paths per target and restores them', () => {
-    let s = loadSettings(store(), store(), 'mac');
+    let s = loadSettings(store(), 'mac');
     s = { ...s, config: { ...s.config, binaryPath: '/my/yt-dlp' } };
     s = changeTarget(s, 'windows', 'native');
     expect(s.config.binaryPath).toBe(defaultConfig('windows', 'native').binaryPath);
@@ -132,19 +119,18 @@ describe('path profiles', () => {
   });
   it('does not overwrite saved paths on load', () => {
     const local = store();
-    let s = loadSettings(local, store(), 'mac');
+    let s = loadSettings(local, 'mac');
     s = { ...s, config: { ...s.config, binaryPath: '/custom/yt-dlp' } };
-    saveSettings(s, local, store());
-    expect(loadSettings(local, store(), 'mac').config.binaryPath).toBe('/custom/yt-dlp');
+    saveSettings(s, local);
+    expect(loadSettings(local, 'mac').config.binaryPath).toBe('/custom/yt-dlp');
   });
-  it('reset restores target defaults but keeps URL and API key', () => {
-    let s = loadSettings(store(), store(), 'mac');
-    s = { ...s, config: { ...s.config, url: 'https://a.b', apiKey: 'k', binaryPath: '/x', isAudioOnly: false } };
+  it('reset restores target defaults but keeps the URL', () => {
+    let s = loadSettings(store(), 'mac');
+    s = { ...s, config: { ...s.config, url: 'https://a.b', binaryPath: '/x', isAudioOnly: false } };
     s = resetSettings(s);
     expect(s.config.binaryPath).toBe(defaultConfig('mac', 'native').binaryPath);
     expect(s.config.isAudioOnly).toBe(true);
     expect(s.config.url).toBe('https://a.b');
-    expect(s.config.apiKey).toBe('k');
     expect(profileKey('windows', 'wsl')).toBe('windows:wsl');
   });
 });
@@ -165,35 +151,23 @@ describe('cleanUrl', () => {
   });
 });
 
-describe('parseMetadataReply', () => {
-  it('keeps only known fields as strings', () => {
-    expect(parseMetadataReply('```json\n{"title":"T","year":2001,"evil":"x","artist":{"a":1}}\n```')).toEqual({ title: 'T', year: '2001' });
-  });
-  it('throws on replies without JSON', () => {
-    expect(() => parseMetadataReply('no json here')).toThrow();
-    expect(() => parseMetadataReply('{broken')).toThrow();
-  });
-});
-
 describe('export and import', () => {
-  it('round-trips options and paths but never the API key or the URL', () => {
-    const s = loadSettings(store(), store(), 'linux');
+  it('round-trips options and paths but never the URL', () => {
+    const s = loadSettings(store(), 'linux');
     const edited = {
       ...s,
-      config: { ...s.config, url: 'https://example.com/v', apiKey: 'secret-key', videoQuality: '720' as const, rateLimit: '1M' },
+      config: { ...s.config, url: 'https://example.com/v', videoQuality: '720' as const, rateLimit: '1M' },
     };
     const text = exportSettings(edited);
-    expect(text).not.toContain('secret-key');
     expect(text).not.toContain('example.com');
-    const current = { ...s, config: { ...s.config, url: 'https://keep.me/', apiKey: 'mine' } };
+    const current = { ...s, config: { ...s.config, url: 'https://keep.me/' } };
     const imported = importSettings(text, current);
     expect(imported.config.videoQuality).toBe('720');
     expect(imported.config.rateLimit).toBe('1M');
     expect(imported.config.url).toBe('https://keep.me/');
-    expect(imported.config.apiKey).toBe('mine');
   });
   it('rejects foreign files and sanitises bad values', () => {
-    const s = loadSettings(store(), store(), 'linux');
+    const s = loadSettings(store(), 'linux');
     expect(() => importSettings('{"a":1}', s)).toThrow(/not a Housecast/);
     expect(() => importSettings('nope', s)).toThrow();
     const bad = JSON.stringify({
@@ -219,21 +193,5 @@ describe('history', () => {
     expect(list).toHaveLength(HISTORY_LIMIT);
     expect(parseHistory('{bad')).toEqual([]);
     expect(parseHistory(JSON.stringify([{ at: 1 }, e('ok')]))).toEqual([e('ok')]);
-  });
-});
-
-describe('summariseInfo', () => {
-  it('keeps only known fields from yt-dlp JSON and passes plain text through', () => {
-    const json = JSON.stringify({
-      title: 'Song (Official Video)',
-      uploader: 'Band',
-      formats: [{ big: 'x'.repeat(5000) }],
-      webpage_url: 'https://x',
-    });
-    const out = summariseInfo(json);
-    expect(out).toContain('Song (Official Video)');
-    expect(out).not.toContain('formats');
-    expect(summariseInfo('Title - Artist')).toBe('Title - Artist');
-    expect(summariseInfo('   ')).toBe('');
   });
 });

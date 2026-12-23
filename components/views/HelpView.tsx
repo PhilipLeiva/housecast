@@ -193,14 +193,6 @@ const HelpView: React.FC<HelpViewProps> = ({ container, os, onConfirmInstall }) 
           </p>
           {container && <p>For Run here leave QuickJS off: the container uses deno instead.</p>}
         </Answer>
-        <Answer q="Suggest tags fails">
-          <p>
-            Check that a <B>Gemini API key</B> is set, on the AI Metadata tab or in Settings, and that you are online.
-          </p>
-          <p>
-            For better guesses, paste the title and channel under <B>What the site says</B>: without it the model only sees the link.
-          </p>
-        </Answer>
       </Group>
     </div>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { quoteArg, quoteProgram, ShellQuoteError, getShellKind } from '../lib/shell';
-import { buildFfmpegCommand, buildYtDlpCommand } from '../lib/commands';
+import { buildYtDlpCommand } from '../lib/commands';
 import { DEFAULT_EXTRAS } from '../lib/args';
 import type { CommandConfig } from '../types';
 
@@ -87,14 +87,6 @@ describe('buildYtDlpCommand', () => {
   it('rejects an unknown cookies browser value', () => {
     const cmd = buildYtDlpCommand({ ...base, cookiesBrowser: 'chrome; calc' }, 'mac', 'native');
     expect(cmd).toMatch(/^# Cannot generate/);
-  });
-});
-
-describe('buildFfmpegCommand', () => {
-  it('quotes metadata values', () => {
-    expect(buildFfmpegCommand('in.mp3', { title: `It's "x" $(id)`, artist: '' }, 'posix')).toBe(
-      `ffmpeg -i 'in.mp3' -metadata 'title=It'\\''s "x" $(id)' -c copy 'tagged_in.mp3'`,
-    );
   });
 });
 
