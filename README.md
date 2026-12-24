@@ -219,4 +219,4 @@ Bug reports and ideas are welcome as [issues](https://github.com/PhilipLeiva/hou
 
 Copyright (c) 2026 PhilipLeiva. All rights reserved. Housecast is developed in public until launch, but it is not open source: using, copying, changing or redistributing it needs written permission. Release v0.2.0 and other versions published with the MIT License stay available under it. See the [LICENSE](LICENSE) file.
 
-See also: [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md), [CHANGELOG](CHANGELOG.md), [backlog](docs/BACKLOG.md) and [architecture notes](docs/ARCHITECTURE.md).
+See also: [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md), [CHANGELOG](CHANGELOG.md), [backlog](docs/BACKLOG.md), [architecture notes](docs/ARCHITECTURE.md) and [style guide](docs/STYLE_GUIDE.md).
