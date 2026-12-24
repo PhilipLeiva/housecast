@@ -1,5 +1,5 @@
 // The few things about ID3 (mp3 tags) that ffmpeg cannot do. It writes a frame it does not know the name of as a "user text"
-// frame (TXXX), which Apple's apps ignore; it drops the frames GRP1, MVNM and MVIN when it reads a file; and it reads TIT1 (the
+// frame (TXXX), which Apple's apps ignore, the comment and the lyrics among them; it drops the frames GRP1, MVNM and MVIN when it reads a file; and it reads TIT1 (the
 // work) as "grouping", which it then does not write back as TIT1.
 import { createReadStream, createWriteStream } from 'node:fs';
 import { open, rename, rm } from 'node:fs/promises';
@@ -93,6 +93,26 @@ const userText = (body: Buffer): { name: string; value: Buffer } | undefined => 
   return undefined;
 };
 
+/**
+ * The version to write a file's tag in: its own, or 2.3 for a file without one. A 2.4 date such as "20230124" would be cut to
+ * the year in 2.3.
+ */
+export const id3Version = async (file: string): Promise<3 | 4> => ((await readTag(file))?.version === 4 ? 4 : 3);
+
+/** ffmpeg's names for the lyrics: its own frame name, or "lyrics" with the language it read. */
+const LYRICS_NAME = /^(?:USLT|lyrics(?:-([A-Za-z]{3}))?)$/;
+
+/** The real frame a user text stands for: its name and body, in the same encoding. */
+const realFrame = (encoding: number, { name, value }: { name: string; value: Buffer }): [string, Buffer] | undefined => {
+  if (Object.hasOwn(REAL_FRAME, name)) return [REAL_FRAME[name], Buffer.concat([Buffer.from([encoding]), value])];
+  const lyrics = LYRICS_NAME.exec(name);
+  if (name !== 'comment' && !lyrics) return undefined;
+  // Comment and lyrics frames have a language and an empty description before the text.
+  const empty = encoding === 1 ? [0xff, 0xfe, 0, 0] : encoding === 2 ? [0, 0] : [0];
+  const head = Buffer.concat([Buffer.from([encoding]), Buffer.from(lyrics?.[1] ?? 'eng', 'latin1'), Buffer.from(empty)]);
+  return [lyrics ? 'USLT' : 'COMM', Buffer.concat([head, value])];
+};
+
 /** Turn the user text frames that stand for a real frame into that frame. Only the tag is rewritten, never the audio. */
 export const promoteFrames = async (file: string): Promise<void> => {
   const tag = await readTag(file);
@@ -100,10 +120,10 @@ export const promoteFrames = async (file: string): Promise<void> => {
   let changed = false;
   const frames = tag.frames.map((frame) => {
     const text = frame.id === 'TXXX' ? userText(frame.body) : undefined;
-    const id = text && Object.hasOwn(REAL_FRAME, text.name) ? REAL_FRAME[text.name] : undefined;
-    if (!text || !id) return frame.raw;
+    const real = text && realFrame(frame.body[0], text);
+    if (!real) return frame.raw;
     changed = true;
-    const body = Buffer.concat([frame.body.subarray(0, 1), text.value]);
+    const [id, body] = real;
     const head = Buffer.alloc(10);
     head.write(id, 0, 'latin1');
     if (tag.version === 4) for (let i = 0; i < 4; i++) head[4 + i] = (body.length >> (7 * (3 - i))) & 0x7f;

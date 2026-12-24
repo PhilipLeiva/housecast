@@ -109,4 +109,27 @@ describe.skipIf(!hasFfmpeg)('the extra tags with real ffmpeg', () => {
     // The audio still decodes after the tag was rewritten.
     ffmpeg('-xerror', '-i', 'x.mp3', '-f', 'null', '-');
   }, 60_000);
+
+  it.each([3, 4])(
+    'keeps an ID3v2.%i file in its version, with its date, comment and lyrics as Apple reads them',
+    async (version) => {
+      const file = `v${version}.mp3`;
+      const date = version === 4 ? '20230124' : '2023-01-24';
+      ffmpeg('-i', 'a.wav', '-id3v2_version', String(version), '-metadata', `date=${date}`, file);
+      const words = { comment: 'Ünïcode comment', lyrics: 'first line\nשורה' };
+      await writeTags(tools, at(file), words);
+      // A later save must not turn them back into user text.
+      expect((await writeTags(tools, at(file), { title: 'Later' })).tags).toMatchObject({ ...words, date });
+      expect((await writeArtwork(tools, at(file), readFileSync(at('c.jpg')))).tags).toMatchObject({ ...words, date });
+      const bytes = readFileSync(at(file));
+      expect(bytes[3]).toBe(version);
+      expect(bytes.includes('COMM')).toBe(true);
+      expect(bytes.includes('USLT')).toBe(true);
+      expect(bytes.includes('TXXX')).toBe(false);
+      const cleared = (await writeTags(tools, at(file), { comment: '', lyrics: '' })).tags;
+      expect(cleared).not.toHaveProperty('comment');
+      expect(cleared).not.toHaveProperty('lyrics');
+    },
+    60_000,
+  );
 });

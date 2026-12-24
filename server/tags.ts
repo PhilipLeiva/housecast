@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { canKeep, MAX_BPM, maxLength, TAG_FIELDS, tagNames, type MediaInfo, type TagKey, type Tags } from '../lib/tags.ts';
-import { promoteFrames, readUnreadFrames } from './id3.ts';
+import { id3Version, promoteFrames, readUnreadFrames } from './id3.ts';
 import { readTempo } from './mp4.ts';
 
 export interface Tools {
@@ -302,7 +302,7 @@ export const writeTags = async (tools: Tools, file: string, changes: Tags): Prom
     } else {
       args = ['-map', '0', '-c', 'copy', '-map_metadata', '0'];
       args.push(...metadataArgs({ ...(await unseenTags(file)), ...fileChanges(file, before, changes) }));
-      if (ext === '.mp3') args.push('-id3v2_version', '3');
+      if (ext === '.mp3') args.push('-id3v2_version', String(await id3Version(file)));
     }
     await run(tools.ffmpeg, ['-v', 'error', ...LOCAL_ONLY, '-i', file, ...args, tmp], 5 * 60_000).catch(() => {
       throw new TagError('This file could not be rewritten, so it was left unchanged.');
@@ -396,7 +396,7 @@ export const writeArtwork = async (tools: Tools, file: string, image: Buffer): P
       args = ['-i', coverFile, '-map', '0:a', '-map', '1:v', '-c', 'copy', '-map_metadata', '0'];
       args.push(...metadataArgs(await unseenTags(file)));
       args.push('-disposition:v:0', 'attached_pic', '-metadata:s:v:0', 'title=Album cover', '-metadata:s:v:0', 'comment=Cover (front)');
-      if (ext === '.mp3') args.push('-id3v2_version', '3');
+      if (ext === '.mp3') args.push('-id3v2_version', String(await id3Version(file)));
     }
     await run(tools.ffmpeg, ['-v', 'error', ...LOCAL_ONLY, '-i', file, ...args, tmp], 5 * 60_000).catch(() => {
       throw new TagError('This file could not be rewritten, so it was left unchanged.');
