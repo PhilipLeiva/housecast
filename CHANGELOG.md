@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Changed
+- On the Download tab, **Check link** is now **Show title and length** and **Preview** is **Play preview**, each with a line saying what it does. Keyboard focus stays with them, and screen readers hear the result.
 - The queue, lyrics and details of the player fill the whole screen, instead of a panel over part of it.
 - The minimized player also has shuffle, repeat, details and queue buttons; the queue and details open over it. On a phone its buttons sit in a row under the title.
 - The player has the colors of its cover, or of the open tab when there is no cover, instead of a dark blue background.

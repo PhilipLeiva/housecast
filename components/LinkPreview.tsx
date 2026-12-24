@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { HiPlay, HiXMark } from 'react-icons/hi2';
 import { IS_DEMO } from '../constants';
 import { embedFor, type Embed } from '../lib/embed';
-import { button } from './ui';
+import { ACTION_BUTTON, ACTION_ROW, button } from './ui';
 
 export type PreviewSite = Embed['site'];
 
@@ -21,13 +21,26 @@ const SHAPE: Record<Embed['shape'], string> = {
 };
 
 /**
- * "Preview": the site's own player for the link in the box. It is the only thing in the app that loads another site's
+ * "Play preview": the site's own player for the link in the box. It is the only thing in the app that loads another site's
  * page, so nothing is requested until the user has read what it means and agreed, for that site and this visit only.
  */
 const LinkPreview: React.FC<Props> = ({ url, allowed, onAllow, onStop }) => {
   /** The site being asked about; a link to another site is a new question. */
   const [asking, setAsking] = useState<PreviewSite | null>(null);
   const embed = IS_DEMO ? null : embedFor(url); // the demo's host does not allow frames
+  const help = useId();
+  const heading = useId();
+  /** The button pressed goes away with each step, so the keyboard focus is handed to what takes its place. */
+  const next = useRef<HTMLElement | null>(null);
+  const move = useRef(false);
+  const target = (el: HTMLElement | null) => {
+    next.current = el;
+  };
+  useEffect(() => {
+    if (!move.current) return;
+    move.current = false;
+    next.current?.focus();
+  });
   if (!embed) return null;
   const { site } = embed;
 
@@ -45,8 +58,16 @@ const LinkPreview: React.FC<Props> = ({ url, allowed, onAllow, onStop }) => {
           className={`block rounded-xl border border-slate-700 bg-black ${SHAPE[embed.shape]}`}
         />
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <button type="button" onClick={() => onStop(site)} className={button('secondary')}>
-            <HiXMark className="w-3.5 h-3.5" /> Stop {site} previews
+          <button
+            ref={target}
+            type="button"
+            onClick={() => {
+              move.current = true;
+              onStop(site);
+            }}
+            className={button('secondary', 'md')}
+          >
+            <HiXMark aria-hidden="true" className="w-4 h-4" /> Turn off {site} previews
           </button>
           <p className="min-w-0 text-xs text-slate-400">
             Played by {site}. Some items cannot be played outside the site; that does not mean the download will fail.
@@ -57,17 +78,34 @@ const LinkPreview: React.FC<Props> = ({ url, allowed, onAllow, onStop }) => {
 
   if (asking !== site)
     return (
-      <div className="text-left">
-        <button type="button" onClick={() => setAsking(site)} className={button('secondary')}>
-          <HiPlay className="w-3.5 h-3.5" /> Preview
+      <div className={`text-left ${ACTION_ROW}`}>
+        <button
+          ref={target}
+          type="button"
+          onClick={() => {
+            move.current = true;
+            setAsking(site);
+          }}
+          aria-describedby={help}
+          className={`${button('secondary', 'md')} ${ACTION_BUTTON}`}
+        >
+          <HiPlay aria-hidden="true" className="w-4 h-4" /> Play preview
         </button>
+        <p id={help} className="min-w-0 text-xs text-slate-400">
+          Watch or listen here before downloading, in {site}&apos;s own player. You are asked before anything loads.
+        </p>
       </div>
     );
 
   return (
-    <section aria-label="Link preview" className="text-left rounded-xl border border-amber-500/40 bg-slate-800/50 p-4 space-y-3">
-      <div role="alert" className="text-sm text-slate-300 space-y-1">
-        <p className="font-semibold text-amber-400">This loads {site}&apos;s own player</p>
+    <section
+      ref={target}
+      tabIndex={-1}
+      aria-labelledby={heading}
+      className="text-left rounded-xl border border-amber-500/40 bg-slate-800/50 p-4 space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+    >
+      <div className="text-sm text-slate-300 space-y-1">
+        <p id={heading} className="font-semibold text-amber-400">This loads {site}&apos;s own player</p>
         <p>
           {site} will see your IP address and which link you are looking at{embed.needsOrigin ? ', and the address of this app' : ''}. Its
           scripts run inside the player, and it may set cookies.
@@ -81,14 +119,22 @@ const LinkPreview: React.FC<Props> = ({ url, allowed, onAllow, onStop }) => {
         <button
           type="button"
           onClick={() => {
+            move.current = true;
             setAsking(null);
             onAllow(site);
           }}
-          className={button('primary')}
+          className={button('primary', 'md')}
         >
           Show {site} previews
         </button>
-        <button type="button" onClick={() => setAsking(null)} className={button('secondary')}>
+        <button
+          type="button"
+          onClick={() => {
+            move.current = true;
+            setAsking(null);
+          }}
+          className={button('secondary', 'md')}
+        >
           Cancel
         </button>
       </div>

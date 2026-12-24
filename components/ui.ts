@@ -15,6 +15,10 @@ const SIZE = { sm: 'px-3 py-1.5 text-xs', md: 'px-4 py-2 text-sm', lg: 'px-8 py-
 export const button = (tone: keyof typeof TONE = 'secondary', size: keyof typeof SIZE = 'sm') =>
   `${BUTTON_BASE} ${TONE[tone]} ${SIZE[size]}`;
 
+/** A button with a line saying what it does: beside it on a wide screen, under it on a phone. */
+export const ACTION_ROW = 'flex flex-col items-start gap-x-3 gap-y-1 sm:flex-row sm:items-center';
+export const ACTION_BUTTON = 'shrink-0 sm:w-60 aria-disabled:opacity-40 aria-disabled:cursor-default';
+
 /**
  * A round button holding only an icon; give it an aria-label. Pass another text color here, never as a class beside it:
  * of two color classes the one later in the stylesheet wins, whatever their order on the element.

@@ -77,7 +77,9 @@ const HelpView: React.FC<HelpViewProps> = ({ container, uploadMax = 2 * 1024 ** 
       <Steps
         items={[
           <>
-            Paste a video or playlist link on the <B>Download</B> tab.
+            Paste a video or playlist link on the <B>Download</B> tab. To check it is the right one, press <B>Show title and length</B> (needs
+            the container; downloads nothing) or, for YouTube, Vimeo and SoundCloud, <B>Play preview</B> (asks before loading the site&apos;s
+            player).
           </>,
           <>
             Pick <B>Video</B> or <B>Audio</B>. Under <B>Options</B>, switch on metadata, the thumbnail as cover art and the rest.

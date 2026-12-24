@@ -119,7 +119,7 @@ describe('link check', () => {
     rerender(<LinkCheck url="https://example.com/p" enabled={false} cookies={false} onInfo={onInfo} />);
     expect(container.textContent).toBe('');
     rerender(<LinkCheck url=" https://example.com/p " enabled cookies={false} onInfo={onInfo} />);
-    await user.click(screen.getByRole('button', { name: /Check link/ }));
+    await user.click(screen.getByRole('button', { name: /title and length/ }));
     expect(onInfo).toHaveBeenCalledWith('https://example.com/p', { title: 'Mix', uploader: 'DJ', count: 3 });
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ url: 'https://example.com/p', useCookiesFile: false });
     rerender(
@@ -138,7 +138,7 @@ describe('link check', () => {
       .mockResolvedValueOnce(answer(200, { title: 'Private' }));
     vi.stubGlobal('fetch', fetchMock);
     const { rerender } = render(<LinkCheck url="https://example.com/s" enabled cookies onInfo={onInfo} />);
-    await user.click(screen.getByRole('button', { name: /Check link/ }));
+    await user.click(screen.getByRole('button', { name: /title and length/ }));
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).useCookiesFile).toBe(true);
     expect(onInfo).toHaveBeenCalledWith('https://example.com/s', { title: 'Private' });
@@ -147,7 +147,7 @@ describe('link check', () => {
       'fetch',
       vi.fn(async () => answer(502, { error: 'Could not read that link.' })),
     );
-    await user.click(screen.getByRole('button', { name: /Check link/ }));
+    await user.click(screen.getByRole('button', { name: /title and length/ }));
     expect((await screen.findByRole('alert')).textContent).toBe('Could not read that link.');
     rerender(<LinkCheck url="https://example.com/other" enabled cookies onInfo={onInfo} />);
     expect(screen.queryByRole('alert')).toBeNull();

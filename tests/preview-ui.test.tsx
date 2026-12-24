@@ -23,13 +23,15 @@ describe('link preview', () => {
     render(<App />);
     type('https://youtu.be/abcDEF_12-3');
     expect(frame()).toBeNull();
-    await press('Preview');
-    expect(screen.getByRole('alert').textContent).toMatch(/YouTube will see your IP address.*address of this app/);
+    await press('Play preview');
+    const ask = screen.getByRole('region', { name: /loads YouTube/ });
+    expect(document.activeElement).toBe(ask);
+    expect(ask.textContent).toMatch(/YouTube will see your IP address.*address of this app/);
     expect(frame()).toBeNull();
     await press('Cancel');
     expect(frame()).toBeNull();
 
-    await press('Preview');
+    await press('Play preview');
     await press('Show YouTube previews');
     expect(frame()!.src).toBe('https://www.youtube-nocookie.com/embed/abcDEF_12-3');
     expect(frame()!.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin allow-presentation');
@@ -38,27 +40,27 @@ describe('link preview', () => {
   it('asks again for another site, keeps the yes across tabs, and can be stopped', async () => {
     render(<App />);
     type('https://youtu.be/abcDEF_12-3');
-    await press('Preview');
+    await press('Play preview');
     await press('Show YouTube previews');
     type('https://vimeo.com/123456789');
     expect(frame()).toBeNull();
     type('https://example.com/video');
-    expect(screen.queryByRole('button', { name: 'Preview' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Play preview' })).toBeNull();
 
     type('https://youtu.be/zzzzzzzzzzz');
     await userEvent.click(screen.getAllByRole('button', { name: /settings/i })[0]);
     expect(frame()).toBeNull();
     await userEvent.click(screen.getAllByRole('button', { name: /settings/i })[0]);
     expect(frame()!.src).toContain('zzzzzzzzzzz');
-    await press('Stop YouTube previews');
+    await press('Turn off YouTube previews');
     expect(frame()).toBeNull();
-    screen.getByRole('button', { name: 'Preview' });
+    screen.getByRole('button', { name: 'Play preview' });
   });
 
   it('forgets the yes on reload and never stores it', async () => {
     const { unmount } = render(<App />);
     type('https://youtu.be/abcDEF_12-3');
-    await press('Preview');
+    await press('Play preview');
     await press('Show YouTube previews');
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toMatch(/preview/i);
     unmount();

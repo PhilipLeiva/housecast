@@ -69,7 +69,7 @@ const CookieFile: React.FC<{ canRefresh?: boolean }> = ({ canRefresh }) => {
       </summary>
       <div className="px-5 sm:px-8 pb-4 text-xs text-slate-400">
         <p>
-          This is what Run here and Check link read from <span className="font-mono">cookies.txt</span>. Values are hidden: only the first
+          This is what Run here and Show title and length read from <span className="font-mono">cookies.txt</span>. Values are hidden: only the first
           characters are shown, so you can tell a refresh changed them.
         </p>
         {canRefresh && (

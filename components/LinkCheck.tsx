@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { HiMagnifyingGlass } from 'react-icons/hi2';
 import { formatDuration, type LinkInfo } from '../lib/history';
 import { checkLink } from '../lib/runner';
-import { button } from './ui';
+import { ACTION_BUTTON, ACTION_ROW, button } from './ui';
 
 /** The line under a title: who made it, how long it is, or how many items a playlist lists. */
 export const describe = (info: LinkInfo): string =>
@@ -29,16 +29,18 @@ interface Props {
   onInfo: (url: string, info: LinkInfo) => void;
 }
 
-/** "Check link": shows what the site says the link is, before anything is downloaded. */
+/** "Show title and length": shows what the site says the link is, before anything is downloaded. */
 const LinkCheck: React.FC<Props> = ({ url, enabled, cookies, picture = false, userAgent = '', known, onInfo }) => {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<{ url: string; message: string } | null>(null);
   const clean = url.trim();
+  const help = useId();
   /** A failure belongs to the link it was for; change the link and it is gone. */
   const error = failure?.url === clean ? failure.message : '';
   if (!enabled || !clean) return null;
 
   const run = async () => {
+    if (busy) return;
     setBusy(true);
     setFailure(null);
     try {
@@ -58,18 +60,35 @@ const LinkCheck: React.FC<Props> = ({ url, enabled, cookies, picture = false, us
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-left" aria-live="polite">
-      <button type="button" onClick={run} disabled={busy} className={button('secondary')}>
-        <HiMagnifyingGlass className="w-3.5 h-3.5" /> {busy ? 'Checking...' : known ? 'Check again' : 'Check link'}
-      </button>
-      {known && !error && (
-        <p className="min-w-0 text-sm">
-          <span dir="auto" className="font-semibold text-slate-100 break-words">
-            {known.title}
-          </span>
-          {describe(known) && <span className="text-slate-400"> · {describe(known)}</span>}
+    <div className="text-left space-y-2">
+      <div className={ACTION_ROW}>
+        {/* aria-disabled, not disabled: a disabled button drops the keyboard focus while it is busy. */}
+        <button
+          type="button"
+          onClick={run}
+          aria-disabled={busy}
+          aria-describedby={help}
+          className={`${button('secondary', 'md')} ${ACTION_BUTTON}`}
+        >
+          <HiMagnifyingGlass aria-hidden="true" className="w-4 h-4" />
+          {busy ? 'Checking link...' : known ? 'Refresh title and length' : 'Show title and length'}
+        </button>
+        <p id={help} className="min-w-0 text-xs text-slate-400">
+          Check this is the right link: its title, uploader and length, or how many items a playlist has. Downloads nothing.
         </p>
-      )}
+      </div>
+      {/* Always there, so that screen readers announce what appears in it. */}
+      <div role="status">
+        {known && !error && (
+          <p className="text-sm">
+            <span className="sr-only">This link is: </span>
+            <span dir="auto" className="font-semibold text-slate-100 break-words">
+              {known.title}
+            </span>
+            {describe(known) && <span className="text-slate-400"> · {describe(known)}</span>}
+          </p>
+        )}
+      </div>
       {error && (
         <p role="alert" className="text-sm text-red-400">
           {error}
