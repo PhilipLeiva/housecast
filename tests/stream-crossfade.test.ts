@@ -113,18 +113,19 @@ describe.skipIf(!hasFfmpeg)('crossfade on air', () => {
   }, 30_000);
 
   it('plays the end of a song as it is when the next one is late, and sends no silence', async () => {
-    songs(['one', 440, 12], ['two', 1000, 60]);
+    songs(['one', 440, 15], ['two', 1000, 60]);
     const late = (ms: number) => new Promise<undefined>((ok) => setTimeout(() => ok(undefined), ms));
     await open({ resolve: async (item) => (item.startsWith('gone') ? late(4000) : join(dir, item)) });
-    station!.setCrossfade(FADE);
+    station!.setCrossfade(6); // long, so that a busy computer has 5 seconds to spare before the song is used up
     station!.start('Mix', ['one.mp3', 'gone1.mp3', 'gone2.mp3', 'two.mp3'], 'p');
     const heard = record();
-    await until(() => heard.seconds() > 14);
+    await until(() => heard.seconds() > 10);
+    await until(() => heard.seconds() > 18);
     const loud = heard.loudness();
     // In time, the fade would have begun at 9 s. Now the song goes on alone, and what is left of its end is blended.
     expect(loud(440, 9.4) / loud(440, 5)).toBeGreaterThan(0.97);
     expect(loud(1000, 9.4)).toBeLessThan(50);
-    expect(loud(1000, 13)).toBeGreaterThan(1000);
+    expect(loud(1000, 16.5)).toBeGreaterThan(1000);
     expect(
       station!
         .status()

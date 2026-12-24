@@ -152,6 +152,7 @@ describe.skipIf(!hasFfmpeg)('live stream, when something fails', () => {
     const page = `http://127.0.0.1:${port(door!)}${station!.status().pagePath}.json`;
     const { track } = await (await fetch(page)).json();
 
+    await until(() => told >= 3); // of the start, of the list, and of the first song once it is heard
     told = 0;
     station!.follow('p', ['one.mp3', 'two.mp3', 'three.mp3']); // saved, but not changed
     station!.follow('other', ['four.mp3']);
@@ -343,6 +344,8 @@ describe.skipIf(!hasFfmpeg)('live stream', () => {
     req.on('error', () => undefined);
     // one, the missing file skipped, two, then round to one again
     await until(() => ice!.seen.titles.join(',').startsWith('Ann - First song,Ann - two,Ann - First song'));
+    // Some versions of ffmpeg read a few seconds of sound before they connect, and titles do not wait for that.
+    await until(() => ice!.seen.auth !== '');
     expect(ice.seen.auth).toBe(`Basic ${Buffer.from('source:pw').toString('base64')}`);
     await until(() => heard > 0);
     expect(await status()).toMatchObject({ listeners: 1, playlistId: 'p', artist: 'Ann' });
