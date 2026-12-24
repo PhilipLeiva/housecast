@@ -1,4 +1,5 @@
 import { useRef, useState, type PointerEvent, type RefObject } from 'react';
+import { pageScroller } from '../lib/pageScroller';
 
 /** Row height plus the gap, for when the page cannot be measured. */
 const ROW = 56;
@@ -24,7 +25,7 @@ interface Options {
 export const useDragReorder = ({ listRef, count, gap, page, onMove }: Options) => {
   const [drag, setDrag] = useState<{ from: number; to: number; dy: number; row: number } | null>(null);
   const grabbedAt = useRef(0);
-  const scrolled = () => (page ? window.scrollY : (listRef.current?.scrollTop ?? 0));
+  const scrolled = () => (page ? (pageScroller()?.scrollTop ?? window.scrollY) : (listRef.current?.scrollTop ?? 0));
 
   const start = (e: PointerEvent, from: number) => {
     if (e.button > 0) return;
@@ -42,8 +43,9 @@ export const useDragReorder = ({ listRef, count, gap, page, onMove }: Options) =
     const list = listRef.current;
     if (!drag || !list) return;
     if (page) {
-      if (e.clientY > window.innerHeight - BOTTOM_EDGE) window.scrollBy(0, 8);
-      else if (e.clientY < TOP_EDGE) window.scrollBy(0, -8);
+      const scroller = pageScroller() ?? window;
+      if (e.clientY > window.innerHeight - BOTTOM_EDGE) scroller.scrollBy(0, 8);
+      else if (e.clientY < TOP_EDGE) scroller.scrollBy(0, -8);
     } else {
       const box = list.getBoundingClientRect();
       if (e.clientY > box.bottom - 24) list.scrollTop += 8;
