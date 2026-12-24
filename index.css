@@ -138,80 +138,42 @@ html:has(.player-full, .player-panel) {
 }
 
 /*
- * A list of tracks to scroll through (Choose track). No hard cut at the ends: an edge fades only while there is more behind it,
- * and a row lifts into place as it comes over the bottom edge and sinks away over the top one. All of it follows the scroll
- * position, so browsers without scroll-driven animations, and readers who asked for less motion, get a plain list.
+ * A list of tracks to scroll through (Choose track). It only ever shows whole rows: it rests on a row's edge, its height is a
+ * number of rows, and a row the edge is about to cut goes out of focus and away (data-out, set by the row itself). Nothing
+ * moves but the scroll.
  */
-@property --fade-top {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
+.flow-list {
+  scroll-snap-type: y mandatory;
 }
 
-@property --fade-bottom {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
+.flow-list > li {
+  scroll-snap-align: start;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* Dealt out one after another when the list opens, or a search brings a row back. */
-  .flow-list > li > * {
-    animation: deal 0.45s cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) backwards;
+.flow-list > li > button {
+  transition:
+    opacity 0.35s ease-out,
+    filter 0.35s ease-out,
+    background-color 0.2s,
+    scale 0.2s;
+}
+
+/* Gone faster than it comes, and not to be pressed by accident while unseen. */
+.flow-list > li > button[data-out] {
+  opacity: 0;
+  filter: blur(8px);
+  pointer-events: none;
+  transition-duration: 0.12s;
+}
+
+/* Beside the player, the list takes as many rows as fit in the height left for it. */
+@media (width >= 64rem) {
+  .flow-room {
+    container-type: size;
   }
 
-  @supports (animation-timeline: view()) {
-    .flow-list {
-      mask-image: linear-gradient(transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
-      animation:
-        fade-top linear both,
-        fade-bottom linear both;
-      animation-timeline: scroll(self), scroll(self);
-      animation-range:
-        0px 48px,
-        calc(100% - 48px) 100%;
-    }
-
-    .flow-list > li {
-      animation:
-        row-in linear both,
-        row-out linear forwards;
-      animation-timeline: view(), view();
-      animation-range: entry, exit;
-    }
-  }
-}
-
-@keyframes deal {
-  from {
-    opacity: 0;
-    transform: translateX(28px) scale(0.96);
-  }
-}
-
-@keyframes fade-top {
-  to {
-    --fade-top: 48px;
-  }
-}
-
-@keyframes fade-bottom {
-  from {
-    --fade-bottom: 48px;
-  }
-}
-
-@keyframes row-in {
-  from {
-    opacity: 0;
-    transform: translateY(20px) scale(0.9);
-  }
-}
-
-@keyframes row-out {
-  to {
-    opacity: 0;
-    transform: translateY(-20px) scale(0.9);
+  .flow-room > .flow-list {
+    max-height: round(down, 100cqh, 4rem);
   }
 }
 

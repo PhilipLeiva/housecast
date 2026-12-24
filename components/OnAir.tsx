@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import React, { useEffect, useRef, useState, type RefObject } from 'react';
 import { HiForward, HiQueueList, HiStop } from 'react-icons/hi2';
 import type { Station } from '../hooks/useStation';
 import { useTrackSearch } from '../hooks/useTrackSearch';
@@ -98,6 +98,21 @@ const PickRow: React.FC<{ item: string; on: boolean; list: RefObject<Element | n
 }) => {
   const ref = useRef<HTMLButtonElement>(null);
   const tags = useTrackTags(item, ref, list);
+  useEffect(() => {
+    // Marks the row while the list's edge cuts it (see `flow-list`). Without an observer every row simply shows.
+    const row = ref.current;
+    if (!row || typeof IntersectionObserver === 'undefined') return;
+    row.dataset.out = '';
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio >= 0.95) delete row.dataset.out;
+        else row.dataset.out = '';
+      },
+      { root: list.current, threshold: [0, 0.95] },
+    );
+    seen.observe(row);
+    return () => seen.disconnect();
+  }, [list]);
   return (
     <button
       ref={ref}
@@ -105,7 +120,7 @@ const PickRow: React.FC<{ item: string; on: boolean; list: RefObject<Element | n
       title={item}
       aria-current={on || undefined}
       onClick={onPick}
-      className="flex h-16 w-full items-center gap-3.5 rounded-xl px-2 cursor-pointer transition duration-200 ease-out hover:bg-white/5 active:scale-[0.98] active:bg-white/10 aria-[current]:bg-white/10"
+      className="flex h-16 w-full items-center gap-3.5 rounded-xl px-2 cursor-pointer hover:bg-white/5 active:scale-[0.98] active:bg-white/10 aria-[current]:bg-white/10"
     >
       <span className={COVER}>
         <Thumb src={artworkUrl(item)} iconSize="w-5 h-5" />
@@ -136,9 +151,6 @@ const TrackPicker: React.FC<{ playlist: Playlist; on: string; send: Station['sen
   const [query, setQuery] = useState('');
   const search = useTrackSearch(query, playlist.items);
   const shown = playlist.items.filter((item) => search.matches(item, fileName(item)));
-  // The rows in sight as the list opens, around the one on air, are dealt out in turn.
-  const [first] = useState(() => Math.max(0, playlist.items.indexOf(on) - 3));
-  const dealDelay = (i: number) => `${Math.min(Math.max(i - (search.active ? 0 : first), 0), 7) * 40}ms`;
   return (
     <div className="panel-swap flex flex-col lg:absolute lg:inset-0">
       <h4 className={LIST_TITLE}>Choose a track</h4>
@@ -155,19 +167,19 @@ const TrackPicker: React.FC<{ playlist: Playlist; on: string; send: Station['sen
           />
         </div>
       )}
-      {/* A new list for each search result: an edge fade would stay on a list that has become too short to scroll. */}
-      <ol
-        key={search.active && !search.reading ? shown.length : 'all'}
-        ref={list}
-        aria-label="Tracks to play now"
-        className="panel-scroll flow-list relative -mx-2 mt-2 max-h-80 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable] lg:max-h-none lg:min-h-0 lg:flex-1"
-      >
-        {shown.map((item, i) => (
-          <li key={item} style={{ '--deal-delay': dealDelay(i) } as CSSProperties}>
-            <PickRow item={item} on={item === on} list={list} onPick={() => void send({ action: 'jump', item })} />
-          </li>
-        ))}
-      </ol>
+      <div className="flow-room mt-2 lg:min-h-0 lg:flex-1">
+        <ol
+          ref={list}
+          aria-label="Tracks to play now"
+          className="panel-scroll flow-list relative -mx-2 max-h-80 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]"
+        >
+          {shown.map((item) => (
+            <li key={item}>
+              <PickRow item={item} on={item === on} list={list} onPick={() => void send({ action: 'jump', item })} />
+            </li>
+          ))}
+        </ol>
+      </div>
       <p className="mt-2 text-sm text-slate-400">Press a track to play it now. Approved requests still play next.</p>
     </div>
   );
