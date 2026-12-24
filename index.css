@@ -331,6 +331,14 @@ details[open]::details-content {
     --cover-a2 1.6s;
 }
 
+/*
+ * iOS Safari can leave a pinned player where its toolbar was after the toolbar folds away, with the page showing
+ * below. The color goes on downwards to fill that gap; a shadow takes no room, so the page scrolls no further.
+ */
+.player-surface:not(.player-full) {
+  box-shadow: 0 8rem 0 var(--cover-c2);
+}
+
 /* A tab's colors are dimmed by the Dark theme, as the page behind is. */
 :root[data-cover='tab']:has(.cover-dim) .player-surface:not([data-own]) {
   background: linear-gradient(
@@ -339,6 +347,7 @@ details[open]::details-content {
     color-mix(in srgb, var(--cover-c2) 40%, #1e152e) 55%,
     color-mix(in srgb, var(--cover-c3) 40%, #1e152e)
   );
+  box-shadow: 0 8rem 0 color-mix(in srgb, var(--cover-c2) 40%, #1e152e);
 }
 
 /*
