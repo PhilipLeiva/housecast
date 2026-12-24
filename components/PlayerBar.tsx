@@ -21,6 +21,7 @@ import {
 import type { Player } from '../hooks/usePlayer';
 import { nextIndex, previousIndex } from '../lib/queue';
 import { resumeAt, savePosition } from '../lib/resume';
+import { clock } from '../lib/clock';
 import { loadAutoLyrics, saveAutoLyrics } from '../lib/lyricsPref';
 import { loadVolume, saveVolume } from '../lib/volumePref';
 import { chooseWords, parseSidecar } from '../lib/lyrics';
@@ -34,6 +35,7 @@ import FullControls from './FullControls';
 import LyricsView from './LyricsView';
 import PlayerPanel, { type Panel } from './PlayerPanel';
 import QueueList from './QueueList';
+import RingPlayButton from './RingPlayButton';
 import SeekBar from './SeekBar';
 import TrackDetails from './TrackDetails';
 import VolumeSlider from './VolumeSlider';
@@ -515,7 +517,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
         >
           {tall && (
             // As tall as all that stands beside it; smaller on the narrowest phones, to leave the buttons room.
-            <div className="row-span-3 h-26 w-26 self-center min-[360px]:h-35 min-[360px]:w-35 sm:h-31 sm:w-31">
+            <div className="row-span-3 h-22 w-22 self-center min-[360px]:h-32 min-[360px]:w-32">
               {picture ? (
                 <img src={picture.src} alt="" className="h-full w-full rounded-xl object-cover bg-black" />
               ) : (
@@ -637,39 +639,36 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
           )}
           {size === 'bar' && (
             <div className={tall ? 'contents select-none' : 'mt-2 select-none'}>
-              <div className={`flex items-center justify-end gap-2 ${tall ? 'col-start-2 h-7 sm:mt-2 sm:h-8' : ''}`}>
-                {/* A video has its seek bar and volume on the picture. */}
-                {!current.video && (
-                  <>
-                    {/* No wider than it needs to be: the rest of a wide screen goes to the volume. */}
-                    <div className="mr-auto min-w-0 flex-1 sm:max-w-sm">
-                      <SeekBar time={status.time} duration={status.duration} onSeek={seek} />
-                    </div>
-                    {/* A phone has keys for the volume; a muted player must still offer the way back. */}
-                    <span className={status.muted ? 'flex' : 'hidden sm:flex'}>{muteButton}</span>
-                    {volumeSlider}
-                  </>
-                )}
+              <div className={`flex items-center justify-between sm:justify-start sm:gap-3 ${tall ? 'col-start-2 h-14' : ''}`}>
+                {shuffleButton}
+                {previousButton}
+                <RingPlayButton
+                  paused={status.paused}
+                  onPlayPause={playPause}
+                  time={status.time}
+                  duration={status.duration}
+                  onSeek={current.video ? undefined : seek}
+                />
+                {nextButton}
+                {repeatButton}
               </div>
-              <div
-                className={`flex flex-wrap items-center justify-between ${tall ? 'col-start-2 flex-col items-stretch sm:mt-1 sm:h-10 sm:flex-row sm:items-center' : 'mt-1'}`}
-              >
-                <div className="flex items-center justify-between sm:justify-start sm:gap-2">
-                  {shuffleButton}
-                  {previousButton}
-                  <button
-                    type="button"
-                    aria-label={status.paused ? 'Play' : 'Pause'}
-                    title={status.paused ? 'Play' : 'Pause'}
-                    onClick={playPause}
-                    className="shrink-0 grid place-items-center w-10 h-10 rounded-full bg-white text-slate-900 cursor-pointer transition hover:scale-105 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
-                  >
-                    {status.paused ? <HiPlay className="w-5 h-5 ml-0.5" /> : <HiPause className="w-5 h-5" />}
-                  </button>
-                  {nextButton}
-                  {repeatButton}
-                </div>
-                <div className="ml-auto flex items-center justify-between sm:justify-end sm:gap-2">
+              <div className={`flex h-8 items-center justify-between gap-1 ${tall ? 'col-start-2' : ''}`}>
+                {/* A video has its time, seek bar and volume on the picture. */}
+                {!current.video && (
+                  <div className="text-[11px] leading-tight tabular-nums text-slate-400 sm:text-xs">
+                    <span className="block text-slate-200 sm:inline">{clock(status.time)}</span>
+                    <span className="hidden sm:inline"> / </span>
+                    <span className="block sm:inline">{clock(status.duration)}</span>
+                  </div>
+                )}
+                <div className="ml-auto flex items-center sm:gap-2">
+                  {!current.video && (
+                    <>
+                      {/* A phone has keys for the volume; a muted player must still offer the way back. */}
+                      <span className={status.muted ? 'flex' : 'hidden sm:flex'}>{muteButton}</span>
+                      {volumeSlider}
+                    </>
+                  )}
                   {speedSelect}
                   {lyrics && (
                     <IconButton label="Lyrics" aria-expanded={openPanel === 'lyrics'} onClick={() => togglePanel('lyrics')}>

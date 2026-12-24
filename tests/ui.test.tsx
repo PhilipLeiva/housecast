@@ -357,6 +357,25 @@ describe('PlayerBar', () => {
     expect(media().volume).toBe(0.4);
     window.localStorage.removeItem('dl-commander-volume');
   });
+  it('seeks by the ring around the play button', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByText('start'));
+    const el = media();
+    Object.defineProperty(el, 'duration', { configurable: true, value: 200 });
+    fireEvent.durationChange(el);
+    const ring = screen.getByTestId('ring');
+    ring.getBoundingClientRect = () => ({ left: 0, top: 0, width: 56, height: 56 }) as DOMRect;
+    // jsdom has no PointerEvent, so fireEvent.pointerDown would drop where it landed.
+    const at = (type: string, clientX: number, clientY: number) =>
+      fireEvent(ring, new MouseEvent(type, { bubbles: true, clientX, clientY }));
+    at('pointerdown', 56, 28); // three o'clock: a quarter
+    expect(el.currentTime).toBeCloseTo(50);
+    at('pointermove', 28, 56); // six o'clock: half
+    expect(el.currentTime).toBeCloseTo(100);
+    at('pointerup', 28, 56);
+    at('pointermove', 0, 28);
+    expect(el.currentTime).toBeCloseTo(100);
+  });
   it('minimizes and maximizes without restarting playback', async () => {
     const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
     render(<Harness />);
