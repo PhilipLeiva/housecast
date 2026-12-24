@@ -345,6 +345,18 @@ describe('PlayerBar', () => {
     expect(media().controls).toBe(true);
     expect(screen.queryByRole('slider', { name: 'Seek' })).toBeNull();
   });
+  it('sets the volume, and keeps it for the next file and the next visit', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByText('start'));
+    fireEvent.change(screen.getByRole('slider', { name: 'Volume' }), { target: { value: '0.4' } });
+    expect(media().volume).toBe(0.4);
+    expect(window.localStorage.getItem('dl-commander-volume')).toBe('0.4');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.loadedMetadata(media());
+    expect(media().volume).toBe(0.4);
+    window.localStorage.removeItem('dl-commander-volume');
+  });
   it('minimizes and maximizes without restarting playback', async () => {
     const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
     render(<Harness />);

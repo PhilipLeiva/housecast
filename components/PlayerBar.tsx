@@ -22,6 +22,7 @@ import type { Player } from '../hooks/usePlayer';
 import { nextIndex, previousIndex } from '../lib/queue';
 import { resumeAt, savePosition } from '../lib/resume';
 import { loadAutoLyrics, saveAutoLyrics } from '../lib/lyricsPref';
+import { loadVolume, saveVolume } from '../lib/volumePref';
 import { chooseWords, parseSidecar } from '../lib/lyrics';
 import { getMediaInfo, getSidecar, saveTags } from '../lib/runner';
 import type { Sidecar } from '../lib/lyrics';
@@ -35,6 +36,7 @@ import PlayerPanel, { type Panel } from './PlayerPanel';
 import QueueList from './QueueList';
 import SeekBar from './SeekBar';
 import TrackDetails from './TrackDetails';
+import VolumeSlider from './VolumeSlider';
 import { button, iconButton } from './ui';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
@@ -79,6 +81,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   const [size, setSize] = useState<Size>('bar');
   /** What our own controls show. Only a video's picture keeps the browser's controls, outside the minimized size. */
   const [status, setStatus] = useState({ paused: true, muted: false, time: 0, duration: 0 });
+  const [volume, setVolume] = useState(loadVolume);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [closing, setClosing] = useState(false);
   const [autoLyrics, setAutoLyrics] = useState(loadAutoLyrics);
@@ -282,6 +285,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
     onLoadedMetadata: (e: React.SyntheticEvent<HTMLMediaElement>) => {
       const el = e.currentTarget;
       el.defaultPlaybackRate = el.playbackRate = speed;
+      el.volume = volume; // a new element (sound after video, or back) starts at full
       const reload = reloadAt.current?.src === current.src ? reloadAt.current.at : 0;
       reloadAt.current = null;
       const at = reload || resumeAt(current.id);
@@ -314,6 +318,14 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   const mute = () => {
     if (mediaRef.current) mediaRef.current.muted = !mediaRef.current.muted;
   };
+  const changeVolume = (value: number) => {
+    setVolume(value);
+    saveVolume(value);
+    if (!mediaRef.current) return;
+    mediaRef.current.volume = value;
+    mediaRef.current.muted = false;
+  };
+  const volumeSlider = <VolumeSlider volume={status.muted ? 0 : volume} onVolume={changeVolume} />;
   const clearQueue = () => {
     setSize('bar');
     showPanel(null);
@@ -415,6 +427,9 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
     </IconButton>
   );
 
+  /** The normal size of a sound file: a large cover on the left, as tall as what stands beside it. */
+  const tall = size === 'bar' && !current.video;
+
   return (
     <section
       ref={surface}
@@ -495,16 +510,30 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
           className={
             full
               ? 'relative mx-auto w-full max-w-[min(32rem,max(20rem,48vh))] min-h-full flex flex-col justify-center pt-14 pb-[max(1.5rem,env(safe-area-inset-bottom))]'
-              : `max-w-4xl mx-auto px-4 ${mini ? 'py-2' : 'py-3'}`
+              : `max-w-4xl mx-auto px-4 ${mini ? 'py-2' : 'py-3'} ${tall ? 'grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-3 sm:gap-x-4' : ''}`
           }
         >
+          {tall && (
+            // As tall as the title and the seek bar on a phone, and the buttons too from 640 px.
+            <div className="h-16 w-16 min-[360px]:row-span-2 min-[360px]:h-20 min-[360px]:w-20 sm:row-span-3 sm:h-31 sm:w-31">
+              {picture ? (
+                <img src={picture.src} alt="" className="h-full w-full rounded-xl object-cover bg-black" />
+              ) : (
+                <span aria-hidden="true" className="flex h-full w-full items-center justify-center rounded-xl bg-white/10 text-slate-500">
+                  <HiMusicalNote className="w-8 h-8" />
+                </span>
+              )}
+            </div>
+          )}
           {cover && (
             <div className="mb-5">
               <Artwork picture={picture} playing={!status.paused} />
             </div>
           )}
-          <div className={`flex items-center gap-3 ${mini ? 'flex-wrap sm:flex-nowrap' : 'mb-2'} ${full ? 'h-14 px-5 sm:px-0' : ''}`}>
-            {cover ? null : picture ? (
+          <div
+            className={`flex items-center gap-3 ${mini ? 'flex-wrap sm:flex-nowrap' : tall ? 'h-16 min-[360px]:h-10' : 'mb-2'} ${full ? 'h-14 px-5 sm:px-0' : ''}`}
+          >
+            {cover || tall ? null : picture ? (
               <img src={picture.src} alt="" className={`${mini ? 'w-9 h-9' : 'w-14 h-14'} shrink-0 rounded-lg object-cover bg-black`} />
             ) : (
               <span
@@ -573,7 +602,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
             <audio {...mediaProps} className="hidden" />
           )}
           {failedSrc === src && (
-            <div role="alert" className="mt-2 text-amber-300">
+            <div role="alert" className={`mt-2 text-amber-300 ${tall ? 'order-last col-span-2' : ''}`}>
               {playingConverted ? (
                 <p>Even the converted copy would not play here.</p>
               ) : (
@@ -607,21 +636,25 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
             </div>
           )}
           {size === 'bar' && (
-            <div className="mt-2 select-none">
-              <div className="flex items-center justify-end gap-2">
+            <div className={tall ? 'contents select-none' : 'mt-2 select-none'}>
+              <div
+                className={`flex items-center justify-end gap-2 ${tall ? 'col-span-2 mt-2 h-8 min-[360px]:col-span-1 min-[360px]:col-start-2' : ''}`}
+              >
                 {/* A video has its seek bar and volume on the picture. */}
                 {!current.video && (
                   <>
-                    <div className="min-w-0 flex-1">
+                    {/* No wider than it needs to be: the rest of a wide screen goes to the volume. */}
+                    <div className="mr-auto min-w-0 flex-1 sm:max-w-sm">
                       <SeekBar time={status.time} duration={status.duration} onSeek={seek} />
                     </div>
                     {/* A phone has keys for the volume; a muted player must still offer the way back. */}
                     <span className={status.muted ? 'flex' : 'hidden sm:flex'}>{muteButton}</span>
+                    {volumeSlider}
                   </>
                 )}
                 {speedSelect}
               </div>
-              <div className="mt-1 flex items-center justify-between">
+              <div className={`mt-1 flex items-center justify-between ${tall ? 'col-span-2 h-10 sm:col-span-1 sm:col-start-2' : ''}`}>
                 <div className="flex items-center sm:gap-2">
                   {shuffleButton}
                   {previousButton}
@@ -664,6 +697,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
                 repeat={repeat}
                 onRepeat={player.cycleRepeat}
                 speedSelect={speedSelect}
+                volumeSlider={volumeSlider}
                 panel={openPanel}
                 onPanel={togglePanel}
                 hasDetails={Boolean(file)}

@@ -123,7 +123,7 @@ The icon turns by itself, with no `group` class.
 
 - **Tracks and playlists on the page:** each row `rounded-xl bg-white/[0.03] p-1.5`, `space-y-1` between them. The one in the player has `bg-emerald-400/10` and a semibold `text-emerald-300` title.
 - **Entries in a card** (history, requests, past runs): `divide-y divide-white/10`, no background.
-- **Covers:** `TILE` around `Thumb`, `w-11` in the Library, `w-10` in the queue and playlists, `w-12` on the air. Without a cover it shows a note, never an empty square.
+- **Covers:** `TILE` around `Thumb`, `w-11` in the Library, `w-10` in the queue and playlists, `w-12` on the air. The player shows its own, large: as tall as the controls beside it. Without a cover it shows a note, never an empty square.
 - **Actions** sit at the end of the row, the one that removes last. If a narrow screen has no room they wrap to a line of their own.
 - **Long lists** draw in batches (`useRowBatches`) or only what is visible (the queue).
 - **Empty:** one line saying so and what to do next. An empty tab is a centered card with a primary button.

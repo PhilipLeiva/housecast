@@ -28,6 +28,7 @@ interface Props {
   repeat: Repeat;
   onRepeat: () => void;
   speedSelect: React.ReactNode;
+  volumeSlider: React.ReactNode;
   panel: 'queue' | 'lyrics' | 'details' | null;
   onPanel: (panel: 'queue' | 'lyrics' | 'details') => void;
   hasDetails: boolean;
@@ -92,6 +93,7 @@ const FullControls: React.FC<Props> = (p) => (
           {p.status.muted ? <HiSpeakerXMark className="w-4 h-4" /> : <HiSpeakerWave className="w-4 h-4" />}
         </button>
       )}
+      {!p.video && p.volumeSlider}
       {p.speedSelect}
       {p.hasLyrics && (
         <button onClick={() => p.onPanel('lyrics')} aria-expanded={p.panel === 'lyrics'} className={PILL}>
