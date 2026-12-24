@@ -6,7 +6,7 @@ import { tabPalette, type Tab, type TabPalette } from '../lib/tabColors';
 const SIDE = 48;
 
 /** The colors of a picture, from its middle square: that is what is shown, and video thumbnails often carry bars at the sides. */
-const readPalette = (img: HTMLImageElement): Palette | null => {
+export const readPalette = (img: HTMLImageElement): Palette | null => {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SIDE;
   const context = canvas.getContext('2d', { willReadFrequently: true });

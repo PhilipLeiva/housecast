@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { HiMusicalNote } from 'react-icons/hi2';
+import { readPalette } from '../hooks/useCoverTint';
 import { sideBars } from '../lib/artwork';
+import type { Palette } from '../lib/palette';
 
 const SAMPLE_WIDTH = 96;
 
 export interface ArtworkShape {
   /** Width over height of the part worth showing. */
   ratio: number;
-  /** A few pixels of the picture: stretched full screen it makes a soft backdrop without any blur filter. */
-  backdrop?: string;
+  /** The picture's colors, for the player. */
+  palette?: Palette | null;
 }
 
 /** One pass over a tiny copy of the picture. */
@@ -23,13 +25,10 @@ const measure = (img: HTMLImageElement): ArtworkShape => {
     context.drawImage(img, 0, 0, canvas.width, canvas.height);
     const bars = sideBars(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
     const shown = canvas.width - bars * 2;
-    const tiny = document.createElement('canvas');
-    tiny.width = tiny.height = 6;
-    tiny.getContext('2d')?.drawImage(canvas, bars, 0, shown, canvas.height, 0, 0, 6, 6);
     let cropped = bars ? (ratio * shown) / canvas.width : ratio;
     // Snap to square and trim a hair more, so no sliver of a bar is left at the edges.
     if (bars && cropped < 1.08) cropped = 0.98;
-    return { ratio: cropped, backdrop: tiny.toDataURL() };
+    return { ratio: cropped, palette: readPalette(img) };
   } catch {
     return { ratio };
   }

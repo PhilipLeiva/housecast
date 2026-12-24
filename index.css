@@ -22,8 +22,9 @@ body {
   background-color: color-mix(in srgb, var(--cover-c1) 40%, #1e152e);
 }
 
-body:has(.player-full) {
-  background-color: #020618 !important; /* slate-950 */
+/* The full-window player does not scroll, so no room is kept beside it for a scrollbar. */
+html:has(.player-full) {
+  scrollbar-gutter: auto;
 }
 
 @layer utilities {
@@ -353,6 +354,32 @@ details[open]::details-content {
   background-color: var(--cover-a2);
 }
 
+/* The player: the colors of its own cover (data-own, set on it), otherwise those of the page. */
+.player-surface {
+  background: linear-gradient(135deg, var(--cover-c1), var(--cover-c2) 55%, var(--cover-c3));
+}
+
+.player-surface[data-own] {
+  transition:
+    --cover-c1 1.6s,
+    --cover-c2 1.6s,
+    --cover-c3 1.6s,
+    --cover-t1 1.6s,
+    --cover-t2 1.6s,
+    --cover-a1 1.6s,
+    --cover-a2 1.6s;
+}
+
+/* A tab's colors are dimmed by the Dark theme, as the page behind is. */
+:root[data-cover='tab']:has(.cover-dim) .player-surface:not([data-own]) {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--cover-c1) 40%, #1e152e),
+    color-mix(in srgb, var(--cover-c2) 40%, #1e152e) 55%,
+    color-mix(in srgb, var(--cover-c3) 40%, #1e152e)
+  );
+}
+
 /*
  * Every tab's content follows: its grays become tints of the main color and its green the strongest form of it, by giving
  * Tailwind's own color variables new values in there. Colors that mean something (red, amber, the green of a healthy stream,
@@ -386,7 +413,8 @@ details[open]::details-content {
  * The colors above fade by themselves. A color transition of an element's own would start again at every step of that and stay
  * behind for seconds, so during a fade (data-fading) only movement has transitions in here.
  */
-:root[data-fading] :is(.cover-tab, .cover-text *, .cover-tint *, .cover-tint *::after) {
+:root[data-fading] :is(.cover-tab, .cover-text *, .cover-tint *, .cover-tint *::after),
+.player-surface[data-fading] * {
   transition-property: transform, translate, scale, rotate, opacity;
 }
 

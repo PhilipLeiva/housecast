@@ -1,9 +1,9 @@
 // The strip behind a phone's status bar is painted by the system, not by the page: from `theme-color` and the body's
 // background color. The body's color is set in index.css; this keeps `theme-color` the same. Keep the two in step.
+// The exception is a full-window player with a cover of its own, whose color the stylesheet cannot reach: set here.
 
 /** What the Dark theme lays a tab's colors over: zinc-900 with a quarter of violet-950. */
 const DARK_BASE = [30, 21, 46];
-const FULL_PLAYER = '#020618'; // slate-950
 const PLAIN = '#2e1065';
 
 const dim = (hex: string) =>
@@ -12,14 +12,19 @@ const dim = (hex: string) =>
     .map((v) => v.toString(16).padStart(2, '0'))
     .join('');
 
+/** The full-window player covers the page: its own cover's color, if it has one. */
+const playerColor = () => document.querySelector<HTMLElement>('.player-full')?.style.getPropertyValue('--cover-c1') || '';
+
 export const stripColor = (): string => {
   const page = document.documentElement;
-  if (document.querySelector('.player-full')) return FULL_PLAYER;
+  const own = playerColor();
+  if (own) return own;
   const top = page.style.getPropertyValue('--cover-c1');
   if (!/^#[0-9a-f]{6}$/i.test(top)) return PLAIN;
   return page.getAttribute('data-cover') === 'tab' && document.querySelector('.cover-dim') ? dim(top) : top;
 };
 
 export const syncStripColor = () => {
+  document.body.style.backgroundColor = playerColor();
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', stripColor());
 };

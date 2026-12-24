@@ -37,6 +37,8 @@ const SKIP_SECONDS = 10;
 const SAVE_EVERY_MS = 5000;
 /** Matches the exit animation in index.css. */
 const PANEL_EXIT_MS = 180;
+/** A little longer than the fade in index.css. */
+const FADE_MS = 1700;
 const BUTTON = `${button()} aria-expanded:bg-white aria-expanded:text-slate-900`;
 const ICON_BUTTON =
   'shrink-0 p-1.5 rounded text-slate-300 hover:bg-slate-700 hover:text-white cursor-pointer disabled:opacity-30 disabled:cursor-default';
@@ -125,6 +127,18 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   const lyrics = words?.text;
   // What is on screen: the last picture stays until the next track's is ready.
   const picture = useArtwork(pending ? null : art);
+
+  // The player has the colors of its own cover; without one, those of the open tab, like the rest of the page.
+  const palette = picture?.palette;
+  const surface = useRef<HTMLElement>(null);
+  // While they fade, colors inside must not have transitions of their own (index.css).
+  useEffect(() => {
+    const el = surface.current;
+    if (!el) return;
+    el.setAttribute('data-fading', '');
+    const timer = setTimeout(() => el.removeAttribute('data-fading'), FADE_MS);
+    return () => clearTimeout(timer);
+  }, [palette]);
 
   // Opt-in: bring up the lyrics when a track with lyrics loads, but never take over a panel that is already open.
   const autoShown = useRef<string>('');
@@ -216,7 +230,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
 
   // The full window covers the page, so the strip behind a phone's status bar takes its color.
   const covered = size === 'full' && Boolean(current);
-  useEffect(syncStripColor, [covered]);
+  useEffect(syncStripColor, [covered, palette]);
 
   if (!current) return null;
   const playingConverted = convert.ready && Boolean(current.file);
@@ -271,7 +285,6 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
     },
   };
 
-  const backdrop = full ? picture?.backdrop : undefined;
   /** The full window shows music as a large cover; everything else has the small one beside the title. */
   const cover = full && !current.video;
   // While the next track is read, its predecessor's form stays (inert) so the open panel does not collapse.
@@ -335,15 +348,16 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
 
   return (
     <section
+      ref={surface}
       aria-label="Player"
-      className={`text-xs ${full ? 'player-full player-rise fixed inset-0 z-50 overflow-hidden bg-slate-950' : 'sticky bottom-0 z-30 border-t border-slate-700 bg-slate-900/95 backdrop-blur'}`}
+      data-own={palette ? '' : undefined}
+      style={
+        palette
+          ? (Object.fromEntries(Object.entries(palette).map(([name, value]) => [`--cover-${name}`, value])) as React.CSSProperties)
+          : undefined
+      }
+      className={`cover-tint player-surface text-xs ${full ? 'player-full player-rise fixed inset-0 z-50 overflow-hidden' : 'sticky bottom-0 z-30 border-t border-slate-700'}`}
     >
-      {backdrop && (
-        <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">
-          <img src={backdrop} alt="" className="w-full h-full object-cover scale-125 opacity-50" />
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/30 via-slate-950/70 to-slate-950" />
-        </div>
-      )}
       {!mini && shown && (
         <PlayerPanel
           panel={shown}

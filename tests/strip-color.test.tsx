@@ -26,7 +26,9 @@ describe('the strip behind a phone status bar', () => {
     tinted(''); // a cover on air is shown as it is in both themes
     expect(stripColor()).toBe('#64200a');
     document.body.innerHTML = '<section class="player-full"></section>';
-    expect(stripColor()).toBe('#020618');
+    expect(stripColor()).toBe('#64200a'); // a full player without a cover has the page's colors
+    document.body.innerHTML = '<section class="player-full" style="--cover-c1: #0a2064"></section>';
+    expect(stripColor()).toBe('#0a2064');
   });
 
   it('is written to theme-color', () => {
@@ -34,6 +36,15 @@ describe('the strip behind a phone status bar', () => {
     tinted('tab');
     syncStripColor();
     expect(document.querySelector('meta')!.content).toBe('#64200a');
+  });
+
+  it('gives the body the color of a full player with a cover, and takes it back', () => {
+    document.body.innerHTML = '<section class="player-full" style="--cover-c1: #0a2064"></section>';
+    syncStripColor();
+    expect(document.body.style.backgroundColor).toBe('rgb(10, 32, 100)');
+    document.body.innerHTML = '';
+    syncStripColor();
+    expect(document.body.style.backgroundColor).toBe('');
   });
 
   it('is given to the body too, which the page covers with a color of its own', () => {
