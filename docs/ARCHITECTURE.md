@@ -240,7 +240,7 @@ powershell -ExecutionPolicy Bypass -File scripts\schedule-backup.ps1
 - The task "Housecast backup" runs Sundays at 12:00 while the user is signed in, and catches up after a missed time. Docker must be running. `-Day`, `-At` and `-Remove` change it; re-run it after moving the repo.
 - Button backups made before the rename are called `dl-commander-app-*`; they still count towards the 2 kept, newest by date. The script's folders keep the old name.
 - Button: `POST /api/backup` `{ "settings": "<export JSON>" }`, signed-in only, one at a time, answers with a summary and never serves backup content. Shown when `BACKUP_DIR` is set (`health.backup`). On Linux the host folder must be writable by uid 1000. A very large downloads folder can outlast a proxy's request timeout (Cloudflare: 100 s); the backup still finishes.
-- Saved history (`history.json`) is in `/data`, so both include it. Not included in either: the browser-only history of a browser without the container, playback positions, `cookies/`.
+- Saved history (`history.json`) is in `/data`, so both include it. Not included in either: the converted copies of "Play anyway" (`/data/converted`, a cache of up to 3 GB), the browser-only history of a browser without the container, playback positions, `cookies/`.
 
 Restore, from the repo folder, with `<backup>` being one of the dated folders:
 
@@ -324,6 +324,12 @@ Player gotchas: views unmount on tab change, so anything that must keep playing 
 YouTube bot check: "Sign in to confirm you're not a bot" is often intermittent (measured Dec 2026 on one link without cookies: 4 of 8 plain attempts passed, 7 of 8 with `player_client=default,web_safari`). A failed run whose log contains that message is run again, up to 3 tries, 3 s apart (`retryDelayMs`), adding that extractor argument from the second try. The first try stays at yt-dlp's defaults. This only applies to Run here, not the copied command. If every try fails, the fix is waiting or `cookies.txt`.
 
 Gotchas: the yt-dlp standalone binary unpacks itself into `/tmp`, so the tmpfs must be mounted `exec` (default tmpfs is `noexec` and yt-dlp fails with "failed to map segment"). Job summaries and the last 300 log lines of each (max 50 jobs) are written to `DATA_DIR/jobs.json` (a named volume at `/data`) when a job finishes, written to a temp file and renamed; on start, jobs that were `running` are marked failed. Compose sets `init: true` so a tiny init process reaps orphaned children (without it a Node PID 1 leaves zombies). The server tests (`tests/runner-server.test.ts`) run the real server against `tests/fixtures/fake-yt-dlp.mjs`; the process-group test needs Linux and is skipped on Windows, CI runs it.
+
+Container limits (`compose.yaml`): the app's `/tmp` is memory, so it is capped at 1 GB, and each container has a limit on processes and threads. A video conversion on a 48-core computer stays well inside. Icecast is on the network `relay` only, which has no way out: it can reach the app and nothing else.
+
+Data files (`/data/*.json`) are saved with `saveJson` (`server/json.ts`; plugins get it through `server/plugin.ts`): written beside the old one, then renamed over it. Use it for new ones.
+
+The sign-in cookie is marked `Secure` when a tunnel or proxy says the page came over https (`X-Forwarded-Proto`). Plain `http://localhost` stays without.
 
 Downloads live in a bind mount (`${DOWNLOADS_DIR:-./downloads}:/downloads`), not a named volume, so files are visible on the host. `HOST_DOWNLOAD_HINT` is display-only text for the UI.
 
@@ -450,6 +456,7 @@ Test gotchas:
 - A size limit has to hold at every layer: send a maximum-size value through the real route, not only through the validator.
 - The tag tests run real ffmpeg and are the slow ones. While working, run the files you touched (`npx vitest run tests/ui.test.tsx`), then `npm test` before pushing.
 - Tests use half the cores and get 30 seconds (`test` in `vite.config.ts`): many start ffmpeg, and the stream tests measure sound in real time, so a crowded machine made them fail. Do not run the two stream test files beside other heavy work, and in new ones wait for the sound instead of for a set second.
+- A wait in a test is a limit, not an expected time: give it 10 seconds or more. Something else using every core (a miner, a video export) makes processes with a low priority, such as downloads and small pictures, many times slower.
 - Outside services are pointed at local fakes (`lookupSources`). Fixtures use invented lyrics and no personal names or paths.
 
 ## Known issues

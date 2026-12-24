@@ -57,6 +57,9 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Notes tab: the same grouped style. Your notes fill one card, with whether they are saved at its foot; the links found in them follow as a list, each with its state and larger Use and Run here buttons.
 
 ### Fixed
+- Backups no longer include the copies that "Play anyway" makes, which could add up to 3 GB.
+- The radio uses far fewer threads, and small cover pictures are made faster on a busy computer.
+- The sign-in cookie is only sent over https when you open Housecast over https.
 - Radio apps such as VLC show the song title from the start of a show; before, it could be missing until the next track.
 - A file that cannot be read while it is sent no longer stops the server, and a live show with it.
 - After an update, a tab that was still open gets a clear error for an old file instead of a page in its place.

@@ -27,6 +27,8 @@ Measured on one machine, at home, with Chrome. Not yet on a real phone or throug
 7. **Do not believe browser events alone.** They come late, twice or not at all. `currentTime` moving is the only proof of music.
 8. **Test for minutes, not seconds, and against the clock of the host.** The worst bug was invisible for the first minute.
 
+9. **ffmpeg gets one thread for its filters (`-filter_threads 1`).** Otherwise it starts one for every core and quality level: the encoder had 241 on a 48-core computer, all waiting. The sound is the same, byte for byte.
+
 ## Lessons: four faults found in real use
 
 ### The station sent music too slowly, so everybody ran dry after a minute
