@@ -139,7 +139,7 @@ const TrackPicker: React.FC<{ playlist: Playlist; on: string; send: Station['sen
     <div className="panel-swap flex flex-col lg:absolute lg:inset-0">
       <h4 className={LIST_TITLE}>Choose a track</h4>
       {playlist.items.length > 1 && (
-        <div className="mt-2">
+        <div className="-ml-2 mt-2">
           <SearchField
             label="Search tracks"
             value={query}
@@ -154,7 +154,7 @@ const TrackPicker: React.FC<{ playlist: Playlist; on: string; send: Station['sen
       <ol
         ref={list}
         aria-label="Tracks to play now"
-        className="panel-scroll relative -mx-2 mt-1 max-h-80 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1"
+        className="panel-scroll relative -mx-2 mt-2 max-h-80 overflow-y-auto border-t border-white/10 [scrollbar-gutter:stable] lg:max-h-none lg:min-h-0 lg:flex-1"
       >
         {shown.map((item) => (
           <li key={item}>
