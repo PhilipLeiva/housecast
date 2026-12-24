@@ -1,7 +1,7 @@
 // Saved history, the small pictures of checked links, and the link check (what a site says a link is, without downloading it).
 import { type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isValidUserAgent } from '../lib/args.ts';
@@ -16,7 +16,7 @@ import {
   type AttemptStatus,
   type HistoryEntry,
 } from '../lib/history.ts';
-import { send, readJson } from '../../../server/plugin.ts';
+import { send, readJson, saveJson } from '../../../server/plugin.ts';
 import { lookupLink } from './linkinfo.ts';
 import { createThumbs } from './thumbs.ts';
 import type { DownloadConfig } from './config.ts';
@@ -29,9 +29,7 @@ export const createHistory = (cfg: DownloadConfig, drawThumb: (image: Buffer) =>
     existsSync(historyFile) ? parseHistory(JSON.parse(readFileSync(historyFile, 'utf8')) as unknown) : [];
 
   const writeHistory = (before: HistoryEntry[], entries: HistoryEntry[], cleared = false) => {
-    mkdirSync(cfg.dataDir, { recursive: true });
-    writeFileSync(`${historyFile}.tmp`, JSON.stringify(entries));
-    renameSync(`${historyFile}.tmp`, historyFile);
+    saveJson(historyFile, entries);
     thumbs?.tidy(before, entries, cleared);
   };
   /** A change made by the server itself. A history that cannot be read or written never stops a download. */

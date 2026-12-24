@@ -3,7 +3,7 @@
 //
 // Everything here comes after the thing it describes (a finished download, a delete, a saved tag), so a failure is
 // logged and never stops that thing. The data cannot be made again: a file that cannot be read is left alone.
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import type { ServerResponse } from 'node:http';
 import { join, posix, relative, sep } from 'node:path';
@@ -11,6 +11,7 @@ import { archiveLine, defined, webLink, type FileRecord, type Report } from '../
 import { mediaType } from '../lib/media.ts';
 import type { ServerConfig } from './config.ts';
 import { send } from './http.ts';
+import { saveJson } from './json.ts';
 import { EDIT_PREFIX, readAllTags, type Tools } from './tags.ts';
 
 const VERSION = 1;
@@ -68,9 +69,7 @@ export const createLibrary = (
 
   const save = () => {
     if (!records || closed) return;
-    mkdirSync(cfg.dataDir, { recursive: true });
-    writeFileSync(`${file}.tmp`, JSON.stringify({ version: VERSION, filled: !first, files: Object.fromEntries(records) }));
-    renameSync(`${file}.tmp`, file);
+    saveJson(file, { version: VERSION, filled: !first, files: Object.fromEntries(records) });
   };
   /** Runs `change` and saves; whatever goes wrong is logged. */
   const record = (change: (all: Map<string, FileRecord>) => void) => {

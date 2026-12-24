@@ -3,15 +3,16 @@
 // `createListenServer`: a separate port that serves one secret address and nothing of the app or of Icecast.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer, request, type ClientRequest, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { basename, dirname, extname } from 'node:path';
+import { basename, extname } from 'node:path';
 import type { StreamHealth } from '../lib/runner.ts';
 import { isCrossfade } from '../lib/party.ts';
 import { toPlainText, type LyricLine } from '../lib/lyrics.ts';
 import type { Tags } from '../lib/tags.ts';
 import { createCrossfade, type Crossfade, type Slice } from './crossfade.ts';
 import { ICON_PNG, ICON_SVG } from './icon.ts';
+import { saveJson } from './json.ts';
 import { HEAD_START_SECONDS, LEVELS, PROBE_BYTES, SOURCES, type Level } from './levels.ts';
 import { LISTENER_PAGE, LISTENER_PAGE_CSP } from './listener-page.ts';
 import { firstFrame, JOIN_BYTES, SEAM } from './mp3.ts';
@@ -37,6 +38,8 @@ const BYTES_PER_SECOND = 44100 * FRAME;
 const QUICK_FADE = 1;
 /** One loudness for every file, so a quiet download is not followed by a loud one. */
 const LEVEL = ['-af', 'loudnorm=I=-16:TP=-1.5:LRA=11'];
+/** Without this ffmpeg starts threads for every core and every level (241 on 48 cores), which only wait. */
+const ONE_THREAD = ['-filter_threads', '1'];
 
 // What keeps the stream going when something behind it does not. Times in ms.
 /** How often the show is looked after. */
@@ -310,9 +313,7 @@ export const createStation = (opts: StationOptions) => {
   const keep = () => {
     if (!opts.tokenFile) return;
     try {
-      mkdirSync(dirname(opts.tokenFile), { recursive: true });
-      writeFileSync(`${opts.tokenFile}.tmp`, JSON.stringify({ token, crossfade }));
-      renameSync(`${opts.tokenFile}.tmp`, opts.tokenFile);
+      saveJson(opts.tokenFile, { token, crossfade });
     } catch (e) {
       console.error('Could not save the stream link:', (e as Error).message);
     }
@@ -553,6 +554,7 @@ export const createStation = (opts: StationOptions) => {
       [
         '-v',
         'error',
+        ...ONE_THREAD,
         '-nostdin',
         '-protocol_whitelist',
         'file,pipe',
@@ -645,7 +647,7 @@ export const createStation = (opts: StationOptions) => {
     const encoder = spawn(
       opts.ffmpeg,
       [
-        ...['-v', 'error', ...PCM, '-i', 'pipe:0'],
+        ...['-v', 'error', ...ONE_THREAD, ...PCM, '-i', 'pipe:0'],
         // One process for all levels: they stay in time with each other, and start and fail together.
         ...SOURCES.flatMap((s) => [
           ...['-map', '0:a', ...s.encode, '-flush_packets', '1', '-content_type', s.type, ...label],

@@ -1,7 +1,7 @@
 // The show that is on air, kept in a file so that it goes on by itself after a restart or a crash of the app. The file
 // is there only while a show is on: when the host stops it, or it fails for good, there is nothing to go on with.
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { saveJson } from './json.ts';
 
 export interface SavedShow {
   name: string;
@@ -48,9 +48,7 @@ export const createShowFile = (file: string) => ({
   write: (show: SavedShow) => {
     if (!file) return;
     try {
-      mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(`${file}.tmp`, JSON.stringify(show));
-      renameSync(`${file}.tmp`, file);
+      saveJson(file, show);
     } catch (e) {
       console.error('Could not save the show on air:', (e as Error).message);
     }

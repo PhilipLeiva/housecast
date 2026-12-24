@@ -1,9 +1,9 @@
 // Saved playlists: a list kept in DATA_DIR/playlists.json, saved with a revision like the notepad.
 import { type IncomingMessage, type ServerResponse } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parsePlaylists, PLAYLISTS_MAX_CHARS, type Playlist, type Playlists } from '../lib/playlists.ts';
-import { readJson } from './json.ts';
+import { readJson, saveJson } from './json.ts';
 import type { ServerConfig } from './config.ts';
 import { send } from './http.ts';
 
@@ -22,9 +22,7 @@ export const createPlaylists = (cfg: ServerConfig) => {
 
   const writePlaylists = (playlists: Playlist[], rev: number): Playlists => {
     const next: Playlists = { playlists, rev };
-    mkdirSync(cfg.dataDir, { recursive: true });
-    writeFileSync(`${playlistsFile}.tmp`, JSON.stringify(next));
-    renameSync(`${playlistsFile}.tmp`, playlistsFile);
+    saveJson(playlistsFile, next);
     saved(playlists);
     return next;
   };

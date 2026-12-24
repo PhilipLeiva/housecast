@@ -6,7 +6,7 @@ import type { ServerConfig } from './config.ts';
 import type { Library } from './library.ts';
 
 export { send } from './http.ts';
-export { readJson } from './json.ts';
+export { readJson, saveJson } from './json.ts';
 export { yieldToStream } from './priority.ts';
 
 /** What the app gives a plugin. */

@@ -2,7 +2,7 @@
 // Download jobs: starting yt-dlp, keeping its log, retries after YouTube's bot check, cancelling, and a history that survives restarts.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { argValues, buildYtDlpArgs } from '../lib/args.ts';
@@ -12,7 +12,7 @@ import { parseRunRequest, type RunRequest } from './validate.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { DownloadConfig } from './config.ts';
 import type { Attempt, AttemptStatus } from '../lib/history.ts';
-import { send, readJson, yieldToStream, promoteDownloads } from '../../../server/plugin.ts';
+import { send, readJson, saveJson, yieldToStream, promoteDownloads } from '../../../server/plugin.ts';
 
 const MAX_LOG_LINES = 5000;
 const SAVED_LOG_LINES = 300;
@@ -82,7 +82,6 @@ export const createJobs = (
   const persist = () => {
     if (!jobsFile) return;
     try {
-      mkdirSync(cfg.dataDir, { recursive: true });
       const data = [...jobs.values()].map((j) => ({
         id: j.id,
         url: j.url,
@@ -93,8 +92,7 @@ export const createJobs = (
         files: j.files,
         tries: j.tries,
       }));
-      writeFileSync(`${jobsFile}.tmp`, JSON.stringify(data));
-      renameSync(`${jobsFile}.tmp`, jobsFile);
+      saveJson(jobsFile, data);
     } catch (e) {
       console.error('Could not save job history:', (e as Error).message);
     }

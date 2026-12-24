@@ -1,6 +1,6 @@
 // One planned start of the live stream. Kept in a file, so a restart of the container does not lose it.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { saveJson } from './json.ts';
 
 export interface Planned {
   /** ms since epoch */
@@ -40,9 +40,7 @@ export const createSchedule = (file: string, fire: (planned: Planned) => void): 
   const save = () => {
     if (!file) return;
     try {
-      mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(`${file}.tmp`, JSON.stringify(planned ?? null));
-      renameSync(`${file}.tmp`, file);
+      saveJson(file, planned ?? null);
     } catch (e) {
       console.error('Could not save the planned start:', (e as Error).message);
     }

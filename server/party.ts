@@ -2,9 +2,8 @@
 // listener port (anyone with the secret link, through `events` and `say`) and the signed-in host (`/api/party`).
 // Everything lives in memory, except the switches and the totals of likes (ratings.ts). Whatever a listener sends is limited in size and rate, kept as
 // plain text, and shown with textContent; a request does nothing until the host approves it.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { dirname } from 'node:path';
 import {
   cleanLine,
   isLink,
@@ -18,7 +17,7 @@ import {
   type RequestState,
   type SongRequest,
 } from '../lib/party.ts';
-import { readJson } from './json.ts';
+import { readJson, saveJson } from './json.ts';
 import { createRatings, type Vote } from './ratings.ts';
 
 /** Pages open at once. A little above the 25 who can listen: a page can be open without playing. */
@@ -409,9 +408,7 @@ export const createParty = (settingsFile: string, ratingsFile = '', listed: () =
       tellRatings();
       if (!settingsFile) return;
       try {
-        mkdirSync(dirname(settingsFile), { recursive: true });
-        writeFileSync(`${settingsFile}.tmp`, JSON.stringify(settings));
-        renameSync(`${settingsFile}.tmp`, settingsFile);
+        saveJson(settingsFile, settings);
       } catch (e) {
         console.error('Could not save the party settings:', (e as Error).message);
       }

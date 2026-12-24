@@ -1,8 +1,8 @@
 // Likes and dislikes of tracks, by file in the library. No names and no listener keys are kept, only a hash of each
 // key, so one person counts once. The page knows a track by a random number, never by its file.
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { saveJson } from './json.ts';
 
 export type Vote = 1 | -1;
 
@@ -47,10 +47,8 @@ export const createRatings = (file: string) => {
   const save = () => {
     if (!file) return;
     try {
-      mkdirSync(dirname(file), { recursive: true });
       const plain = [...tracks].map(([item, t]) => [item, { id: t.id, votes: Object.fromEntries(t.votes), at: t.at }]);
-      writeFileSync(`${file}.tmp`, JSON.stringify(Object.fromEntries(plain)));
-      renameSync(`${file}.tmp`, file);
+      saveJson(file, Object.fromEntries(plain));
     } catch (e) {
       console.error('Could not save the ratings:', (e as Error).message);
     }

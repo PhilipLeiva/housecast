@@ -1,4 +1,13 @@
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
+import { dirname } from 'node:path';
+
+/** Saves a data file whole or not at all: a crash halfway leaves the old one. Throws if it cannot be written. */
+export const saveJson = (file: string, value: unknown): void => {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(`${file}.tmp`, JSON.stringify(value));
+  renameSync(`${file}.tmp`, file);
+};
 
 export const readJson = (req: IncomingMessage, limit = 16_384): Promise<unknown> =>
   new Promise((ok, fail) => {

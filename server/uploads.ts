@@ -3,8 +3,8 @@
 // A file is written to disk as it arrives, under a hidden name ending in `.part` that the file list, the library records
 // and the backup skip. Only a file with sound or video in it, and that is not here yet, gets its real name.
 import { createHash, randomUUID } from 'node:crypto';
-import { closeSync, createReadStream, createWriteStream, existsSync, mkdirSync, openSync, readFileSync } from 'node:fs';
-import { readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, createReadStream, createWriteStream, existsSync, mkdirSync, openSync } from 'node:fs';
+import { readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { rm, statfs } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join } from 'node:path';
@@ -13,6 +13,7 @@ import { cleanName, fileSize, UPLOAD_ID, UPLOADS_KEPT, type UploadEntry, type Up
 import type { ServerConfig } from './config.ts';
 import type { FileInfo } from './files.ts';
 import { send } from './http.ts';
+import { saveJson } from './json.ts';
 import type { Library } from './library.ts';
 import { hasMedia, type Tools } from './tags.ts';
 
@@ -62,11 +63,7 @@ export const createUploads = (
     if (!Array.isArray(raw?.entries)) throw new Error('unknown format');
     return raw.entries as UploadEntry[];
   };
-  const write = (entries: UploadEntry[]) => {
-    mkdirSync(cfg.dataDir, { recursive: true });
-    writeFileSync(`${file}.tmp`, JSON.stringify({ version: 1, entries: entries.slice(0, UPLOADS_KEPT) }));
-    renameSync(`${file}.tmp`, file);
-  };
+  const write = (entries: UploadEntry[]) => saveJson(file, { version: 1, entries: entries.slice(0, UPLOADS_KEPT) });
   /** A history that cannot be read or written never stops an upload. */
   const remember = (entry: UploadEntry) => {
     if (!file) return;
