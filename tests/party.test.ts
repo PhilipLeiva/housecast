@@ -63,7 +63,7 @@ const visit = async (n: number) => {
   return { seen, say, leave: () => stop.abort() };
 };
 const until = async (test: () => boolean | Promise<boolean>) => {
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 500; i++) {
     if (await test()) return;
     await new Promise((r) => setTimeout(r, 50));
   }

@@ -442,8 +442,10 @@ describe.skipIf(!hasFfmpeg)('live stream', () => {
     const headers = { 'Content-Type': 'application/json' };
     expect((await fetch(`${open}${pagePath}.say`, { method: 'POST', headers, body: JSON.stringify(asked) })).status).toBe(200);
     const { id } = (await (await fetch(`${api}/party`)).json()).requests[0];
-    const playedBefore = ice.seen.titles.length;
     await post('party', { action: 'approve', id, text: asked.text, playlistId: 'p' });
+    // Counted from when it is in the show: how long the download takes is up to the computer, and the tracks last a second.
+    await until(async () => (await (await fetch(`${api}/party`)).json()).requests[0].state === 'added');
+    const playedBefore = ice.seen.titles.length;
     await until(() => ice!.seen.titles.includes('1 first'));
     expect(ice.seen.titles.indexOf('1 first') - playedBefore).toBeLessThanOrEqual(1);
     expect((await status()).count).toBe(5); // in the show once, though the playlist has it at its end

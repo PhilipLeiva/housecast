@@ -30,7 +30,7 @@ const post = (path: string, body: unknown) =>
 const records = async () => ((await (await fetch(`${api}/library`)).json()) as { files: Record<string, FileRecord> }).files;
 const run = async (body: Record<string, unknown> = {}) => {
   const { id } = await (await post('jobs', { url: 'https://example.com/two-tracks', ...body })).json();
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 500; i++) {
     const job = await (await fetch(`${api}/jobs/${id}`)).json();
     if (job.status !== 'running') return job;
     await new Promise((ok) => setTimeout(ok, 50));

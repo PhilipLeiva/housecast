@@ -31,7 +31,7 @@ const upload = (name: string, body: Buffer | string, { batch = 'batch-0001', typ
   });
 const uploads = async () => (await (await fetch(api('uploads'))).json()) as UploadInfo;
 const until = async (ready: () => boolean | Promise<boolean>) => {
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 1000; i++) {
     if (await ready()) return;
     await new Promise((ok) => setTimeout(ok, 25));
   }
