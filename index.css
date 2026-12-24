@@ -139,8 +139,7 @@ html:has(.player-full, .player-panel) {
 
 /*
  * A list of tracks to scroll through (Choose track). No hard cut at the ends: an edge fades only while there is more behind it,
- * and a row settles into place as it comes over the bottom edge and recedes over the top one. The movement is small: the
- * edge fade does most of the work. All of it follows the scroll
+ * and a row lifts into place as it comes over the bottom edge and sinks away over the top one. All of it follows the scroll
  * position, so browsers without scroll-driven animations, and readers who asked for less motion, get a plain list.
  */
 @property --fade-top {
@@ -158,7 +157,7 @@ html:has(.player-full, .player-panel) {
 @media (prefers-reduced-motion: no-preference) {
   /* Dealt out one after another when the list opens, or a search brings a row back. */
   .flow-list > li > * {
-    animation: deal 0.35s cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) backwards;
+    animation: deal 0.45s cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) backwards;
   }
 
   @supports (animation-timeline: view()) {
@@ -169,14 +168,14 @@ html:has(.player-full, .player-panel) {
         fade-bottom linear both;
       animation-timeline: scroll(self), scroll(self);
       animation-range:
-        0px 40px,
-        calc(100% - 40px) 100%;
+        0px 48px,
+        calc(100% - 48px) 100%;
     }
 
     .flow-list > li {
       animation:
-        row-in ease-out both,
-        row-out ease-in forwards;
+        row-in linear both,
+        row-out linear forwards;
       animation-timeline: view(), view();
       animation-range: entry, exit;
     }
@@ -186,33 +185,33 @@ html:has(.player-full, .player-panel) {
 @keyframes deal {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateX(28px) scale(0.96);
   }
 }
 
 @keyframes fade-top {
   to {
-    --fade-top: 40px;
+    --fade-top: 48px;
   }
 }
 
 @keyframes fade-bottom {
   from {
-    --fade-bottom: 40px;
+    --fade-bottom: 48px;
   }
 }
 
 @keyframes row-in {
   from {
-    opacity: 0.3;
-    transform: translateY(8px) scale(0.97);
+    opacity: 0;
+    transform: translateY(20px) scale(0.9);
   }
 }
 
 @keyframes row-out {
   to {
-    opacity: 0.3;
-    transform: translateY(-8px) scale(0.97);
+    opacity: 0;
+    transform: translateY(-20px) scale(0.9);
   }
 }
 

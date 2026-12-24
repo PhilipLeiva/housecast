@@ -105,7 +105,7 @@ const PickRow: React.FC<{ item: string; on: boolean; list: RefObject<Element | n
       title={item}
       aria-current={on || undefined}
       onClick={onPick}
-      className="flex h-16 w-full items-center gap-3.5 rounded-xl px-2 cursor-pointer transition-colors hover:bg-white/5 active:bg-white/10 aria-[current]:bg-white/10"
+      className="flex h-16 w-full items-center gap-3.5 rounded-xl px-2 cursor-pointer transition duration-200 ease-out hover:bg-white/5 active:scale-[0.98] active:bg-white/10 aria-[current]:bg-white/10"
     >
       <span className={COVER}>
         <Thumb src={artworkUrl(item)} iconSize="w-5 h-5" />
@@ -138,7 +138,7 @@ const TrackPicker: React.FC<{ playlist: Playlist; on: string; send: Station['sen
   const shown = playlist.items.filter((item) => search.matches(item, fileName(item)));
   // The rows in sight as the list opens, around the one on air, are dealt out in turn.
   const [first] = useState(() => Math.max(0, playlist.items.indexOf(on) - 3));
-  const dealDelay = (i: number) => `${Math.min(Math.max(i - (search.active ? 0 : first), 0), 7) * 30}ms`;
+  const dealDelay = (i: number) => `${Math.min(Math.max(i - (search.active ? 0 : first), 0), 7) * 40}ms`;
   return (
     <div className="panel-swap flex flex-col lg:absolute lg:inset-0">
       <h4 className={LIST_TITLE}>Choose a track</h4>
