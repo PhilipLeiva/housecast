@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { HiArrowTopRightOnSquare, HiChevronRight, HiComputerDesktop, HiShare } from 'react-icons/hi2';
+import { HiArrowTopRightOnSquare, HiComputerDesktop, HiShare } from 'react-icons/hi2';
 import CopyButton from './CopyButton';
-import { button, FOLD_SUMMARY } from './ui';
+import FoldIcon from './FoldIcon';
+import { button, FOLD_SUMMARY, PART_TITLE } from './ui';
 
 interface Props {
   /** The listener page, the address to send. */
@@ -41,7 +42,7 @@ const InviteListeners: React.FC<Props> = ({ link, audio, isPublic, live, listene
   return (
     <section aria-label="Invite listeners" className="border-t border-white/10">
       <div className="px-5 sm:px-8 pt-5 pb-4">
-        <h4 className="font-semibold text-slate-100">Invite listeners</h4>
+        <h4 className={PART_TITLE}>Invite listeners</h4>
         <p className="mt-1 text-sm text-slate-400">Send this link. It opens a player in the browser, with no account or app needed.</p>
 
         <div className="mt-3 flex items-center gap-2 rounded-full border border-white/20 bg-black/25 p-1.5 transition focus-within:ring-2 focus-within:ring-emerald-500/40">
@@ -72,7 +73,7 @@ const InviteListeners: React.FC<Props> = ({ link, audio, isPublic, live, listene
 
         {!isPublic && (
           <p className="mt-4 flex items-start gap-2 text-sm text-slate-300">
-            <HiComputerDesktop aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <HiComputerDesktop aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
             <span>
               This link works on this computer only. To invite others, set a public address (<code>STREAM_PUBLIC_URL</code>, see the
               README).
@@ -81,14 +82,11 @@ const InviteListeners: React.FC<Props> = ({ link, audio, isPublic, live, listene
         )}
       </div>
 
-      <details className="group/link border-t border-white/10">
+      <details className="border-t border-white/10">
         <summary className={FOLD_SUMMARY}>
           <span className="shrink-0 font-medium text-slate-200">Link options</span>
           <span className="ml-auto min-w-0 truncate text-slate-400">Radio apps · New link</span>
-          <HiChevronRight
-            aria-hidden="true"
-            className="w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300 group-open/link:rotate-90"
-          />
+          <FoldIcon />
         </summary>
         <div className="px-5 sm:px-8 pb-3 divide-y divide-white/10">
           <Option title="Listen in a radio app" text="The sound alone, for VLC or an internet radio. No chat or requests.">

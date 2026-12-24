@@ -1,5 +1,6 @@
 import React from 'react';
 import { HiXMark } from 'react-icons/hi2';
+import { ICON_BUTTON } from './ui';
 
 export type Panel = 'queue' | 'lyrics' | 'details';
 
@@ -54,13 +55,7 @@ const PlayerPanel: React.FC<Props> = ({ panel, hasDetails, hasLyrics, closing, o
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            aria-label="Close panel"
-            title="Close panel"
-            onClick={onClose}
-            className="ml-auto grid place-items-center w-8 h-8 rounded-full text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer transition active:scale-90"
-          >
+          <button type="button" aria-label="Close panel" title="Close panel" onClick={onClose} className={`ml-auto ${ICON_BUTTON}`}>
             <HiXMark className="w-5 h-5" />
           </button>
         </div>

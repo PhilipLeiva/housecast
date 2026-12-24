@@ -7,7 +7,7 @@ import InviteListeners from './InviteListeners';
 import OnAir from './OnAir';
 import PlannedStart from './PlannedStart';
 import Segmented from './Segmented';
-import { button, FIELD } from './ui';
+import { button, CARD, FIELD } from './ui';
 
 /** Shown where a show is started or planned. The reasons are in docs/POSITIONING.md. */
 const LicenceNotice: React.FC = () => (
@@ -16,7 +16,7 @@ const LicenceNotice: React.FC = () => (
     aria-label="Music licences"
     className="flex items-start gap-3 border-t border-white/10 px-5 sm:px-8 py-4 text-xs text-slate-400"
   >
-    <HiScale aria-hidden="true" className="mt-0.5 w-4 h-4 shrink-0 text-amber-400" />
+    <HiScale aria-hidden="true" className="mt-0.5 w-4 h-4 shrink-0 text-amber-300" />
     <p>
       <strong className="font-semibold text-slate-200">You are the broadcaster, so music licences are up to you.</strong> Playing music to
       other people can need a licence, even through a private link, and Housecast does not include one. Only broadcast what you have the
@@ -68,7 +68,7 @@ const LiveStation: React.FC<{ station: Station; playlists: Playlist[] }> = ({ st
   const problem = error || (status.health?.state === 'down' ? '' : status.error); // the health line says it already
 
   return (
-    <section aria-label="Live stream" className="overflow-hidden rounded-3xl border border-white/10 bg-white/5">
+    <section aria-label="Live stream" className={`overflow-hidden ${CARD}`}>
       {status.live ? (
         <OnAir status={status} playlists={playlists} problem={problem} send={send} />
       ) : (

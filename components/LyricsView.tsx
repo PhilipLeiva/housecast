@@ -1,5 +1,8 @@
 import React, { useEffect, useRef } from 'react';
+import Message from './Message';
+import Toggle from './Toggle';
 import { activeLine, type Words } from '../lib/lyrics';
+import { button } from './ui';
 
 interface Props {
   words: Words;
@@ -73,27 +76,22 @@ const LyricsView: React.FC<Props> = ({ words, time, onSeek, auto, onAuto, onSave
           ))}
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/5 px-5 py-3 text-slate-400">
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" checked={auto} onChange={(e) => onAuto(e.target.checked)} className="accent-emerald-500" />
-          Open lyrics when a track has them
-        </label>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/5 px-5 py-1 text-slate-400">
+        <div className="min-w-0 grow sm:grow-0">
+          <Toggle checked={auto} onChange={onAuto} label="Open lyrics when a track has them" />
+        </div>
         {onSave && (
           <button
             type="button"
             onClick={onSave}
             disabled={saving}
             title="Writes these words, without the timing, into the file's lyrics tag"
-            className="ml-auto rounded-full bg-white/10 px-3 py-1.5 text-slate-200 hover:bg-white/20 cursor-pointer disabled:opacity-50"
+            className={`ml-auto ${button()}`}
           >
             {saving ? 'Saving…' : 'Save into the file'}
           </button>
         )}
-        {message && (
-          <p role={message.ok ? 'status' : 'alert'} className={`w-full ${message.ok ? 'text-emerald-300' : 'text-red-400'}`}>
-            {message.text}
-          </p>
-        )}
+        <Message message={message} className="w-full pb-2" />
       </div>
     </div>
   );

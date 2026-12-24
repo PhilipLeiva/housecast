@@ -1,15 +1,17 @@
 import React from 'react';
 import type { Attempt, AttemptStatus } from '../lib/history';
+import FoldIcon from './FoldIcon';
+import { SMALL_FOLD, TEXT } from './ui';
 
 const STATE: Record<AttemptStatus, [label: string, style: string]> = {
-  done: ['Downloaded', 'text-green-400'],
-  running: ['Running', 'text-yellow-400'],
-  failed: ['Failed', 'text-red-400'],
+  done: ['Downloaded', TEXT.ok],
+  running: ['Running', 'text-slate-200'],
+  failed: ['Failed', TEXT.error],
   cancelled: ['Cancelled', 'text-slate-400'],
 };
 
 const reason = (error: string) => (
-  <span dir="auto" className="block text-red-300 break-words [overflow-wrap:anywhere]">
+  <span dir="auto" className="block text-red-400 break-words [overflow-wrap:anywhere]">
     {error}
   </span>
 );
@@ -26,7 +28,8 @@ const LinkAttempts: React.FC<{ attempts: Attempt[] }> = ({ attempts }) => {
       </p>
       {earlier.length > 0 && (
         <details className="mt-1">
-          <summary className="cursor-pointer select-none">
+          <summary className={SMALL_FOLD}>
+            <FoldIcon small />
             {earlier.length} earlier {earlier.length === 1 ? 'try' : 'tries'}
           </summary>
           <ul className="mt-1 space-y-1">

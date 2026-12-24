@@ -75,7 +75,7 @@ const PlannedStart: React.FC<Props> = ({ planned, playlists, send, start }) => {
         aria-label="Playlist to start"
         value={playlistId}
         onChange={(e) => setChosen(e.target.value)}
-        className={`${FIELD} px-3 py-1.5 text-xs`}
+        className={`${FIELD} px-3 py-2 text-sm`}
       >
         {playable.map((p) => (
           <option key={p.id} value={p.id} className="bg-slate-900">
@@ -89,7 +89,7 @@ const PlannedStart: React.FC<Props> = ({ planned, playlists, send, start }) => {
         required
         value={when}
         onChange={(e) => setWhen(e.target.value)}
-        className={`${FIELD} px-3 py-1.5 text-xs scheme-dark`}
+        className={`${FIELD} px-3 py-2 text-sm scheme-dark`}
       />
       <button type="submit" className={button('primary')}>
         Plan start

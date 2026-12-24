@@ -1,6 +1,7 @@
 import React from 'react';
 import { HiXMark } from 'react-icons/hi2';
 import type { PartyMessage } from '../lib/party';
+import { SMALL_ICON_BUTTON } from './ui';
 
 /** The conversation as listeners see it, from the host's side: theirs at the left, the host's at the right, notes between them. */
 const Chat: React.FC<{ messages: PartyMessage[]; onRemove: (id: number) => void }> = ({ messages, onRemove }) => {
@@ -71,7 +72,7 @@ const Chat: React.FC<{ messages: PartyMessage[]; onRemove: (id: number) => void 
                 aria-label={`Remove message: ${m.text}`}
                 title="Remove for everyone"
                 onClick={() => onRemove(m.id)}
-                className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-400 cursor-pointer transition hover:bg-white/10 hover:text-white focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0 ${said ? 'mb-0.5' : '-my-1.5'}`}
+                className={`${SMALL_ICON_BUTTON} focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0 ${said ? 'mb-0.5' : '-my-1.5'}`}
               >
                 <HiXMark aria-hidden="true" className="h-4 w-4" />
               </button>

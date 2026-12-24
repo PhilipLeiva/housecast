@@ -3,6 +3,7 @@ import { HiPhoto } from 'react-icons/hi2';
 import { canReplaceCover } from '../lib/media';
 import { COVER_MAX_BYTES, replaceCover } from '../lib/runner';
 import type { MediaInfo } from '../lib/tags';
+import Message from './Message';
 import { button } from './ui';
 
 interface Props {
@@ -50,13 +51,9 @@ const CoverPicker: React.FC<Props> = ({ file, onSaved }) => {
         }}
       />
       <button type="button" disabled={busy} onClick={() => input.current?.click()} className={button('secondary')}>
-        <HiPhoto className="w-3.5 h-3.5" /> {busy ? 'Saving...' : 'Change cover'}
+        <HiPhoto className="w-3.5 h-3.5" /> {busy ? 'Saving…' : 'Change cover'}
       </button>
-      {message && (
-        <p role={message.ok ? 'status' : 'alert'} className={`mt-1 text-xs ${message.ok ? 'text-emerald-300' : 'text-red-400'}`}>
-          {message.text}
-        </p>
-      )}
+      <Message message={message} className="mt-1" />
     </div>
   );
 };

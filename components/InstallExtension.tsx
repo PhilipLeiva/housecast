@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { bookmarkletFor } from '../lib/incoming';
-import { HiChevronRight } from 'react-icons/hi2';
 import Group from './Group';
-import { button, CELL, FOLD_SUMMARY } from './ui';
+import FoldIcon from './FoldIcon';
+import { button, CELL, FOLD_SUMMARY, TEXT } from './ui';
 
 /** The Mozilla-signed build, placed in `public/`. */
 export const XPI_PATH = '/send-to-housecast.xpi';
@@ -12,7 +12,7 @@ const List: React.FC<{ sign: '+' | '−'; items: string[] }> = ({ sign, items })
   <ul className="space-y-1">
     {items.map((t) => (
       <li key={t} className="flex gap-2">
-        <span aria-hidden className={sign === '+' ? 'text-emerald-300' : 'text-amber-400'}>
+        <span aria-hidden className={sign === '+' ? TEXT.ok : TEXT.warn}>
           {sign}
         </span>
         <span>
@@ -35,14 +35,11 @@ const Option: React.FC<{ title: string; pros: string[]; cons: string[]; children
       <h4 className="font-medium text-slate-100">{title}</h4>
       {children}
     </div>
-    <details className="group/pros border-t border-white/10">
+    <details className="border-t border-white/10">
       <summary className={FOLD_SUMMARY}>
         <span className="text-slate-300">Good to know</span>
         <span className="ml-auto text-slate-400">{pros.length + cons.length} notes</span>
-        <HiChevronRight
-          aria-hidden="true"
-          className="w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300 group-open/pros:rotate-90"
-        />
+        <FoldIcon />
       </summary>
       <div className="px-5 sm:px-8 pb-4 space-y-2 text-xs text-slate-400">
         <List sign="+" items={pros} />

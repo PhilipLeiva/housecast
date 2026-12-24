@@ -11,15 +11,14 @@ import PlannedStart from './PlannedStart';
 import SearchField from './SearchField';
 import StreamHealth from './StreamHealth';
 import Thumb from './Thumb';
-import { button } from './ui';
+import { button, CARD_TITLE, TILE } from './ui';
 
 /** The second line of a row whose file names no artist. */
 const fileType = (path: string) => /\.([^./]+)$/.exec(path)?.[1].toUpperCase();
 const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]+$/, '');
 
 /** Headings and rows in the type of the listener page's Playlist screen. */
-const LIST_TITLE = 'text-xl font-bold tracking-tight text-white';
-const COVER = 'relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-white/10';
+const COVER = `${TILE} w-12 h-12`;
 
 const Words: React.FC<{ title: string; artist?: string }> = ({ title, artist }) => (
   <span className="min-w-0 flex-1 text-left">
@@ -153,7 +152,7 @@ const TrackPicker: React.FC<{ playlist: Playlist; on: string; send: Station['sen
   const shown = playlist.items.filter((item) => search.matches(item, fileName(item)));
   return (
     <div className="panel-swap flex flex-col lg:absolute lg:inset-0">
-      <h4 className={LIST_TITLE}>Choose a track</h4>
+      <h4 className={CARD_TITLE}>Choose a track</h4>
       {playlist.items.length > 1 && (
         <div className="-ml-2 mt-2">
           <SearchField
@@ -187,7 +186,7 @@ const TrackPicker: React.FC<{ playlist: Playlist; on: string; send: Station['sen
 
 const UpNext: React.FC<{ next: StreamStatus['next'] }> = ({ next }) => (
   <>
-    <h4 className={LIST_TITLE}>Up next</h4>
+    <h4 className={CARD_TITLE}>Up next</h4>
     <ol aria-label="Up next" className="mt-1">
       {next.map((song, i) => (
         <li
@@ -261,7 +260,7 @@ const OnAir: React.FC<Props> = ({ status, playlists, problem, send }) => {
             title={status.title}
             className="mt-1 line-clamp-3 pb-0.5 text-[22px] leading-tight font-semibold tracking-tight text-white wrap-anywhere"
           >
-            {status.title || 'Starting...'}
+            {status.title || 'Starting…'}
           </h3>
           {status.artist && (
             <p dir="auto" title={status.artist} className="line-clamp-2 text-[17px] text-slate-400 wrap-anywhere">
@@ -280,7 +279,7 @@ const OnAir: React.FC<Props> = ({ status, playlists, problem, send }) => {
             </button>
           )}
           {problem && (
-            <p role="alert" className="mt-4 text-sm text-red-300 wrap-anywhere">
+            <p role="alert" className="mt-4 text-sm text-red-400 wrap-anywhere">
               {problem}
             </p>
           )}

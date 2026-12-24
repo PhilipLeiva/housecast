@@ -43,10 +43,7 @@ import PlaylistNameForm from './PlaylistNameForm';
 import SearchField from './SearchField';
 import { newId } from './PlaylistPicker';
 import Thumb from './Thumb';
-import { button, ICON_BUTTON } from './ui';
-
-const DIMMED = 'disabled:opacity-30 disabled:cursor-default';
-const MOVE_BUTTON = `shrink-0 grid place-items-center w-7 h-8 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer ${DIMMED}`;
+import { button, ICON_BUTTON, SECTION_TITLE, SMALL_ICON_BUTTON, TILE } from './ui';
 
 interface Props {
   files: { path: string }[];
@@ -103,7 +100,7 @@ const FileButton: React.FC<FileProps> = ({ path, covers, current, missing, local
       className={`flex min-w-0 flex-1 items-center gap-3 text-left text-sm text-slate-300 cursor-pointer disabled:text-slate-600 disabled:cursor-default ${covers ? 'h-13' : 'py-1.5'}`}
     >
       {covers && (
-        <span className="relative grid place-items-center w-10 h-10 shrink-0 overflow-hidden rounded-lg bg-slate-800">
+        <span className={`${TILE} w-10 h-10`}>
           <Thumb src={stored ? artworkUrl(path) : undefined} />
           {current && (
             <span aria-hidden="true" className="eq eq-paused absolute inset-0">
@@ -200,9 +197,9 @@ const Row: React.FC<RowProps> = ({
           title={filtered ? 'Play the files found' : 'Play'}
           disabled={!playing.length}
           onClick={() => play()}
-          className={`${ICON_BUTTON} ${DIMMED}`}
+          className={ICON_BUTTON}
         >
-          <HiPlay className="w-5 h-5" />
+          <HiPlay className="w-4 h-4" />
         </button>
         <button
           type="button"
@@ -231,7 +228,7 @@ const Row: React.FC<RowProps> = ({
             title="Go live: stream this playlist"
             disabled={!playable.length}
             onClick={() => onGoLive(playlist.id)}
-            className={`${ICON_BUTTON} ${DIMMED}`}
+            className={ICON_BUTTON}
           >
             <HiSignal className="w-4 h-4" />
           </button>
@@ -243,7 +240,7 @@ const Row: React.FC<RowProps> = ({
             title="Export as M3U8"
             disabled={!items.length}
             onClick={() => download(playlist)}
-            className={`${ICON_BUTTON} ${DIMMED}`}
+            className={ICON_BUTTON}
           >
             <HiArrowDownTray className="w-4 h-4" />
           </button>
@@ -288,23 +285,12 @@ const Row: React.FC<RowProps> = ({
       )}
       {mode === 'open' && (
         <div className="flex flex-wrap items-center justify-between gap-1 pt-1">
-          <button
-            ref={addRef}
-            type="button"
-            aria-expanded={adding}
-            onClick={() => setAdding(!adding)}
-            className={`${button('quiet')} flex items-center gap-1.5`}
-          >
+          <button ref={addRef} type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className={button('quiet')}>
             <HiPlus aria-hidden="true" className="w-4 h-4" />
             Add tracks
           </button>
           {items.length > 0 && !local && (
-            <button
-              type="button"
-              aria-pressed={covers}
-              onClick={() => onCovers(!covers)}
-              className={`${button('quiet')} flex items-center gap-1.5`}
-            >
+            <button type="button" aria-pressed={covers} onClick={() => onCovers(!covers)} className={button('quiet')}>
               <HiPhoto aria-hidden="true" className="w-4 h-4" />
               {covers ? 'Hide covers' : 'Show covers'}
             </button>
@@ -344,7 +330,7 @@ const Row: React.FC<RowProps> = ({
             <li
               key={path}
               style={offset(i) ? { transform: `translateY(${offset(i)}px)` } : undefined}
-              className={`group flex items-center gap-1 rounded-lg ${
+              className={`group flex items-center gap-1 rounded-xl ${
                 drag?.from === i ? 'relative z-10 bg-slate-700 shadow-xl shadow-black/50' : drag ? 'transition-transform duration-200' : ''
               }`}
             >
@@ -376,7 +362,7 @@ const Row: React.FC<RowProps> = ({
                   disabled={step < 0 ? i === 0 : i === items.length - 1}
                   onClick={() => change(movePlaylistItem(playlist.id, path, step))}
                   // A phone has no room for these beside a cover: the handle drags there, and they stay for keyboards and screen readers.
-                  className={`${MOVE_BUTTON} ${covers && !local ? 'max-sm:sr-only max-sm:focus-visible:not-sr-only' : ''}`}
+                  className={`${SMALL_ICON_BUTTON} ${covers && !local ? 'max-sm:sr-only max-sm:focus-visible:not-sr-only' : ''}`}
                 >
                   {step < 0 ? <HiChevronUp className="w-4 h-4" /> : <HiChevronDown className="w-4 h-4" />}
                 </button>
@@ -422,7 +408,7 @@ const ImportButton: React.FC<Props> = ({ files, store, local }) => {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label className={`${button('quiet')} focus-within:outline-2 focus-within:outline-emerald-400`}>
+      <label className={button('quiet')}>
         Import M3U8
         <input
           type="file"
@@ -453,7 +439,7 @@ const PlaylistSection: React.FC<Props> = (props) => {
 
   return (
     <section aria-label="Playlists" className="mt-10 space-y-3 text-left">
-      <h2 className="px-1 text-lg font-semibold text-fuchsia-400">
+      <h2 className={`px-1 ${SECTION_TITLE}`}>
         Playlists <span className="font-normal text-slate-400">{props.store.playlists.length}</span>
       </h2>
       <PlaylistNameForm

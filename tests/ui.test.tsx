@@ -113,7 +113,7 @@ describe('PlayerBar', () => {
     const words = screen.getByLabelText('Lyrics', { selector: 'div' });
     expect([...words.querySelectorAll('p')].map((l) => l.textContent)).toEqual(['First line', 'Second <b>line</b>']);
     expect(words.querySelector('b')).toBeNull();
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Open lyrics when a track has them' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Open lyrics when a track has them' }));
     expect(window.localStorage.getItem('dlc.lyrics.auto')).toBe('1');
     window.localStorage.removeItem('dlc.lyrics.auto');
   });

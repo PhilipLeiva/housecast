@@ -1,4 +1,5 @@
 import React from 'react';
+import { button, CARD, CARD_TITLE } from './ui';
 
 interface State {
   error: Error | null;
@@ -16,14 +17,11 @@ export default class ErrorBoundary extends React.Component<{ children: React.Rea
     if (!this.state.error) return this.props.children;
     return (
       <div className="min-h-screen bg-violet-950 text-violet-100 flex items-center justify-center p-6">
-        <div className="max-w-lg bg-slate-900 border border-slate-700 rounded-xl p-6 space-y-3">
-          <h1 className="text-xl font-bold text-red-400">Something went wrong</h1>
+        <div className={`max-w-lg ${CARD} p-6 space-y-3`}>
+          <h1 className={CARD_TITLE}>Something went wrong</h1>
           <pre className="text-xs text-slate-300 whitespace-pre-wrap break-words">{this.state.error.message}</pre>
-          <div className="flex gap-2">
-            <button
-              onClick={() => this.setState({ error: null })}
-              className="px-3 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-sm cursor-pointer"
-            >
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => this.setState({ error: null })} className={button('primary', 'md')}>
               Try again
             </button>
             <button
@@ -31,7 +29,7 @@ export default class ErrorBoundary extends React.Component<{ children: React.Rea
                 localStorage.removeItem('dl-commander-config');
                 location.reload();
               }}
-              className="px-3 py-1.5 rounded bg-red-700 hover:bg-red-600 text-sm cursor-pointer"
+              className={button('quietDanger', 'md')}
             >
               Reset saved settings and reload
             </button>

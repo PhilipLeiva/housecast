@@ -1,6 +1,7 @@
 import React from 'react';
-import { HiChevronRight } from 'react-icons/hi2';
+import FoldIcon from './FoldIcon';
 import type { AppConfig } from '../types';
+import { FOLD_SUMMARY } from './ui';
 
 const PATHS = [
   { key: 'outputPath', id: 'output-path', label: 'Save to', placeholder: 'Current folder' },
@@ -15,14 +16,11 @@ interface Props {
 
 /** Where the copied command saves and finds its tools. Folded: the line itself already says where files go. */
 const CommandPaths: React.FC<Props> = ({ config, updateConfig }) => (
-  <details className="group/paths border-t border-white/10 text-left">
-    <summary className="flex items-center gap-3 px-5 sm:px-8 py-4 text-sm cursor-pointer list-none [&::-webkit-details-marker]:hidden transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400">
+  <details className="border-t border-white/10 text-left">
+    <summary className={FOLD_SUMMARY}>
       <span className="font-medium text-slate-200">Locations</span>
       <span className="ml-auto min-w-0 truncate text-slate-400">{config.outputPath.trim() || 'Current folder'}</span>
-      <HiChevronRight
-        aria-hidden="true"
-        className="w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300 group-open/paths:rotate-90"
-      />
+      <FoldIcon />
     </summary>
     <div className="px-5 sm:px-8 pb-4 divide-y divide-white/10">
       {PATHS.map((p) => (

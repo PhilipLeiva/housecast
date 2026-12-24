@@ -7,9 +7,7 @@ import type { Queue, Track } from '../lib/queue';
 import { searchNote } from '../lib/search';
 import SearchField from './SearchField';
 import Thumb from './Thumb';
-
-const SMALL_BUTTON =
-  'shrink-0 grid place-items-center w-7 h-8 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer transition active:scale-90 disabled:opacity-20 disabled:cursor-default disabled:hover:bg-transparent';
+import { button, SMALL_ICON_BUTTON, TILE } from './ui';
 
 /** Rows drawn of a longer queue: enough for a tall screen, and some to scroll into on both sides. */
 const DRAWN = 80;
@@ -137,11 +135,7 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
         <span>
           {queue.index + 1} of {queue.tracks.length}
         </span>
-        <button
-          type="button"
-          onClick={onClear}
-          className="rounded-full px-3 py-1 text-slate-300 hover:bg-red-500/15 hover:text-red-300 cursor-pointer transition"
-        >
+        <button type="button" onClick={onClear} className={button('quietDanger')}>
           Clear queue
         </button>
       </div>
@@ -183,7 +177,7 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
                 marginTop: n === 0 && from > 0 ? from * pitch : undefined,
                 marginBottom: at === to - 1 && to < total ? (total - to) * pitch : undefined,
               }}
-              className={`group flex items-center gap-2 h-13 rounded-xl pr-1 ${
+              className={`group flex items-center gap-1 h-13 rounded-xl pr-1 ${
                 dragged
                   ? 'relative z-10 bg-slate-700 shadow-xl shadow-black/50'
                   : `${drag ? 'transition-transform duration-200' : 'transition-colors'} ${active ? 'bg-emerald-400/10' : 'hover:bg-white/5'}`
@@ -205,7 +199,7 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
                 aria-current={active || undefined}
                 className={`flex min-w-0 flex-1 items-center gap-3 self-stretch text-left cursor-pointer ${filtered ? 'pl-2' : ''}`}
               >
-                <span className="relative grid place-items-center w-10 h-10 shrink-0 overflow-hidden rounded-lg bg-slate-800">
+                <span className={`${TILE} w-10 h-10`}>
                   <Thumb src={t.artworkUrl} />
                   {active && (
                     <span aria-hidden="true" className={`eq absolute inset-0 ${playing ? '' : 'eq-paused'}`}>
@@ -230,7 +224,7 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
                   disabled={up ? i === 0 : i === queue.tracks.length - 1}
                   aria-label={`Move ${t.title} ${up ? 'up' : 'down'}`}
                   title={up ? 'Move up' : 'Move down'}
-                  className={SMALL_BUTTON}
+                  className={SMALL_ICON_BUTTON}
                 >
                   {up ? <HiChevronUp className="w-4 h-4" /> : <HiChevronDown className="w-4 h-4" />}
                 </button>
@@ -240,7 +234,7 @@ const QueueList: React.FC<Props> = ({ queue, playing, onPlay, onMove, onRemove, 
                 onClick={() => onRemove(i)}
                 aria-label={`Remove ${t.title} from queue`}
                 title="Remove"
-                className={SMALL_BUTTON}
+                className={SMALL_ICON_BUTTON}
               >
                 <HiXMark className="w-4 h-4" />
               </button>

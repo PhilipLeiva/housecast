@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { backUpNow } from '../lib/runner';
+import Message from './Message';
 import { button, CELL } from './ui';
 
 /** Settings section for the container's "Back up now". */
@@ -25,17 +26,13 @@ const BackupPanel: React.FC<{ folder: string | null; exportText: () => string }>
       <p className="text-sm text-slate-100">Back up this container</p>
       <p className="mt-1 mb-3 text-xs text-slate-400">
         Copies your history, downloads and these settings to <span className="font-mono break-all">{folder ?? 'the backup folder'}</span> on
-        the computer running the container, checks every file, and keeps the 2 newest. Your API key and{' '}
-        <span className="font-mono">.env</span> files are not included.
+        the computer running the container, checks every file, and keeps the 2 newest. The <span className="font-mono">.env</span> file is
+        not included.
       </p>
       <button onClick={() => void run()} disabled={busy} className={button()}>
         {busy ? 'Backing up…' : 'Back up now'}
       </button>
-      {message && (
-        <p role={message.ok ? 'status' : 'alert'} className={`mt-3 text-xs ${message.ok ? 'text-emerald-300' : 'text-red-400'}`}>
-          {message.text}
-        </p>
-      )}
+      <Message message={message} className="mt-3" />
     </div>
   );
 };

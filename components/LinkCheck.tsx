@@ -115,7 +115,7 @@ const LinkCheck: React.FC<Props> = ({ url, enabled, cookies, picture = false, us
           className={`${button('secondary', 'md')} ${ACTION_BUTTON}`}
         >
           <HiMagnifyingGlass aria-hidden="true" className="w-4 h-4" />
-          {busy ? 'Checking link...' : known ? 'Refresh title and length' : 'Show title and length'}
+          {busy ? 'Checking link…' : known ? 'Refresh title and length' : 'Show title and length'}
         </button>
         <p id={help} className="min-w-0 text-xs text-slate-400">
           Check this is the right link: its title, uploader and length, or how many items a playlist has. Downloads nothing.

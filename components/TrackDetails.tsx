@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { HiArrowUturnLeft, HiCheck, HiChevronRight, HiMagnifyingGlass, HiMusicalNote, HiXMark } from 'react-icons/hi2';
+import { HiArrowUturnLeft, HiCheck, HiMagnifyingGlass, HiMusicalNote, HiXMark } from 'react-icons/hi2';
 import type { Candidate, LookupResult } from '../lib/lookup';
 import { lookupLyrics, lookupTags, saveLrc, saveTags } from '../lib/runner';
 import type { LyricsCandidate, LyricsLookupResult } from '../lib/lyricsLookup';
 import { parseLrc, toPlainText } from '../lib/lyrics';
 import { maxLength, TAG_FIELDS, type MediaInfo, type Tags } from '../lib/tags';
 import CoverPicker from './CoverPicker';
-import { button } from './ui';
+import FoldIcon from './FoldIcon';
+import Message from './Message';
+import { button, SMALL_FOLD } from './ui';
 
 interface Props {
   file: string;
@@ -207,7 +209,7 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
     <form onSubmit={save} aria-label="Track details" className="flex flex-col min-h-0">
       <div className="panel-scroll min-h-0 overflow-y-auto overscroll-contain px-4 pb-3">
         <div className="mb-3 flex items-center gap-3">
-          <span className="grid place-items-center w-16 h-16 shrink-0 overflow-hidden rounded-xl bg-slate-800 shadow-lg shadow-black/40">
+          <span className="grid place-items-center w-16 h-16 shrink-0 overflow-hidden rounded-xl bg-white/10 shadow-lg shadow-black/40">
             {info.hasArtwork && artworkUrl ? (
               <img src={artworkUrl} alt="Cover art" className="w-full h-full object-cover" />
             ) : (
@@ -238,9 +240,9 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
             className={`w-full min-w-0 resize-y rounded-xl border bg-white/5 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 transition focus:bg-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 ${'lyrics' in changes ? 'border-emerald-500/60' : 'border-transparent hover:border-white/10'}`}
           />
         </label>
-        <details className="group mt-2">
-          <summary className="flex w-fit items-center gap-1 rounded py-1 text-slate-400 hover:text-slate-200 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-            <HiChevronRight aria-hidden="true" className="w-3.5 h-3.5 transition-transform duration-200 group-open:rotate-90" />
+        <details className="mt-2">
+          <summary className={SMALL_FOLD}>
+            <FoldIcon small />
             More fields
           </summary>
           <div className="panel-swap mt-1 grid grid-cols-2 gap-2">{TAG_FIELDS.filter(({ key }) => EXTRA.includes(key)).map(field)}</div>
@@ -254,7 +256,7 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
                 Close
               </button>
             </div>
-            {lyricsResults.unavailable && <p className="text-amber-400">Could not reach LRCLIB. Try again in a moment.</p>}
+            {lyricsResults.unavailable && <p className="text-amber-300">Could not reach LRCLIB. Try again in a moment.</p>}
             {!lyricsResults.unavailable && lyricsResults.candidates.length === 0 ? (
               <p role="status" className="text-slate-400">
                 No lyrics found. Try a shorter title or a different artist.
@@ -281,13 +283,13 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
                         .join(' · ')}
                     </span>
                     {!(c.titleMatches && c.artistMatches) && (
-                      <span className="block text-amber-400">
+                      <span className="block text-amber-300">
                         Different {[!c.titleMatches && 'title', !c.artistMatches && 'artist'].filter(Boolean).join(' and ')}: may be another
                         song or version
                       </span>
                     )}
                     {duration && c.duration && !c.durationMatches && (
-                      <span className="block text-amber-400">A different length than this track, so the timing may be off</span>
+                      <span className="block text-amber-300">A different length than this track, so the timing may be off</span>
                     )}
                     <span dir="auto" className="mt-1 block max-h-12 overflow-hidden whitespace-pre-line text-slate-500">
                       {wordsOf(c).split('\n').slice(0, 2).join('\n')}
@@ -328,7 +330,7 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
                       )}
                     </span>
                     {used(c, i).length > 0 && (
-                      <span className="mt-1.5 flex items-center gap-1 text-emerald-300">
+                      <span className="mt-1.5 flex items-center gap-1 text-green-400">
                         <HiCheck aria-hidden="true" className="w-4 h-4 shrink-0" />
                         {used(c, i).join(' · ')}
                       </span>
@@ -342,7 +344,7 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
         {results && (
           <div className="panel-swap mt-3">
             {results.unavailable.length > 0 && (
-              <p className="text-amber-400">Could not reach {results.unavailable.join(' and ')}. Try again in a moment.</p>
+              <p className="text-amber-300">Could not reach {results.unavailable.join(' and ')}. Try again in a moment.</p>
             )}
             {results.candidates.length === 0 ? (
               <p role="status" className="text-slate-400">
@@ -367,7 +369,7 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
                           .join(' · ')}
                       </span>
                       {!(c.titleMatches && c.artistMatches) && (
-                        <span className="block text-amber-400">
+                        <span className="block text-amber-300">
                           Different {[!c.titleMatches && 'title', !c.artistMatches && 'artist'].filter(Boolean).join(' and ')}: may be
                           another song or version
                         </span>
@@ -390,11 +392,7 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
       </div>
       {/* Outside the scrolling part, so saving never needs a scroll. */}
       <div className="border-t border-white/5 px-4 py-3">
-        {message && (
-          <p role={message.ok ? 'status' : 'alert'} className={`panel-swap mb-2 ${message.ok ? 'text-emerald-300' : 'text-red-400'}`}>
-            {message.text}
-          </p>
-        )}
+        <Message message={message} className="panel-swap mb-2" />
         <div className="flex flex-wrap items-center gap-2">
           <button type="submit" disabled={!dirty || busy} className={button('primary')}>
             {busy ? 'Saving…' : 'Save to file'}

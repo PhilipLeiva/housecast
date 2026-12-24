@@ -1,9 +1,10 @@
 import React from 'react';
-import { HiChevronRight } from 'react-icons/hi2';
 import type { OS } from '../constants';
 import type { AppConfig } from '../types';
 import AdvancedOptions from './AdvancedOptions';
+import FoldIcon from './FoldIcon';
 import Toggle from './Toggle';
+import { FOLD_SUMMARY } from './ui';
 
 interface Props {
   config: AppConfig;
@@ -30,14 +31,11 @@ export const optionsSummary = (config: AppConfig): string => {
 const DownloadOptions: React.FC<Props> = ({ config, updateConfig, os, container }) => {
   const off = config.listFormats;
   return (
-    <details className="group/options border-t border-white/10 text-left">
-      <summary className="flex items-center gap-3 px-5 sm:px-8 py-4 text-sm cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400">
+    <details className="border-t border-white/10 text-left">
+      <summary className={FOLD_SUMMARY}>
         <span className="font-medium text-slate-200">Options</span>
         <span className="ml-auto min-w-0 truncate text-slate-400">{optionsSummary(config)}</span>
-        <HiChevronRight
-          aria-hidden="true"
-          className="w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300 group-open/options:rotate-90"
-        />
+        <FoldIcon />
       </summary>
       <div className="px-5 sm:px-8 pb-6 space-y-6">
         <div className="divide-y divide-white/10">

@@ -50,7 +50,7 @@ describe('play anyway', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Play anyway' }));
     expect(calls[0]).toBe('POST /api/convert?path=old%2Fclip.mkv');
-    expect(await screen.findByText(/Converting so it plays here\.\.\. 0%/)).toBeTruthy();
+    expect(await screen.findByText(/Converting so it plays here… 0%/)).toBeTruthy();
     // the next look at the container's progress, and the one after
     expect(await screen.findByText(/40%/, undefined, { timeout: 3000 })).toBeTruthy();
     await vi.waitFor(() => expect(media().getAttribute('src')).toBe('/api/media?path=old%2Fclip.mkv&as=mp4'), { timeout: 4000 });

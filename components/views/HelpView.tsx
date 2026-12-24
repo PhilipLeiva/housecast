@@ -1,10 +1,10 @@
 import React from 'react';
-import { HiChevronRight } from 'react-icons/hi2';
 import type { OS } from '../../constants';
 import { fileSize } from '../../lib/uploads';
 import CopyButton from '../CopyButton';
 import Group from '../Group';
 import InstallExtension from '../InstallExtension';
+import FoldIcon from '../FoldIcon';
 import { button, CELL, FOLD_SUMMARY } from '../ui';
 
 const INSTALL: Record<'mac' | 'windows' | 'linux', { via: string; ytdlp: string; ffmpeg: string }> = {
@@ -32,13 +32,10 @@ const Tool: React.FC<{ name: string; blurb: string; cmd: string }> = ({ name, bl
 
 /** A question that opens to its answer. */
 const Answer: React.FC<{ q: string; children: React.ReactNode }> = ({ q, children }) => (
-  <details className="group/answer">
+  <details>
     <summary className={FOLD_SUMMARY}>
       <span className="min-w-0 flex-1 font-medium text-slate-200">{q}</span>
-      <HiChevronRight
-        aria-hidden="true"
-        className="w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300 group-open/answer:rotate-90"
-      />
+      <FoldIcon />
     </summary>
     <div className="px-5 sm:px-8 pb-5 space-y-2 text-sm text-slate-400">{children}</div>
   </details>
@@ -77,9 +74,9 @@ const HelpView: React.FC<HelpViewProps> = ({ container, uploadMax = 2 * 1024 ** 
       <Steps
         items={[
           <>
-            Paste a video or playlist link on the <B>Download</B> tab. To check it is the right one, press <B>Show title and length</B> (needs
-            the container; downloads nothing) or, for YouTube, Vimeo and SoundCloud, <B>Play preview</B> (asks before loading the site&apos;s
-            player).
+            Paste a video or playlist link on the <B>Download</B> tab. To check it is the right one, press <B>Show title and length</B>{' '}
+            (needs the container; downloads nothing) or, for YouTube, Vimeo and SoundCloud, <B>Play preview</B> (asks before loading the
+            site&apos;s player).
           </>,
           <>
             Pick <B>Video</B> or <B>Audio</B>. Under <B>Options</B>, switch on metadata, the thumbnail as cover art and the rest.

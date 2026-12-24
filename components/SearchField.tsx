@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { HiMagnifyingGlass, HiXMark } from 'react-icons/hi2';
-import { FIELD } from './ui';
+import { FIELD, SMALL_ICON_BUTTON } from './ui';
 
 interface Props {
   /** What is searched, such as "Search files". */
@@ -46,7 +46,7 @@ const SearchField: React.FC<Props> = ({ label, value, onChange, note = '' }) => 
               onChange('');
               input.current?.focus();
             }}
-            className="absolute right-1 top-1/2 grid place-items-center w-8 h-8 -translate-y-1/2 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+            className={`absolute right-1 top-1/2 -translate-y-1/2 ${SMALL_ICON_BUTTON}`}
           >
             <HiXMark aria-hidden="true" className="w-4 h-4" />
           </button>

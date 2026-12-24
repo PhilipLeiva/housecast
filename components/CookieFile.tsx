@@ -1,8 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { HiChevronRight } from 'react-icons/hi2';
 import { getCookieView, type CookieView } from '../lib/runner';
 import RefreshCookies from './RefreshCookies';
-import { button, FOLD_SUMMARY } from './ui';
+import FoldIcon from './FoldIcon';
+import { button, FOLD_SUMMARY, TEXT } from './ui';
 
 /** A file older than this is probably not being refreshed. */
 const STALE_HOURS = 12;
@@ -52,25 +52,21 @@ const CookieFile: React.FC<{ canRefresh?: boolean }> = ({ canRefresh }) => {
 
   return (
     <details
-      className="group/cookies"
       onToggle={(e) => {
         if ((e.currentTarget as HTMLDetailsElement).open && !view && !busy) void load();
       }}
     >
       <summary className={FOLD_SUMMARY}>
         <span className="font-medium text-slate-200">Cookie file the container uses</span>
-        <span className={`ml-auto min-w-0 truncate ${stale ? 'text-amber-400' : 'text-slate-400'}`}>
+        <span className={`ml-auto min-w-0 truncate ${stale ? 'text-amber-300' : 'text-slate-400'}`}>
           {view?.modified ? `Updated ${ago(view.modified, now)}` : 'Check'}
         </span>
-        <HiChevronRight
-          aria-hidden="true"
-          className="w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300 group-open/cookies:rotate-90"
-        />
+        <FoldIcon />
       </summary>
       <div className="px-5 sm:px-8 pb-4 text-xs text-slate-400">
         <p>
-          This is what Run here and Show title and length read from <span className="font-mono">cookies.txt</span>. Values are hidden: only the first
-          characters are shown, so you can tell a refresh changed them.
+          This is what Run here and Show title and length read from <span className="font-mono">cookies.txt</span>. Values are hidden: only
+          the first characters are shown, so you can tell a refresh changed them.
         </p>
         {canRefresh && (
           <div className="mt-3">
@@ -82,7 +78,7 @@ const CookieFile: React.FC<{ canRefresh?: boolean }> = ({ canRefresh }) => {
             {busy ? 'Reading…' : 'Reload'}
           </button>
           {view?.present && view.modified && (
-            <span role="status" className={stale ? 'text-amber-400' : 'text-emerald-300'}>
+            <span role="status" className={stale ? 'text-amber-300' : TEXT.ok}>
               Written {new Date(view.modified).toLocaleString()} ({ago(view.modified, now)})
               {stale && `, more than ${STALE_HOURS} hours old: is the refresh task running?`}
             </span>
@@ -93,13 +89,13 @@ const CookieFile: React.FC<{ canRefresh?: boolean }> = ({ canRefresh }) => {
             {error}
           </p>
         )}
-        {view && !view.present && <p className="mt-3 text-amber-400">No file at {view.path || 'the cookies path'}.</p>}
+        {view && !view.present && <p className="mt-3 text-amber-300">No file at {view.path || 'the cookies path'}.</p>}
         {view?.present && (
           <>
             <p className="mt-3 text-slate-300">
               {view.cookies.length} cookies for {sites} {sites === 1 ? 'site' : 'sites'}, {view.size} bytes
-              {expired > 0 && <span className="text-amber-400">, {expired} already expired</span>}
-              {view.skipped > 0 && <span className="text-amber-400">, {view.skipped} lines not understood</span>}.
+              {expired > 0 && <span className="text-amber-300">, {expired} already expired</span>}
+              {view.skipped > 0 && <span className="text-amber-300">, {view.skipped} lines not understood</span>}.
             </p>
             <div className="mt-2 max-h-80 overflow-auto rounded-xl border border-white/10">
               <table className="w-full min-w-[36rem] text-left font-mono">
@@ -121,7 +117,7 @@ const CookieFile: React.FC<{ canRefresh?: boolean }> = ({ canRefresh }) => {
                         <td className="px-3 py-1.5 whitespace-nowrap">
                           {c.preview} <span className="text-slate-500">({c.length})</span>
                         </td>
-                        <td className={`px-3 py-1.5 ${x.expired ? 'text-amber-400' : ''}`}>{x.expired ? `${x.text} (expired)` : x.text}</td>
+                        <td className={`px-3 py-1.5 ${x.expired ? 'text-amber-300' : ''}`}>{x.expired ? `${x.text} (expired)` : x.text}</td>
                       </tr>
                     );
                   })}

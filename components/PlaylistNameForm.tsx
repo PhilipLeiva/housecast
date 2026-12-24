@@ -38,7 +38,7 @@ const PlaylistNameForm: React.FC<Props> = ({ label, submit, initial = '', autoFo
             setName(e.target.value);
             setError(null);
           }}
-          className={`${FIELD} min-w-0 flex-1 px-3 py-1.5 text-sm`}
+          className={`${FIELD} min-w-0 flex-1 px-3 py-2 text-sm`}
         />
         <button type="submit" disabled={busy || !name.trim()} className={button('secondary')}>
           {submit}

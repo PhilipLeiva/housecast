@@ -10,7 +10,7 @@ import ListenerRoom from '../ListenerRoom';
 import LiveStation from '../LiveStation';
 import PlaylistSection from '../PlaylistSection';
 import SignInForm from '../SignInForm';
-import { button } from '../ui';
+import { button, CARD } from '../ui';
 
 interface Props {
   /** undefined while checking; null when there is no container server. */
@@ -63,10 +63,7 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean; keepHis
 
   // Each part answers at its own pace; showing them as they come makes the page jump. One placeholder until all are in.
   const loading = !waited && (!playlists.available || (Boolean(health.stream) && (!station.status || !room.status)));
-  if (loading)
-    return (
-      <div role="status" aria-label="Loading" className="h-72 rounded-3xl border border-white/10 bg-white/5 motion-safe:animate-pulse" />
-    );
+  if (loading) return <div role="status" aria-label="Loading" className={`h-72 ${CARD} motion-safe:animate-pulse`} />;
 
   return (
     <>
@@ -94,7 +91,7 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean; keepHis
 const PartyView: React.FC<Props> = ({ health, reloadHealth, player, onLibrary, active = true, keepHistory }) => (
   <div className="view-enter">
     {health === null && (
-      <div className="rounded-3xl border border-white/10 bg-white/5 px-5 sm:px-8 py-10 text-center">
+      <div className={`${CARD} px-5 sm:px-8 py-10 text-center`}>
         <p className="text-slate-100">Live radio needs the Docker container</p>
         <p className="mx-auto mt-1 max-w-md text-sm text-slate-400">
           So do listen links. Without it you can play files from this computer and keep playlists, on the Library tab.

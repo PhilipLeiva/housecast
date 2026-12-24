@@ -69,9 +69,7 @@ const Header: React.FC<HeaderProps> = ({ view, home, setView, hasConfirmedInstal
         <h1 className="text-4xl sm:text-5xl sm:whitespace-nowrap font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-400 via-fuchsia-400 to-emerald-400">
           Housecast
         </h1>
-        <p className="mt-2 text-sm sm:text-base text-slate-400">
-          Your music library and private radio.
-        </p>
+        <p className="mt-2 text-sm sm:text-base text-slate-400">Your music library and private radio.</p>
       </div>
       <div className="mt-4 lg:mt-0 flex flex-col items-center md:items-start lg:items-end gap-3">
         {container ? (
@@ -90,7 +88,7 @@ const Header: React.FC<HeaderProps> = ({ view, home, setView, hasConfirmedInstal
             className={`${CHIP} cursor-pointer transition-colors hover:border-amber-400/60 hover:bg-amber-500/15 hover:text-amber-300`}
           >
             <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
-            Setup Required
+            Setup required
           </button>
         )}
         <nav aria-label="More" className="grid grid-flow-col auto-cols-fr gap-1.5 w-full sm:flex sm:w-auto sm:gap-2">

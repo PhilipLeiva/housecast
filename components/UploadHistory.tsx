@@ -1,7 +1,8 @@
 import React from 'react';
 import { HiArrowUpTray, HiXMark } from 'react-icons/hi2';
 import { fileSize, type UploadEntry } from '../lib/uploads';
-import { button, ICON_BUTTON } from './ui';
+import FoldIcon from './FoldIcon';
+import { button, ICON_BUTTON, SMALL_FOLD } from './ui';
 
 const nameOf = (path: string) => path.split('/').pop()!;
 
@@ -10,7 +11,7 @@ const State: React.FC<{ entry: UploadEntry }> = ({ entry: { status, name, path, 
     return (
       <>
         <span className="text-red-400">Failed</span>
-        <span className="block text-red-300 [overflow-wrap:anywhere]">{reason} To try again, choose the file again in the Library.</span>
+        <span className="block text-red-400 [overflow-wrap:anywhere]">{reason} To try again, choose the file again in the Library.</span>
       </>
     );
   if (status === 'cancelled') return <>Stopped before all of it had arrived</>;
@@ -73,7 +74,9 @@ const UploadHistory: React.FC<{ entries: UploadEntry[]; onShow: (paths: string[]
               · {when}
             </p>
             <details className="mt-1">
-              <summary className="cursor-pointer select-none">Show the files</summary>
+              <summary className={SMALL_FOLD}>
+                <FoldIcon small /> Show the files
+              </summary>
               <ul className="mt-1 space-y-1">
                 {entries.map((e) => (
                   <li key={e.id} className="rounded-lg bg-black/20 px-3 py-1.5">

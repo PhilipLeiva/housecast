@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { HiChevronRight } from 'react-icons/hi2';
 import { BROWSERS, IS_DEMO } from '../../constants';
 import { isValidUserAgent } from '../../lib/args';
 import type { AppConfig, Theme } from '../../types';
@@ -8,6 +7,8 @@ import CookieFile from '../CookieFile';
 import Group from '../Group';
 import Segmented from '../Segmented';
 import Toggle from '../Toggle';
+import FoldIcon from '../FoldIcon';
+import Message from '../Message';
 import { button, CELL, FIELD, FOLD_SUMMARY } from '../ui';
 
 const TEMPLATE_VARIABLES = [
@@ -33,11 +34,10 @@ const THEME_OPTIONS = [
 
 const LABEL = 'block text-sm text-slate-100';
 const HINT = 'mt-1 text-xs text-slate-400';
-const CHIP = 'rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 transition hover:bg-white/20 cursor-pointer';
 
 /** Marks a setting that only changes the copyable command, not Run here, when connected to the container. */
 const CopyOnly: React.FC<{ show: boolean }> = ({ show }) =>
-  show ? <span className="ml-2 text-xs font-normal text-amber-400">copied command only</span> : null;
+  show ? <span className="ml-2 text-xs font-normal text-amber-300">copied command only</span> : null;
 
 interface SettingsViewProps {
   /** Served by the container: Run here exists and ignores the path and target settings. */
@@ -77,7 +77,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
     a.download = 'housecast-settings.json';
     a.click();
     URL.revokeObjectURL(url);
-    setShareMessage({ ok: true, text: 'Saved. The file has your options and paths, but not your API key or the current link.' });
+    setShareMessage({ ok: true, text: 'Saved. The file has your options and paths, but not the current link.' });
   };
 
   const upload = async (file: File | undefined) => {
@@ -91,8 +91,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({
     <div className="space-y-8 view-enter">
       {container && (
         <p className="px-5 sm:px-8 text-left text-sm text-slate-400">
-          <span className="text-emerald-300">You are connected to your container.</span> Run here uses its own yt-dlp and ffmpeg and saves
-          to <span className="font-mono text-slate-300 break-all">{downloadFolder ?? '/downloads'}</span>, so settings marked copied command
+          <span className="text-slate-200">You are connected to your container.</span> Run here uses its own yt-dlp and ffmpeg and saves to{' '}
+          <span className="font-mono text-slate-300 break-all">{downloadFolder ?? '/downloads'}</span>, so settings marked copied command
           only change just the command you copy.
         </p>
       )}
@@ -142,7 +142,13 @@ const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-xs text-slate-500">Start from</span>
             {TEMPLATE_PRESETS.map((p) => (
-              <button key={p.label} type="button" onClick={() => updateConfig('outputTemplate', p.value)} title={p.value} className={CHIP}>
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => updateConfig('outputTemplate', p.value)}
+                title={p.value}
+                className={button()}
+              >
                 {p.label}
               </button>
             ))}
@@ -155,7 +161,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 onClick={() => updateConfig('outputTemplate', config.outputTemplate + v.value)}
                 title={`Append ${v.value}`}
-                className={CHIP}
+                className={button()}
               >
                 {v.label}
               </button>
@@ -222,27 +228,24 @@ const SettingsView: React.FC<SettingsViewProps> = ({
             </p>
           )}
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <button type="button" onClick={() => updateConfig('userAgent', navigator.userAgent)} className={CHIP}>
+            <button type="button" onClick={() => updateConfig('userAgent', navigator.userAgent)} className={button()}>
               Use this browser&apos;s
             </button>
             {config.userAgent && (
-              <button type="button" onClick={() => updateConfig('userAgent', '')} className={CHIP}>
+              <button type="button" onClick={() => updateConfig('userAgent', '')} className={button()}>
                 Clear
               </button>
             )}
           </div>
         </div>
         {container && cookiesFile && <CookieFile canRefresh={cookieRefresh} />}
-        <details className="group/fixes">
+        <details>
           <summary className={FOLD_SUMMARY}>
             <span className="font-medium text-slate-200">Fixes for errors</span>
             <span className="ml-auto min-w-0 truncate text-slate-400">
               {[config.useQuickJS && 'QuickJS', config.enableRemoteSolvers && 'Remote solvers'].filter(Boolean).join(' · ') || 'Off'}
             </span>
-            <HiChevronRight
-              aria-hidden="true"
-              className="w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300 group-open/fixes:rotate-90"
-            />
+            <FoldIcon />
           </summary>
           <div className="px-5 sm:px-8 pb-3 divide-y divide-white/10">
             {container && (
@@ -290,14 +293,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({
                   />
                 </label>
               </div>
-              {shareMessage && (
-                <p
-                  role={shareMessage.ok ? 'status' : 'alert'}
-                  className={`mt-3 text-xs ${shareMessage.ok ? 'text-emerald-300' : 'text-red-400'}`}
-                >
-                  {shareMessage.text}
-                </p>
-              )}
+              <Message message={shareMessage} className="mt-3" />
             </div>
           )}
           {backup && <BackupPanel folder={backup.folder} exportText={exportText} />}

@@ -8,11 +8,10 @@ import { fileUrl, type FileInfo } from '../lib/runner';
 import type { PlaylistStore } from '../hooks/usePlaylists';
 import PlaylistPicker from './PlaylistPicker';
 import Thumb from './Thumb';
-import { button, ICON_BUTTON, iconButton } from './ui';
+import { button, ICON_BUTTON, iconButton, TILE } from './ui';
 
 /** How long the tick stays after a file was queued. */
 const ADDED_MS = 1500;
-const TILE = 'relative grid place-items-center w-11 h-11 shrink-0 overflow-hidden rounded-lg bg-slate-800';
 
 /** A title that already begins "Artist - " does not get the artist a second time. */
 const startsWithArtist = (title: string, artist: string) => {
@@ -122,7 +121,7 @@ const FileList: React.FC<Props> = ({ files, marked, player, playlists, onDelete 
                   }
                   className="group flex min-w-0 flex-[1_1_13rem] items-center gap-3 text-left cursor-pointer"
                 >
-                  <span className={TILE}>
+                  <span className={`${TILE} w-11 h-11`}>
                     <Thumb src={trackFromFile(f.path).artworkUrl} />
                     {/* Always shown on touch screens, where there is no hover to reveal it. */}
                     <span
@@ -136,7 +135,7 @@ const FileList: React.FC<Props> = ({ files, marked, player, playlists, onDelete 
                 </button>
               ) : (
                 <div className="flex min-w-0 flex-[1_1_13rem] items-center gap-3" title={f.path}>
-                  <span className={TILE}>
+                  <span className={`${TILE} w-11 h-11`}>
                     <HiDocument aria-hidden="true" className="w-4 h-4 text-slate-500" />
                   </span>
                   {text}
@@ -152,7 +151,7 @@ const FileList: React.FC<Props> = ({ files, marked, player, playlists, onDelete 
                     title={added === f.path ? 'Added to queue' : 'Add to queue'}
                     className={iconButton(added === f.path ? 'text-emerald-300' : undefined)}
                   >
-                    {added === f.path ? <HiCheck className="panel-swap w-5 h-5" /> : <HiPlus className="w-5 h-5" />}
+                    {added === f.path ? <HiCheck className="panel-swap w-4 h-4" /> : <HiPlus className="w-4 h-4" />}
                   </button>
                 )}
                 {media && playlists?.available && (
@@ -164,11 +163,11 @@ const FileList: React.FC<Props> = ({ files, marked, player, playlists, onDelete 
                     title="Add to playlist"
                     className={ICON_BUTTON}
                   >
-                    <HiQueueList className="w-5 h-5" />
+                    <HiQueueList className="w-4 h-4" />
                   </button>
                 )}
                 <a href={fileUrl(f.path)} download aria-label={`Download ${f.path}`} title="Download" className={ICON_BUTTON}>
-                  <HiArrowDownTray className="w-5 h-5" />
+                  <HiArrowDownTray className="w-4 h-4" />
                 </a>
                 {onDelete && (
                   <button
@@ -179,7 +178,7 @@ const FileList: React.FC<Props> = ({ files, marked, player, playlists, onDelete 
                     title="Move to trash"
                     className={ICON_BUTTON}
                   >
-                    <HiTrash className="w-5 h-5" />
+                    <HiTrash className="w-4 h-4" />
                   </button>
                 )}
               </span>
@@ -194,7 +193,7 @@ const FileList: React.FC<Props> = ({ files, marked, player, playlists, onDelete 
                     back by hand.
                   </span>
                   <button type="button" disabled={moving} onClick={() => move(f.path)} className={button('danger')}>
-                    {moving ? 'Moving...' : 'Move to trash'}
+                    {moving ? 'Moving…' : 'Move to trash'}
                   </button>
                   <button type="button" disabled={moving} onClick={() => setConfirming(null)} className={button('quiet')}>
                     Keep it

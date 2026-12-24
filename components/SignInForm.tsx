@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { login } from '../lib/runner';
-import { button, FIELD } from './ui';
+import { button, CARD, FIELD } from './ui';
 
 /** Shown in place of container features until the access token has been entered. */
 const SignInForm: React.FC<{ title: string; reload: () => void }> = ({ title, reload }) => {
@@ -17,7 +17,7 @@ const SignInForm: React.FC<{ title: string; reload: () => void }> = ({ title, re
   };
 
   return (
-    <form onSubmit={submit} className="mt-6 bg-slate-800/50 rounded-xl border border-slate-700 p-4 text-left">
+    <form onSubmit={submit} className={`mt-6 ${CARD} px-5 sm:px-8 py-5 text-left`}>
       <label htmlFor="auth-token" className="block text-xs font-semibold text-slate-200 mb-1">
         {title}
       </label>

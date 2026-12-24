@@ -34,7 +34,7 @@ import PlayerPanel, { type Panel } from './PlayerPanel';
 import QueueList from './QueueList';
 import SeekBar from './SeekBar';
 import TrackDetails from './TrackDetails';
-import { button } from './ui';
+import { button, iconButton } from './ui';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 const SKIP_SECONDS = 10;
@@ -44,8 +44,6 @@ const PANEL_EXIT_MS = 180;
 /** A little longer than the fade in index.css. */
 const FADE_MS = 1700;
 const BUTTON = `${button()} aria-expanded:bg-white aria-expanded:text-slate-900`;
-const ICON_BUTTON =
-  'relative shrink-0 p-1.5 rounded hover:bg-slate-700 cursor-pointer aria-expanded:bg-white aria-expanded:text-slate-900 disabled:opacity-30 disabled:cursor-default';
 
 /** Minimized: one row, two on a phone. Bar: the normal player. Full: covers the window. */
 type Size = 'mini' | 'bar' | 'full';
@@ -61,7 +59,7 @@ const IconButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { lab
     type="button"
     aria-label={label}
     title={label}
-    className={`${ICON_BUTTON} ${on ? 'text-emerald-400' : 'text-slate-300 hover:text-white'}`}
+    className={`relative ${iconButton(on ? 'text-emerald-400' : 'text-slate-300', 'w-8 h-8')} aria-expanded:bg-white aria-expanded:text-slate-900`}
     {...props}
   >
     {children}
@@ -327,7 +325,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   // The visible pill matches the other buttons; the real select lies invisibly over it, so the whole pill opens it.
   const speedSelect = (
     <label
-      className={`relative flex items-center gap-1.5 rounded-full bg-white/10 text-slate-200 hover:bg-white/20 cursor-pointer transition active:scale-95 focus-within:outline-2 focus-within:outline-emerald-400 ${full ? 'px-3.5 py-2' : 'px-3 py-1.5'}`}
+      className={`relative flex items-center gap-1.5 rounded-full bg-white/10 text-slate-200 hover:bg-white/20 cursor-pointer transition active:scale-95 focus-within:outline-2 focus-within:outline-emerald-300 ${full ? 'px-3.5 py-2' : 'px-3 py-1.5'}`}
     >
       Speed
       <span aria-hidden="true" className="tabular-nums">
@@ -454,11 +452,11 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
           )}
           <div className={`flex items-center gap-3 ${mini ? 'flex-wrap sm:flex-nowrap' : 'mb-2'} ${full ? 'h-14 px-5 sm:px-0' : ''}`}>
             {cover ? null : picture ? (
-              <img src={picture.src} alt="" className={`${mini ? 'w-9 h-9' : 'w-14 h-14'} shrink-0 rounded object-cover bg-black`} />
+              <img src={picture.src} alt="" className={`${mini ? 'w-9 h-9' : 'w-14 h-14'} shrink-0 rounded-lg object-cover bg-black`} />
             ) : (
               <span
                 aria-hidden="true"
-                className={`${mini ? 'w-9 h-9' : 'w-14 h-14'} shrink-0 rounded bg-slate-800 flex items-center justify-center text-slate-500`}
+                className={`${mini ? 'w-9 h-9' : 'w-14 h-14'} shrink-0 rounded-lg bg-white/10 flex items-center justify-center text-slate-500`}
               >
                 <HiMusicalNote className={mini ? 'w-4 h-4' : 'w-6 h-6'} />
               </span>
@@ -554,7 +552,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
             <audio {...mediaProps} className={size === 'bar' ? 'w-full' : 'hidden'} />
           )}
           {failedSrc === src && (
-            <div role="alert" className="mt-2 text-yellow-400">
+            <div role="alert" className="mt-2 text-amber-300">
               {playingConverted ? (
                 <p>Even the converted copy would not play here.</p>
               ) : (
@@ -564,7 +562,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
                 <p className="mt-1 flex flex-wrap items-center gap-2">
                   {convert.status?.state === 'running' ? (
                     <>
-                      <span aria-live="polite">Converting so it plays here... {convert.status.percent}%</span>
+                      <span aria-live="polite">Converting so it plays here… {convert.status.percent}%</span>
                       <button type="button" onClick={convert.cancel} className={BUTTON}>
                         Cancel
                       </button>

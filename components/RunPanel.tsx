@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { RunRecord } from '../lib/history';
-import { HiArrowDownTray, HiChevronRight, HiStop } from 'react-icons/hi2';
+import { HiArrowDownTray, HiStop } from 'react-icons/hi2';
 import type { CommandConfig } from '../types';
 import { looksLikePlaylist } from '../lib/args';
 import { keptFiles, needsLoginHint, runStage, ytDlpAgeDays } from '../lib/progress';
@@ -12,12 +12,13 @@ import SaveAsPlaylist from './SaveAsPlaylist';
 import SignInForm from './SignInForm';
 import { serverStorage } from '../lib/playlistStore';
 import { usePlaylists } from '../hooks/usePlaylists';
-import { button } from './ui';
+import { button, CARD, FOLD_SUMMARY } from './ui';
 import { loadUseCookies, saveUseCookies } from '../lib/cookiesPref';
+import FoldIcon from './FoldIcon';
 import RefreshCookies from './RefreshCookies';
 
 const STATUS_STYLE: Record<JobStatus, string> = {
-  running: 'text-yellow-400',
+  running: 'text-slate-200',
   done: 'text-green-400',
   failed: 'text-red-400',
   cancelled: 'text-slate-400',
@@ -26,9 +27,6 @@ const STATUS_TEXT: Record<JobStatus, string> = { running: 'Downloading', done: '
 
 /** Folded rows at the foot of the card, like Locations in the copy view. */
 const ROW = 'border-t border-white/10 text-left';
-const SUMMARY =
-  'flex items-center gap-3 px-5 sm:px-8 py-4 text-sm cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400';
-const CHEVRON = 'w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300';
 
 const OLD_YTDLP_DAYS = 90;
 
@@ -125,7 +123,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
   const downloadAgain = () => void job.again?.();
   return (
     <>
-      <div ref={panelRef} className="overflow-hidden rounded-3xl border border-white/10 bg-white/5">
+      <div ref={panelRef} className={`overflow-hidden ${CARD}`}>
         <div className="px-5 sm:px-8 py-8 sm:py-10 text-center">
           {running ? (
             <div className="mx-auto max-w-md">
@@ -145,7 +143,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
                     ]
                       .filter(Boolean)
                       .join(' · ')
-                  : 'Starting...'}
+                  : 'Starting…'}
               </p>
               <button onClick={() => jobId && cancelJob(jobId)} className={`mt-6 ${button('secondary', 'md')}`}>
                 <HiStop className="w-4 h-4" /> Cancel
@@ -257,11 +255,11 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
           </div>
         )}
         {lines.length > 0 && (
-          <details key={`${jobId}-${status}`} open={status === 'failed'} className={`${ROW} group/log`}>
-            <summary className={SUMMARY}>
+          <details key={`${jobId}-${status}`} open={status === 'failed'} className={ROW}>
+            <summary className={FOLD_SUMMARY}>
               <span className="font-medium text-slate-200">Log</span>
               <span className="ml-auto text-slate-400">{lines.length} lines</span>
-              <HiChevronRight aria-hidden="true" className={`${CHEVRON} group-open/log:rotate-90`} />
+              <FoldIcon />
             </summary>
             <pre
               role="log"
@@ -274,11 +272,11 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
           </details>
         )}
         {past.length > 0 && (
-          <details className={`${ROW} group/past`}>
-            <summary className={SUMMARY}>
+          <details className={ROW}>
+            <summary className={FOLD_SUMMARY}>
               <span className="font-medium text-slate-200">Past runs</span>
               <span className="ml-auto text-slate-400">{past.length}</span>
-              <HiChevronRight aria-hidden="true" className={`${CHEVRON} group-open/past:rotate-90`} />
+              <FoldIcon />
             </summary>
             <ul className="px-5 sm:px-8 pb-4 max-h-60 overflow-auto panel-scroll divide-y divide-white/10">
               {past.map((j) => (

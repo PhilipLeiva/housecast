@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { HiArrowDownTray, HiArrowUp, HiChevronRight } from 'react-icons/hi2';
+import { HiArrowDownTray, HiArrowUp } from 'react-icons/hi2';
 import type { PartyRoom } from '../hooks/useParty';
 import { isLink, MESSAGE_MAX, REQUEST_MAX, type PartyCommand, type RequestState, type SongRequest } from '../lib/party';
 import type { Playlist } from '../lib/playlists';
 import Chat from './Chat';
 import Toggle from './Toggle';
-import { button, FIELD } from './ui';
+import FoldIcon from './FoldIcon';
+import { button, CARD, CARD_TITLE, FIELD, FOLD_SUMMARY, PART_TITLE } from './ui';
 
 const STATE: Record<RequestState, string> = {
   waiting: '',
-  downloading: 'Downloading...',
+  downloading: 'Downloading…',
   added: 'Added',
   declined: 'Declined',
   failed: 'The download failed. Try another title or link.',
@@ -70,9 +71,6 @@ interface Props {
 
 /** The host's side of the listener page: who is there, the chat, and song requests to approve. */
 const SECTION = 'border-t border-white/10 px-5 sm:px-8 py-5 space-y-3';
-const HEADING = 'font-semibold text-slate-100';
-const SUMMARY =
-  'flex items-center gap-3 px-5 sm:px-8 py-4 text-sm cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400';
 
 const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSource }) => {
   const { status, error, send } = room;
@@ -93,21 +91,18 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSo
   const lines = settings.chat ? status.messages : status.messages.filter((m) => m.kind === 'rating');
 
   return (
-    <section aria-label="Listeners" className="overflow-hidden rounded-3xl border border-white/10 bg-white/5 text-left">
+    <section aria-label="Listeners" className={`overflow-hidden ${CARD} text-left`}>
       <div className="px-5 sm:px-8 pt-6 pb-5">
-        <h3 className="text-xl font-bold tracking-tight text-white">Listeners</h3>
+        <h3 className={CARD_TITLE}>Listeners</h3>
         <p dir="auto" className="mt-1 text-sm text-slate-400 break-words">
           {here.length ? `On the page now: ${here.join(', ')}` : 'Nobody has the listen page open.'}
         </p>
       </div>
-      <details className="group/page border-t border-white/10">
-        <summary className={SUMMARY}>
+      <details className="border-t border-white/10">
+        <summary className={FOLD_SUMMARY}>
           <span className="shrink-0 font-medium text-slate-200">Listener page</span>
           <span className="ml-auto min-w-0 truncate text-slate-400">{on.length ? on.join(' · ') : 'Player only'}</span>
-          <HiChevronRight
-            aria-hidden="true"
-            className="w-4 h-4 shrink-0 text-slate-400 transition-transform duration-300 group-open/page:rotate-90"
-          />
+          <FoldIcon />
         </summary>
         <div className="px-5 sm:px-8 pb-3 divide-y divide-white/10">
           <Toggle label="Chat" description="Listeners write one-line messages" checked={settings.chat} onChange={(chat) => set({ chat })} />
@@ -134,7 +129,7 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSo
 
       {(settings.requests || open.length > 0) && (
         <div className={SECTION}>
-          <h4 className={HEADING}>
+          <h4 className={PART_TITLE}>
             Requests <span className="font-normal text-slate-400">{open.length}</span>
           </h4>
           {open.length === 0 && <p className="text-sm text-slate-400">No requests yet. Nothing is downloaded until you approve it here.</p>}
@@ -166,7 +161,7 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSo
 
       {(settings.chat || lines.length > 0) && (
         <div className={SECTION}>
-          <h4 className={HEADING}>{settings.chat ? 'Chat' : 'Likes'}</h4>
+          <h4 className={PART_TITLE}>{settings.chat ? 'Chat' : 'Likes'}</h4>
           {lines.length > 0 && <Chat messages={lines} onRemove={(id) => void send({ action: 'delete', id })} />}
           {settings.chat && (
             <form

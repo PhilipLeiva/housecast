@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { askCookieRefresh, getCookieRefresh } from '../lib/runner';
-import { button } from './ui';
+import { button, TEXT } from './ui';
 
 const POLL_MS = 1000;
 const GIVE_UP_MS = 120_000;
@@ -45,7 +45,7 @@ const RefreshCookies: React.FC<{ onRefreshed?: () => void }> = ({ onRefreshed })
       <button type="button" onClick={() => void refresh()} disabled={state.busy} className={button()}>
         {state.busy ? 'Refreshing…' : 'Refresh cookies'}
       </button>
-      <span role="status" className={`min-w-0 text-xs ${state.ok ? 'text-emerald-300' : 'text-amber-300'}`}>
+      <span role="status" className={`min-w-0 text-xs ${state.ok ? TEXT.ok : TEXT.warn}`}>
         {state.message}
       </span>
     </div>

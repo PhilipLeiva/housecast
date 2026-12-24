@@ -1,5 +1,7 @@
 import React from 'react';
 import type { StreamStatus } from '../lib/runner';
+import FoldIcon from './FoldIcon';
+import { SMALL_FOLD } from './ui';
 
 const LOOK = {
   starting: ['bg-slate-500', 'Starting'],
@@ -39,7 +41,10 @@ const StreamHealth: React.FC<{ health: StreamStatus['health'] }> = ({ health }) 
       {problems.length === 1 && problems[0].times === 1 && <p className="break-words">{last}</p>}
       {(problems.length > 1 || problems[0]?.times > 1) && (
         <details>
-          <summary className="cursor-pointer break-words">{last}</summary>
+          <summary className={SMALL_FOLD}>
+            <FoldIcon small />
+            <span className="min-w-0 break-words">{last}</span>
+          </summary>
           <ul aria-label="Problems in this show" className="mt-1 space-y-0.5 pl-4 text-slate-500">
             {problems.map((p) => (
               <li key={p.text} className="break-words">

@@ -102,10 +102,12 @@ const LinkPreview: React.FC<Props> = ({ url, allowed, onAllow, onStop }) => {
       ref={target}
       tabIndex={-1}
       aria-labelledby={heading}
-      className="text-left rounded-xl border border-amber-500/40 bg-slate-800/50 p-4 space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+      className="text-left rounded-2xl border border-amber-400/40 bg-white/5 p-4 space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
     >
       <div className="text-sm text-slate-300 space-y-1">
-        <p id={heading} className="font-semibold text-amber-400">This loads {site}&apos;s own player</p>
+        <p id={heading} className="font-semibold text-amber-300">
+          This loads {site}&apos;s own player
+        </p>
         <p>
           {site} will see your IP address and which link you are looking at{embed.needsOrigin ? ', and the address of this app' : ''}. Its
           scripts run inside the player, and it may set cookies.

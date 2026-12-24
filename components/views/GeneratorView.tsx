@@ -18,7 +18,7 @@ import Segmented from '../Segmented';
 import type { Health } from '../../lib/runner';
 import TargetEnvironment from '../TargetEnvironment';
 import TerminalOutput from '../TerminalOutput';
-import { button, iconButton } from '../ui';
+import { button, CARD, iconButton } from '../ui';
 
 const PLACEHOLDER_EXAMPLES = ['video', 'song', 'lecture', 'podcast', 'talk', 'playlist'];
 const FORMATS = [
@@ -182,7 +182,7 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
         />
       </div>
 
-      <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/5">
+      <div className={`overflow-hidden ${CARD}`}>
         <div className="px-3 sm:px-8 pt-5 sm:pt-8 pb-4 sm:pb-6 text-center">
           <Segmented
             label="What to download"
@@ -211,7 +211,7 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
       <section aria-label="Download">
         <ModeNotice health={health} mode={config.downloadMode} onMode={(m) => updateConfig('downloadMode', m)} />
         {showCommand && (
-          <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/5">
+          <div className={`overflow-hidden ${CARD}`}>
             <div className="px-3 sm:px-8 pt-5 sm:pt-8">
               <TargetEnvironment os={os} terminal={terminal} setTarget={setTarget} />
             </div>

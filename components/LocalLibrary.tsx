@@ -8,7 +8,7 @@ import { matchesSearch, searchNote } from '../lib/search';
 import PlaylistPicker from './PlaylistPicker';
 import PlaylistSection from './PlaylistSection';
 import SearchField from './SearchField';
-import { button, ICON_BUTTON } from './ui';
+import { button, CARD, ICON_BUTTON, TILE } from './ui';
 
 /** Without the container: play files from this computer, with playlists kept in this browser. */
 const LocalLibrary: React.FC<{ local: LocalFiles; player: Player }> = ({ local, player }) => {
@@ -38,14 +38,14 @@ const LocalLibrary: React.FC<{ local: LocalFiles; player: Player }> = ({ local, 
         setOver(false);
         setSkipped(add([...e.dataTransfer.files]));
       }}
-      className={`mt-6 rounded-xl border p-4 text-left ${over ? 'border-emerald-400 bg-emerald-400/10' : 'border-slate-700 bg-slate-800/50'}`}
+      className={`mt-6 ${CARD} p-4 sm:px-6 text-left transition-shadow ${over ? 'ring-2 ring-emerald-400' : ''}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-slate-400">
           <span className="font-semibold text-slate-200">Play your files</span> · choose or drop audio and video from this computer. Nothing
           is uploaded.
         </p>
-        <label className={`${button('secondary', 'md')} focus-within:outline-2 focus-within:outline-emerald-400`}>
+        <label className={button('secondary', 'md')}>
           Open files
           <input
             type="file"
@@ -61,7 +61,7 @@ const LocalLibrary: React.FC<{ local: LocalFiles; player: Player }> = ({ local, 
         </label>
       </div>
       {skipped > 0 && (
-        <p role="status" className="mt-2 text-xs text-yellow-400">
+        <p role="status" className="mt-2 text-xs text-amber-300">
           {skipped} {skipped === 1 ? 'file is' : 'files are'} not a playable type.
         </p>
       )}
@@ -85,7 +85,7 @@ const LocalLibrary: React.FC<{ local: LocalFiles; player: Player }> = ({ local, 
                 onClick={() => player.play(shown.map(trackFromLocal), i)}
                 className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer"
               >
-                <span className="grid place-items-center w-9 h-9 shrink-0 rounded-lg bg-slate-800">
+                <span className={`${TILE} w-11 h-11`}>
                   <HiPlay aria-hidden="true" className="w-4 h-4 text-white" />
                 </span>
                 <span className="min-w-0 line-clamp-2 break-words text-sm text-slate-200">{f.path}</span>
@@ -97,7 +97,7 @@ const LocalLibrary: React.FC<{ local: LocalFiles; player: Player }> = ({ local, 
                 onClick={() => player.enqueue(trackFromLocal(f))}
                 className={ICON_BUTTON}
               >
-                <HiPlus className="w-5 h-5" />
+                <HiPlus className="w-4 h-4" />
               </button>
               {playlists.available && (
                 <button
@@ -108,7 +108,7 @@ const LocalLibrary: React.FC<{ local: LocalFiles; player: Player }> = ({ local, 
                   onClick={() => setPicking(picking === f.path ? null : f.path)}
                   className={ICON_BUTTON}
                 >
-                  <HiQueueList className="w-5 h-5" />
+                  <HiQueueList className="w-4 h-4" />
                 </button>
               )}
               {picking === f.path && <PlaylistPicker path={f.path} store={playlists} />}

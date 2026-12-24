@@ -15,7 +15,7 @@ import LocalLibrary from '../LocalLibrary';
 import SearchField from '../SearchField';
 import SignInForm from '../SignInForm';
 import UploadPanel from '../UploadPanel';
-import { button } from '../ui';
+import { button, CARD, SECTION_TITLE } from '../ui';
 
 interface Props {
   /** undefined while checking; null when there is no container server. */
@@ -111,7 +111,7 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'jobStatus'
       className={`min-h-80 rounded-3xl text-left transition-shadow ${over ? 'ring-2 ring-emerald-400 ring-offset-8 ring-offset-transparent' : ''}`}
     >
       <div className="mb-3 flex items-center justify-between gap-3 px-1">
-        <h2 id="library-heading" className="text-lg font-semibold text-sky-400">
+        <h2 id="library-heading" className={SECTION_TITLE}>
           Library {ok !== null && <span className="font-normal text-slate-400">{total.toLocaleString()}</span>}
         </h2>
         <button type="button" onClick={() => input.current?.click()} className={button('secondary', 'md')}>
@@ -132,7 +132,7 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'jobStatus'
         />
       </div>
       {folders && (
-        <p role="alert" className="mb-3 px-1 text-sm text-yellow-400">
+        <p role="alert" className="mb-3 px-1 text-sm text-amber-300">
           Folders cannot be added. Open the folder and choose the files in it.
         </p>
       )}
@@ -150,11 +150,9 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'jobStatus'
           Showing the newest {files.length.toLocaleString()} of {total.toLocaleString()} files.
         </p>
       )}
-      {ok === null && (
-        <div role="status" aria-label="Loading" className="h-72 rounded-3xl border border-white/10 bg-white/5 motion-safe:animate-pulse" />
-      )}
+      {ok === null && <div role="status" aria-label="Loading" className={`h-72 ${CARD} motion-safe:animate-pulse`} />}
       {ok && files.length === 0 && (
-        <div className="rounded-3xl border border-white/10 bg-white/5 px-5 sm:px-8 py-10 text-center">
+        <div className={`${CARD} px-5 sm:px-8 py-10 text-center`}>
           <p className="text-slate-100">Your library is empty</p>
           <p className="mt-1 text-sm text-slate-400">Add music and videos from this computer, or download some.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">

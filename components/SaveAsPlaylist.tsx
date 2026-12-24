@@ -9,7 +9,7 @@ const SaveAsPlaylist: React.FC<{ files: string[]; store: PlaylistStore }> = ({ f
   const [saved, setSaved] = useState('');
   if (saved)
     return (
-      <p role="status" className="mt-3 text-xs text-emerald-300">
+      <p role="status" className="mt-3 text-xs text-green-400">
         Saved as the playlist "{saved}".
       </p>
     );

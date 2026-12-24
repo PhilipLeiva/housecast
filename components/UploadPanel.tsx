@@ -3,7 +3,7 @@ import { HiXMark } from 'react-icons/hi2';
 import type { Upload, Uploads } from '../hooks/useUploads';
 import { useRowBatches } from '../hooks/useRowBatches';
 import { fileSize } from '../lib/uploads';
-import { button, ICON_BUTTON } from './ui';
+import { button, CARD, ICON_BUTTON } from './ui';
 
 const nameOf = (path: string) => path.split('/').pop()!;
 const files = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'file' : 'files'}`;
@@ -56,7 +56,7 @@ const UploadPanel: React.FC<{ uploads: Uploads }> = ({ uploads }) => {
     count('cancelled') && `${count('cancelled').toLocaleString()} cancelled`,
   ].filter(Boolean);
   return (
-    <section aria-label="Uploads" className="mb-4 rounded-3xl border border-white/10 bg-white/5 px-4 sm:px-6 py-4">
+    <section aria-label="Uploads" className={`mb-4 ${CARD} px-4 sm:px-6 py-4`}>
       <div className="flex items-center gap-3">
         <p role="status" className="min-w-0 flex-1 text-sm text-slate-100">
           {active ? `Uploading, ${files(left)} to go` : said.join(', ')}
