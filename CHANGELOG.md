@@ -52,7 +52,6 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - Notes tab: the same grouped style. Your notes fill one card, with whether they are saved at its foot; the links found in them follow as a list, each with its state and larger Use and Run here buttons.
 
 ### Fixed
-- On an iPhone, the player moves down to close the gap Safari could leave under it after scrolling.
 - Radio apps such as VLC show the song title from the start of a show; before, it could be missing until the next track.
 - A file that cannot be read while it is sent no longer stops the server, and a live show with it.
 - After an update, a tab that was still open gets a clear error for an old file instead of a page in its place.
