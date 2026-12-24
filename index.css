@@ -22,8 +22,8 @@ body {
   background-color: color-mix(in srgb, var(--cover-c1) 40%, #1e152e);
 }
 
-/* The full-window player does not scroll, so no room is kept beside it for a scrollbar. */
-html:has(.player-full) {
+/* The full-window player and its panel cover everything, so no room is kept beside them for a scrollbar. */
+html:has(.player-full, .player-panel) {
   scrollbar-gutter: auto;
 }
 

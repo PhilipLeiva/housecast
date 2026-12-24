@@ -224,15 +224,16 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
 
   const covering = size === 'full' && Boolean(current);
   const panelOpen = Boolean(current) && panel !== null && !closing;
-  // While the player covers the window: no scrolling behind it.
+  // While the player or its panel covers the window: no scrolling behind it.
+  const hidesPage = covering || panelOpen;
   useEffect(() => {
-    if (!covering) return;
+    if (!hidesPage) return;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = overflow;
     };
-  }, [covering]);
+  }, [hidesPage]);
   // Escape closes the panel first, then leaves the full window.
   useEffect(() => {
     if (!covering && !panelOpen) return;
@@ -245,8 +246,8 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
-  // The full window covers the page, so the strip behind a phone's status bar takes its color.
-  const covered = size === 'full' && Boolean(current);
+  // The full window and the panel cover the page, so the strip behind a phone's status bar takes their color.
+  const covered = covering || panelOpen;
   useEffect(syncStripColor, [covered, palette]);
 
   if (!current) return null;
@@ -381,7 +382,6 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
           hasDetails={Boolean(file)}
           hasLyrics={Boolean(lyrics)}
           closing={closing}
-          sheet={full}
           onPanel={showPanel}
           onClose={closePanel}
         >
@@ -471,14 +471,6 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
             {mini && (
               // On a phone a row of their own, under the title.
               <div className="order-last flex w-full items-center justify-between sm:order-none sm:w-auto sm:justify-start">
-                <IconButton
-                  label={`Shuffle: ${queue.unshuffled ? 'on' : 'off'}`}
-                  on={Boolean(queue.unshuffled)}
-                  aria-pressed={Boolean(queue.unshuffled)}
-                  onClick={player.toggleShuffle}
-                >
-                  <HiArrowsRightLeft className="w-4 h-4" />
-                </IconButton>
                 <IconButton label="Previous" onClick={() => goTo(previous)} disabled={previous === null}>
                   <HiBackward className="w-4 h-4" />
                 </IconButton>
@@ -487,6 +479,14 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
                 </IconButton>
                 <IconButton label="Next" onClick={() => goTo(next)} disabled={next === null}>
                   <HiForward className="w-4 h-4" />
+                </IconButton>
+                <IconButton
+                  label={`Shuffle: ${queue.unshuffled ? 'on' : 'off'}`}
+                  on={Boolean(queue.unshuffled)}
+                  aria-pressed={Boolean(queue.unshuffled)}
+                  onClick={player.toggleShuffle}
+                >
+                  <HiArrowsRightLeft className="w-4 h-4" />
                 </IconButton>
                 <IconButton label={`Repeat: ${repeat}`} on={repeat !== 'off'} onClick={player.cycleRepeat}>
                   <HiArrowPath className="w-4 h-4" />

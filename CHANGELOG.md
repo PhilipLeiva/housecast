@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Changed
+- The queue, lyrics and details of the player fill the whole screen, instead of a panel over part of it.
 - The minimized player also has shuffle, repeat, details and queue buttons; the queue and details open over it. On a phone its buttons sit in a row under the title.
 - The player has the colors of its cover, or of the open tab when there is no cover, instead of a dark blue background.
 

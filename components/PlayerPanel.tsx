@@ -10,8 +10,6 @@ interface Props {
   hasLyrics: boolean;
   /** Leaving: plays the exit animation before the parent removes the panel. */
   closing: boolean;
-  /** Over the full-window player it is a bottom sheet; otherwise it sits on top of the bar. */
-  sheet: boolean;
   onPanel: (panel: Panel) => void;
   onClose: () => void;
   children: React.ReactNode;
@@ -20,8 +18,8 @@ interface Props {
 const TAB =
   'relative z-10 flex-1 rounded-full px-4 py-1.5 text-xs font-medium cursor-pointer transition-colors duration-200 text-slate-400 hover:text-slate-200 aria-selected:text-slate-900';
 
-/** The drawer holding the queue and the track details, with a switch between the two. */
-const PlayerPanel: React.FC<Props> = ({ panel, hasDetails, hasLyrics, closing, sheet, onPanel, onClose, children }) => {
+/** The queue, lyrics and track details over the whole window, with a switch between them. */
+const PlayerPanel: React.FC<Props> = ({ panel, hasDetails, hasLyrics, closing, onPanel, onClose, children }) => {
   const tabs: { id: Panel; label: string }[] = [
     { id: 'queue', label: 'Up next' },
     ...(hasLyrics ? [{ id: 'lyrics' as const, label: 'Lyrics' }] : []),
@@ -32,21 +30,10 @@ const PlayerPanel: React.FC<Props> = ({ panel, hasDetails, hasLyrics, closing, s
     tabs.findIndex((t) => t.id === panel),
   );
   return (
-    <>
-      {sheet && (
-        <div
-          aria-hidden="true"
-          onClick={onClose}
-          className={`absolute inset-0 z-10 bg-black/60 ${closing ? 'panel-fade-out' : 'panel-fade-in'}`}
-        />
-      )}
-      <div
-        className={`flex flex-col min-h-0 ${closing ? 'panel-out pointer-events-none' : 'panel-in'} ${
-          sheet
-            ? 'absolute inset-x-0 bottom-0 z-20 mx-auto max-w-lg max-h-[82%] rounded-t-3xl border border-b-0 border-white/10 bg-slate-900 shadow-2xl shadow-black/60'
-            : 'mx-auto w-full max-w-4xl max-h-[min(28rem,55vh)] border-b border-white/5'
-        }`}
-      >
+    <div
+      className={`player-panel fixed inset-0 z-20 flex justify-center bg-slate-900 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${closing ? 'panel-out pointer-events-none' : 'panel-in'}`}
+    >
+      <div className="flex w-full max-w-4xl min-h-0 flex-col">
         <div className="flex items-center gap-2 px-4 pt-3 pb-2">
           <div
             role="tablist"
@@ -78,11 +65,11 @@ const PlayerPanel: React.FC<Props> = ({ panel, hasDetails, hasLyrics, closing, s
           </button>
         </div>
         {/* Keyed so that switching tabs slides the new content in. */}
-        <div key={panel} role="tabpanel" className="panel-swap flex flex-col min-h-0">
+        <div key={panel} role="tabpanel" className="panel-swap flex flex-1 flex-col min-h-0">
           {children}
         </div>
       </div>
-    </>
+    </div>
   );
 };
 
