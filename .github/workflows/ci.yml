@@ -30,6 +30,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
+      # The tests of the radio, tags, uploads and pictures run the real ffmpeg, and skip themselves without it.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: npm test
 
   # With and without the download plugin: both are ways to install the app.
