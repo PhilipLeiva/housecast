@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import Footer from './components/Footer';
 import type { PreviewSite } from './components/LinkPreview';
 import Header, { type MainView, type View } from './components/Header';
-import { pageScroller } from './lib/pageScroller';
 import PlayerBar from './components/PlayerBar';
 import GeneratorView from './components/views/GeneratorView';
 import HelpView from './components/views/HelpView';
@@ -40,7 +39,7 @@ const App = () => {
   const showFiles = (paths: string[]) => {
     show('library');
     setShownFiles(paths);
-    (pageScroller() ?? window).scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
   };
   const { settings, config, updateConfig, setTarget, reset, exportText, importFrom } = useSettings();
   const { os, terminal } = settings;
@@ -78,11 +77,11 @@ const App = () => {
 
   return (
     <div
-      className={`app-shell min-h-screen flex flex-col bg-zinc-900 ${resolvedTheme === 'dark' ? 'bg-gradient-to-br from-violet-950/25 via-violet-950/25 to-violet-600/25' : 'bg-gradient-to-br from-violet-950 via-violet-950 to-violet-600'} text-violet-100 font-sans selection:bg-blue-500/30`}
+      className={`min-h-screen flex flex-col bg-zinc-900 ${resolvedTheme === 'dark' ? 'bg-gradient-to-br from-violet-950/25 via-violet-950/25 to-violet-600/25' : 'bg-gradient-to-br from-violet-950 via-violet-950 to-violet-600'} text-violet-100 font-sans selection:bg-blue-500/30`}
     >
       {/* The colors of the open tab, or of the cover on air while the Party tab shows a live show (hooks/useCoverTint.ts). */}
       <div aria-hidden="true" className={`cover-backdrop ${resolvedTheme === 'dark' ? 'cover-dim' : ''}`} />
-      <div className="app-scroll relative w-full flex-1 max-w-4xl mx-auto px-4 py-6 sm:py-12 md:py-20">
+      <div className="relative w-full flex-1 max-w-4xl mx-auto px-4 py-6 sm:py-12 md:py-20">
         <Header view={view} home={home} setView={show} hasConfirmedInstall={config.hasConfirmedInstall} container={container} />
         <main className="cover-tint">
           {view === 'help' && (

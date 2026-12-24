@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { pageScroller } from '../lib/pageScroller';
 
 /** Rows drawn at first, and added each time the end of the list comes near: thousands at once would make the page slow. */
 const BATCH = 100;
@@ -17,7 +16,6 @@ export const useRowBatches = (count: number) => {
     const el = moreRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver((seen) => seen.some((e) => e.isIntersecting) && setRows((n) => n + BATCH), {
-      root: pageScroller(), // the margin only counts for the box that scrolls
       rootMargin: '800px 0px',
     });
     observer.observe(el);

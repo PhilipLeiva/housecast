@@ -27,30 +27,6 @@ html:has(.player-full, .player-panel) {
   scrollbar-gutter: auto;
 }
 
-/*
- * iPhone only: the page stays still and its content scrolls inside it, so Safari never folds its address bar away.
- * Folded, it leaves a strip below what counts as the screen, where the page shows but the pinned player cannot go.
- */
-@supports (-webkit-touch-callout: none) {
-  @media (pointer: coarse) and (max-width: 639px), (pointer: coarse) and (max-height: 500px) {
-    html,
-    body {
-      overflow: hidden;
-    }
-
-    .app-shell {
-      height: 100dvh;
-      min-height: 0;
-    }
-
-    .app-scroll {
-      min-height: 0;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-    }
-  }
-}
-
 @layer utilities {
   @keyframes shimmer {
     from {

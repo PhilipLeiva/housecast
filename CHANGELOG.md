@@ -4,9 +4,6 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ## [Unreleased]
 
-### Fixed
-- On an iPhone, the content now scrolls inside the page, which is meant to stop the player floating above a strip of the page. The gap has still been seen since.
-
 ### Changed
 - The normal-size player has the app's own round buttons instead of the browser's gray bar and worded pills, the position in the track as a ring around play (drag or tap it to seek), a large cover beside them, and takes much less of a phone screen. On a computer it and the full window have a volume slider, which is remembered. Video keeps the browser's controls on the picture.
 - One look for the same things on every tab: icon buttons, folded rows, titles, cards, cover squares, and the colors of warnings, errors and successes. Keyboard focus shows on every button.

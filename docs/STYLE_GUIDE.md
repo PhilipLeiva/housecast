@@ -108,7 +108,6 @@ The icon is `w-4 h-4` in rows and `w-5 h-5` for a lone close button. Icons are f
 - **Text fields, text areas, drop-downs:** `FIELD` with `px-3 py-2 text-sm`; `px-4 py-3 text-base` for the main one of a card. An invalid one has `aria-invalid` and its reason under it.
 - **Search:** `SearchField`.
 - **Position in a track:** `SeekBar`; in the normal-size player `RingPlayButton`, a ring around play like the listener page's, which the host can drag.
-- **Scrolling the page from code:** `pageScroller() ?? window` (`lib/pageScroller.ts`): on an iPhone the window itself never scrolls.
 - **On or off:** `Toggle`, a row with a switch. It acts at once, with no Save.
 - **One of a few:** `Segmented`. More than five, or long names: a drop-down.
 - **Ticking several, then acting on them:** native checkboxes with `accent-emerald-500`, as in Add tracks. Nowhere else.
