@@ -2,7 +2,7 @@
 import { execFile } from 'node:child_process';
 import { yieldToStream } from './priority.ts';
 
-const DRAW_MS = 10_000;
+const DRAW_MS = 20_000;
 /** A tiny file can claim a huge picture; ffmpeg refuses to draw anything larger than this. */
 const MAX_PIXELS = 40_000_000;
 
@@ -24,7 +24,8 @@ export const drawThumb = (ffmpeg: string, image: Buffer): Promise<Buffer> =>
     const output = ['-frames:v', '1', '-vf', size, '-q:v', '4', '-pix_fmt', 'yuvj420p', '-map_metadata', '-1', '-f', 'mjpeg', 'pipe:1'];
     const child = execFile(
       ffmpeg,
-      ['-v', 'error', ...input, ...output],
+      // One thread: starting one for every core takes longer than the picture, many times longer at low priority.
+      ['-v', 'error', '-threads', '1', '-filter_threads', '1', ...input, '-threads', '1', ...output],
       { timeout: DRAW_MS, maxBuffer: 1024 * 1024, encoding: 'buffer' },
       (err, out) => (err || !out.length ? fail(err ?? new Error('No picture')) : ok(out)),
     );
