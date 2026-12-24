@@ -459,6 +459,7 @@ Test gotchas:
 
 - A new request made when a view opens shifts the call order in UI tests that read `fetch` calls by index. Answer by URL in new tests.
 - A size limit has to hold at every layer: send a maximum-size value through the real route, not only through the validator.
+- Tests that need ffmpeg (radio, tags, uploads, pictures) skip themselves without it, so look at the number skipped. CI installs Ubuntu's (8.x; the image has Debian's 5.1), so that they run there too. ffmpeg versions differ in how much sound they read before they connect to Icecast, from nothing to 5 seconds: let a test wait for what it needs, never count on a time.
 - The tag tests run real ffmpeg and are the slow ones. While working, run the files you touched (`npx vitest run tests/ui.test.tsx`), then `npm test` before pushing.
 - Tests use half the cores and get 30 seconds (`test` in `vite.config.ts`): many start ffmpeg, and the stream tests measure sound in real time, so a crowded machine made them fail. Do not run the two stream test files beside other heavy work, and in new ones wait for the sound instead of for a set second.
 - A wait in a test is a limit, not an expected time: give it 10 seconds or more. Something else using every core (a miner, a video export) makes processes with a low priority, such as downloads and small pictures, many times slower.
