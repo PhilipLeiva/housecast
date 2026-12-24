@@ -1,15 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { syncStripColor } from '../lib/stripColor';
 import {
+  HiArrowPath,
   HiArrowsPointingIn,
+  HiArrowsRightLeft,
   HiArrowsPointingOut,
   HiBackward,
   HiChevronDown,
   HiChevronUp,
   HiForward,
+  HiInformationCircle,
   HiMusicalNote,
   HiPause,
   HiPlay,
+  HiQueueList,
   HiSpeakerWave,
   HiSpeakerXMark,
 } from 'react-icons/hi2';
@@ -41,13 +45,25 @@ const PANEL_EXIT_MS = 180;
 const FADE_MS = 1700;
 const BUTTON = `${button()} aria-expanded:bg-white aria-expanded:text-slate-900`;
 const ICON_BUTTON =
-  'shrink-0 p-1.5 rounded text-slate-300 hover:bg-slate-700 hover:text-white cursor-pointer disabled:opacity-30 disabled:cursor-default';
+  'relative shrink-0 p-1.5 rounded hover:bg-slate-700 cursor-pointer aria-expanded:bg-white aria-expanded:text-slate-900 disabled:opacity-30 disabled:cursor-default';
 
-/** Minimized: one row. Bar: the normal player. Full: covers the window. */
+/** Minimized: one row, two on a phone. Bar: the normal player. Full: covers the window. */
 type Size = 'mini' | 'bar' | 'full';
 
-const IconButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }> = ({ label, children, ...props }) => (
-  <button type="button" aria-label={label} title={label} className={ICON_BUTTON} {...props}>
+/** `on`: a setting that is switched on, shown in the player's strong color. */
+const IconButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string; on?: boolean }> = ({
+  label,
+  on,
+  children,
+  ...props
+}) => (
+  <button
+    type="button"
+    aria-label={label}
+    title={label}
+    className={`${ICON_BUTTON} ${on ? 'text-emerald-400' : 'text-slate-300 hover:text-white'}`}
+    {...props}
+  >
     {children}
   </button>
 );
@@ -143,10 +159,11 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   // Opt-in: bring up the lyrics when a track with lyrics loads, but never take over a panel that is already open.
   const autoShown = useRef<string>('');
   useEffect(() => {
-    if (!autoLyrics || !lyrics || !file || autoShown.current === file) return;
+    // Never over the minimized player: it was made small to be out of the way.
+    if (size === 'mini' || !autoLyrics || !lyrics || !file || autoShown.current === file) return;
     autoShown.current = file;
     setPanel((open) => open ?? 'lyrics');
-  }, [autoLyrics, lyrics, file]);
+  }, [autoLyrics, lyrics, file, size]);
 
   // A paused reload switches autoplay off; a new track must have it on again.
   useEffect(() => {
@@ -206,7 +223,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   });
 
   const covering = size === 'full' && Boolean(current);
-  const panelOpen = Boolean(current) && size !== 'mini' && panel !== null && !closing;
+  const panelOpen = Boolean(current) && panel !== null && !closing;
   // While the player covers the window: no scrolling behind it.
   useEffect(() => {
     if (!covering) return;
@@ -358,7 +375,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
       }
       className={`cover-tint player-surface text-xs ${full ? 'player-full player-rise fixed inset-0 z-50 overflow-hidden' : 'sticky bottom-0 z-30 border-t border-slate-700'}`}
     >
-      {!mini && shown && (
+      {shown && (
         <PlayerPanel
           panel={shown}
           hasDetails={Boolean(file)}
@@ -435,7 +452,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
               <Artwork picture={picture} playing={!status.paused} />
             </div>
           )}
-          <div className={`flex items-center gap-3 ${mini ? '' : 'mb-2'} ${full ? 'h-14 px-5 sm:px-0' : ''}`}>
+          <div className={`flex items-center gap-3 ${mini ? 'flex-wrap sm:flex-nowrap' : 'mb-2'} ${full ? 'h-14 px-5 sm:px-0' : ''}`}>
             {cover ? null : picture ? (
               <img src={picture.src} alt="" className={`${mini ? 'w-9 h-9' : 'w-14 h-14'} shrink-0 rounded object-cover bg-black`} />
             ) : (
@@ -452,7 +469,16 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
               {(byline || full) && <div className={`truncate text-slate-400 ${full ? 'text-sm mt-0.5 h-5' : ''}`}>{byline}</div>}
             </div>
             {mini && (
-              <div className="flex items-center">
+              // On a phone a row of their own, under the title.
+              <div className="order-last flex w-full items-center justify-between sm:order-none sm:w-auto sm:justify-start">
+                <IconButton
+                  label={`Shuffle: ${queue.unshuffled ? 'on' : 'off'}`}
+                  on={Boolean(queue.unshuffled)}
+                  aria-pressed={Boolean(queue.unshuffled)}
+                  onClick={player.toggleShuffle}
+                >
+                  <HiArrowsRightLeft className="w-4 h-4" />
+                </IconButton>
                 <IconButton label="Previous" onClick={() => goTo(previous)} disabled={previous === null}>
                   <HiBackward className="w-4 h-4" />
                 </IconButton>
@@ -462,18 +488,44 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
                 <IconButton label="Next" onClick={() => goTo(next)} disabled={next === null}>
                   <HiForward className="w-4 h-4" />
                 </IconButton>
+                <IconButton label={`Repeat: ${repeat}`} on={repeat !== 'off'} onClick={player.cycleRepeat}>
+                  <HiArrowPath className="w-4 h-4" />
+                  {repeat === 'one' && (
+                    <span aria-hidden="true" className="absolute bottom-0 right-0.5 text-[9px] font-bold">
+                      1
+                    </span>
+                  )}
+                </IconButton>
                 <IconButton label={status.muted ? 'Unmute' : 'Mute'} onClick={mute}>
                   {status.muted ? <HiSpeakerXMark className="w-4 h-4" /> : <HiSpeakerWave className="w-4 h-4" />}
                 </IconButton>
+                {file && (
+                  <IconButton label="Details" aria-expanded={openPanel === 'details'} onClick={() => togglePanel('details')}>
+                    <HiInformationCircle className="w-4 h-4" />
+                  </IconButton>
+                )}
+                <IconButton
+                  label={`Queue (${queue.index + 1}/${queue.tracks.length})`}
+                  aria-expanded={openPanel === 'queue'}
+                  onClick={() => togglePanel('queue')}
+                >
+                  <HiQueueList className="w-4 h-4" />
+                </IconButton>
               </div>
             )}
-            <div className={full ? 'absolute top-3 right-3 flex items-center gap-1' : 'flex items-center self-start'}>
+            <div className={full ? 'absolute top-3 right-3 flex items-center gap-1' : `flex items-center ${mini ? '' : 'self-start'}`}>
               {mini ? (
                 <IconButton label="Restore player" onClick={() => setSize('bar')}>
                   <HiChevronUp className="w-4 h-4" />
                 </IconButton>
               ) : (
-                <IconButton label="Minimize player" onClick={() => setSize('mini')}>
+                <IconButton
+                  label="Minimize player"
+                  onClick={() => {
+                    showPanel(null);
+                    setSize('mini');
+                  }}
+                >
                   <HiChevronDown className="w-4 h-4" />
                 </IconButton>
               )}

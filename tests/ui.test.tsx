@@ -340,7 +340,14 @@ describe('PlayerBar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Minimize player' }));
     expect(media()).toBe(audio);
     expect(audio.controls).toBe(false);
-    expect(screen.queryByRole('button', { name: /^Queue \(/ })).toBeNull();
+    // The small player still has shuffle, repeat, details and the queue, which opens over it.
+    expect(screen.getByRole('button', { name: 'Shuffle: off' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Repeat: off' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Details' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: /^Queue \(/ }));
+    expect(screen.getByRole('list', { name: 'Queue' })).toBeTruthy();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Queue' })).toBeNull());
     fireEvent.play(audio);
     await userEvent.click(screen.getByRole('button', { name: 'Pause' }));
     expect(pause).toHaveBeenCalled();
