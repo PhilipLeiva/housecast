@@ -5,6 +5,8 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Changed
+- Settings and Help open as a list: Housecast, and Download under Plugins. On a phone a row opens its page; on wider screens the list stays beside it. Each menu has its own reset. Help has a new page about Housecast itself, with questions about uploads and the radio.
+- Settings are stored in a new form. Yours are taken over by themselves, and settings files you exported before can still be imported.
 - The normal-size player has the app's own round buttons instead of the browser's gray bar and worded pills, the position in the track as a ring around play (drag or tap it to seek), a large cover beside them, and takes much less of a phone screen. On a computer it and the full window have a volume slider, which is remembered. Video keeps the browser's controls on the picture.
 - One look for the same things on every tab: icon buttons, folded rows, titles, cards, cover squares, and the colors of warnings, errors and successes. Keyboard focus shows on every button.
 - On the Download tab, **Check link** is now **Show title and length** and **Preview** is **Play preview**, each with a line saying what it does. Keyboard focus stays with them, and screen readers hear the result.
