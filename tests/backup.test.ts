@@ -14,6 +14,8 @@ beforeEach(() => {
   writeFileSync(dir('data/notes.json'), '{"text":"hi","rev":1}');
   writeFileSync(dir('downloads/album/song.mp3'), 'audio');
   writeFileSync(dir('downloads/half.mp3.part'), 'partial');
+  mkdirSync(dir('data/converted'));
+  writeFileSync(dir('data/converted/abc.mp4'), 'made again when asked');
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -33,6 +35,7 @@ describe('runBackup', () => {
     const at = (p: string) => dir(`out/${name}/${p}`);
     expect(readFileSync(at('downloads/album/song.mp3'), 'utf8')).toBe('audio');
     expect(existsSync(at('downloads/half.mp3.part'))).toBe(false);
+    expect(existsSync(at('data/converted'))).toBe(false);
     expect(readFileSync(at('manifest.sha256'), 'utf8')).toContain('  data/notes.json\n');
   });
 

@@ -54,10 +54,13 @@ function Copy-ContainerData([string]$Root) {
     docker compose cp app:/data $data
     if ($LASTEXITCODE -ne 0) { throw "Could not copy /data. Is Docker running, and has 'docker compose up' been run?" }
 
-    $listing = docker compose run --rm --no-deps -T app sh -c 'cd /data && find . -type f ! -name ''*.tmp'' -exec sha256sum {} +'
+    $listing = docker compose run --rm --no-deps -T app sh -c 'cd /data && find . -type f ! -name ''*.tmp'' ! -path ''./converted/*'' -exec sha256sum {} +'
     if ($LASTEXITCODE -ne 0) { throw 'Could not read checksums from the container.' }
 
     Get-ChildItem -LiteralPath $data -Recurse -File -Filter '*.tmp' | Remove-Item -Force
+    # The cache of "Play anyway", up to 3 GB: made again when asked.
+    $cache = Join-Path $data 'converted'
+    if (Test-Path -LiteralPath $cache) { Remove-Item -LiteralPath $cache -Recurse -Force }
     $lines = @()
     foreach ($entry in @($listing | Where-Object { $_ -match '^[0-9a-f]{64}  \./' })) {
         $hash, $path = $entry -split '  \./', 2

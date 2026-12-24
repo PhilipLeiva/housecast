@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream, existsSync } from 'node:fs';
 import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
+import { CONVERTED_DIR } from './playback.ts';
 import { EDIT_PREFIX } from './tags.ts';
 
 export const BACKUPS_KEPT = 2;
@@ -81,7 +82,11 @@ export const runBackup = async (opts: {
       ['downloads', opts.downloadDir],
     ]) {
       if (!dir) continue;
-      for (const file of await filesIn(dir)) await copy(file, `${folder}/${relative(dir, file).split(sep).join('/')}`);
+      for (const file of await filesIn(dir)) {
+        const rel = `${folder}/${relative(dir, file).split(sep).join('/')}`;
+        // Up to 3 GB of copies that "Play anyway" makes again when asked.
+        if (!rel.startsWith(`data/${CONVERTED_DIR}/`)) await copy(file, rel);
+      }
     }
 
     if (opts.settings) {

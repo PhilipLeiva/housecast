@@ -29,12 +29,15 @@ export const parseRange = (header: string | undefined, size: number): { start: n
   return start >= size || start > end ? 'invalid' : { start, end };
 };
 
+/** In the data folder: a cache, so not in backups. */
+export const CONVERTED_DIR = 'converted';
+
 export type ResolveInside = (rel: string) => Promise<{ real: string; size: number } | undefined>;
 
 export const createPlayback = (cfg: ServerConfig, { resolveInside, tools }: { resolveInside: ResolveInside; tools: Tools }) => {
   const converter = createConverter({
     ffmpeg: cfg.ffmpegBin,
-    dir: join(cfg.dataDir || tmpdir(), 'converted'),
+    dir: join(cfg.dataDir || tmpdir(), CONVERTED_DIR),
     duration: (file) => readDuration(tools, file),
     hasVideo: (file) => readHasVideo(tools, file),
   });
