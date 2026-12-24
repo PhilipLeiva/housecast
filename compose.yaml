@@ -56,7 +56,10 @@ services:
     init: true # reaps ffmpeg and other child processes left behind by a cancelled job
     read_only: true
     tmpfs:
-      - /tmp:exec,mode=1777 # yt-dlp unpacks itself here, so it must be executable
+      # yt-dlp unpacks itself here, so it must be executable. It is memory: without a size it may take half of the computer's.
+      - /tmp:exec,mode=1777,size=1g
+    pids_limit: 2048 # converting a video takes a few hundred on a computer with many cores
+    networks: [default, relay]
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
@@ -71,10 +74,17 @@ services:
     restart: unless-stopped
     read_only: true
     tmpfs:
-      - /tmp:mode=1777
+      - /tmp:mode=1777,size=16m
+    pids_limit: 64
+    networks: [relay]
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
+
+networks:
+  # Between the two containers only: Icecast can reach nothing else, and nothing else can reach it.
+  relay:
+    internal: true
 
 volumes:
   data:
