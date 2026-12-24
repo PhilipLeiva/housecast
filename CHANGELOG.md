@@ -16,6 +16,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - The player has the colors of its cover, or of the open tab when there is no cover, instead of a dark blue background.
 
 ### Added
+- New mp3 downloads have their comment where Apple's apps read it.
 - Saving an mp3 now stores the comment and lyrics where Apple's apps read them, and no longer cuts a full date to the year.
 - More tags in **Details**: disc, BPM, label, copyright, description, grouping, compilation, sort names, and work and movement. Only what the file type can keep is offered. Track and disc are a number of a total.
 - **Refresh cookies** button on the Download and History tabs and in Settings: your PC writes `cookies.txt` anew from Firefox, without a terminal. Run `scripts/schedule-refresh-cookies.ps1` once to turn it on. A download that fails because the cookies expired now says so.

@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { canKeep, TAG_FIELDS, type Tags } from '../lib/tags';
+import { promoteDownloads } from '../server/id3';
 import { parseTagChanges, readInfo, writeArtwork, writeTags } from '../server/tags';
 
 const tools = { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' };
@@ -108,6 +109,15 @@ describe.skipIf(!hasFfmpeg)('the extra tags with real ffmpeg', () => {
     expect(bytes).not.toContain('TXXX\0\0\0\x0bTCMP');
     // The audio still decodes after the tag was rewritten.
     ffmpeg('-xerror', '-i', 'x.mp3', '-f', 'null', '-');
+  }, 60_000);
+
+  it('puts the comment of a new download where Apple reads it, keeping the date of the file', async () => {
+    ffmpeg('-i', 'a.wav', '-metadata', 'comment=From the site', 'new.mp3');
+    const before = statSync(at('new.mp3')).mtimeMs;
+    await promoteDownloads([at('new.mp3'), at('a.wav'), at('gone.mp3')]);
+    expect(readFileSync(at('new.mp3')).includes('COMM')).toBe(true);
+    expect((await readInfo(tools, at('new.mp3'))).tags.comment).toBe('From the site');
+    expect(Math.abs(statSync(at('new.mp3')).mtimeMs - before)).toBeLessThan(2000);
   }, 60_000);
 
   it.each([3, 4])(

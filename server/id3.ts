@@ -2,7 +2,7 @@
 // frame (TXXX), which Apple's apps ignore, the comment and the lyrics among them; it drops the frames GRP1, MVNM and MVIN when it reads a file; and it reads TIT1 (the
 // work) as "grouping", which it then does not write back as TIT1.
 import { createReadStream, createWriteStream } from 'node:fs';
-import { open, rename, rm } from 'node:fs/promises';
+import { open, rename, rm, stat, utimes } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 
 /** Frames ffmpeg has to be helped with, by the name it may give them. */
@@ -142,5 +142,21 @@ export const promoteFrames = async (file: string): Promise<void> => {
     await rename(next, file);
   } finally {
     await rm(next, { force: true });
+  }
+};
+
+/**
+ * yt-dlp writes tags with ffmpeg, so a new download has its comment as user text. Put the frames right in each mp3 of these
+ * files, keeping its date on disk. A file that cannot be rewritten stays as it is.
+ */
+export const promoteDownloads = async (files: string[]): Promise<void> => {
+  for (const file of files.filter((f) => f.toLowerCase().endsWith('.mp3'))) {
+    try {
+      const { atime, mtime } = await stat(file);
+      await promoteFrames(file);
+      await utimes(file, atime, mtime);
+    } catch (e) {
+      console.error('Could not tidy the tags of a download:', (e as Error).message);
+    }
   }
 };

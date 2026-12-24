@@ -12,7 +12,7 @@ import { parseRunRequest, type RunRequest } from './validate.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { DownloadConfig } from './config.ts';
 import type { Attempt, AttemptStatus } from '../lib/history.ts';
-import { send, readJson, yieldToStream } from '../../../server/plugin.ts';
+import { send, readJson, yieldToStream, promoteDownloads } from '../../../server/plugin.ts';
 
 const MAX_LOG_LINES = 5000;
 const SAVED_LOG_LINES = 300;
@@ -152,6 +152,18 @@ export const createJobs = (
   };
   const inLibrary = (path: string) => relative(cfg.downloadDir, resolve(cfg.downloadDir, path)).split(sep).join('/');
   const usable = (path: string) => !path.startsWith('../') && Boolean(mediaType(path));
+  /** Before the files are recorded and reported. The list of them is left for `collectFiles`. */
+  const tidyFiles = async (job: Job) => {
+    let lines: string[];
+    try {
+      lines = readFileSync(producedList(job.id), 'utf8').split(/\r?\n/).filter(Boolean);
+    } catch {
+      return; // nothing was finished
+    }
+    const paths = [...new Set(lines.map(inLibrary).filter(usable))];
+    await promoteDownloads(paths.map((path) => join(cfg.downloadDir, path)));
+  };
+
   const collectFiles = (job: Job) => {
     const produced = [...new Set(linesOf(producedList(job.id)).map(inLibrary).filter(usable))];
     job.files = [...new Set([...produced, ...job.had])];
@@ -334,8 +346,9 @@ export const createJobs = (
         finish(job, 'failed', null);
       });
       child.on('close', (code, signal) => {
-        if (signal || job.cancelRequested) return finish(job, 'cancelled', null);
-        if (code === 0) return finish(job, 'done', code);
+        const end = (status: Status, exit: number | null) => void tidyFiles(job).then(() => finish(job, status, exit));
+        if (signal || job.cancelRequested) return end('cancelled', null);
+        if (code === 0) return end('done', code);
         if (blocked && job.status === 'running') {
           if (attempt < MAX_ATTEMPTS) {
             job.child = undefined;
@@ -351,7 +364,7 @@ export const createJobs = (
               : `(Still blocked after ${MAX_ATTEMPTS} tries. Try again later, or add or refresh cookies.txt: see the README.)`,
           );
         }
-        finish(job, 'failed', code);
+        end('failed', code);
       });
     };
     run(1);

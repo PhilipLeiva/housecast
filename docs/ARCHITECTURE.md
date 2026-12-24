@@ -341,7 +341,7 @@ Env vars: `PORT` (8080), `HOST`, `DOWNLOAD_DIR`, `STATIC_DIR`, `YTDLP_BIN`, `MAX
 
 Other types (wav, webm, mkv, aac) keep only the common ten. Found by testing with ffmpeg 5.1 (container) and 8:
 
-- ffmpeg writes frames it has no name for as `TXXX`, which Apple's apps ignore. `promoteFrames` (`server/id3.ts`) turns those into `TCMP`, `TSOT`, `TSOP`, `TSOA`, `TSO2`, `TSOC`, `TDES`, `GRP1`, `MVNM` and `MVIN`, the comment into `COMM` and the lyrics into `USLT`, after every mp3 save, rewriting the tag only. A file saved before this (#181) keeps user text until its next save.
+- ffmpeg writes frames it has no name for as `TXXX`, which Apple's apps ignore. `promoteFrames` (`server/id3.ts`) turns those into `TCMP`, `TSOT`, `TSOP`, `TSOA`, `TSO2`, `TSOC`, `TDES`, `GRP1`, `MVNM` and `MVIN`, the comment into `COMM` and the lyrics into `USLT`, after every mp3 save, rewriting the tag only. A file saved before this (#181) keeps user text until its next save. New downloads get the same when the run ends (`promoteDownloads`, called from the download plugin's `jobs.ts`).
 - An mp3 keeps its ID3 version (2.3 if it has no tag): 2.3 cuts a 2.4 date such as `20230124` to the year.
 - Known limit: a `COMM` frame with a description (such as `iTunNORM`) still becomes user text.
 - It does not read `GRP1`, `MVNM` or `MVIN`, and reads `TIT1` as `grouping` without writing it back as `TIT1`. `readUnreadFrames` reads these, and each save passes them in again. As in iTunes, `GRP1` is the grouping and `TIT1` the work, so a grouping an old tagger put in `TIT1` shows as the work.

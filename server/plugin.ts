@@ -51,3 +51,5 @@ export interface Plugin {
   name: string;
   create: (host: PluginHost) => PluginParts;
 }
+/** For mp3 files a plugin has just written with ffmpeg: see id3.ts. */
+export { promoteDownloads } from './id3.ts';
