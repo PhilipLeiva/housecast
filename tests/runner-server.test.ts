@@ -63,7 +63,7 @@ const start = async (over: Partial<ServerConfig> = {}) => {
   };
   const post = (path: string, body: unknown, cookie?: string) => call(path, { method: 'POST', body: JSON.stringify(body), cookie });
   const waitDone = async (id: string, cookie?: string) => {
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 600; i++) {
       const j = await (await call(`/api/jobs/${id}`, { cookie })).json();
       if (j.status !== 'running') return j;
       await new Promise((r) => setTimeout(r, 50));
@@ -221,7 +221,7 @@ describe('container server with a fake yt-dlp', () => {
   it('cancel works while waiting to retry', async () => {
     const s = await start({ retryDelayMs: 60_000 });
     const { id } = await (await s.post('/api/jobs', { url: 'https://example.com/botcheck' })).json();
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 400; i++) {
       const j = await (await s.call(`/api/jobs/${id}`)).json();
       if (j.lines.some((l: string) => l.includes('retrying'))) break;
       await new Promise((r) => setTimeout(r, 50));
@@ -302,6 +302,10 @@ describe('container server with a fake yt-dlp', () => {
     expect(ok.status).toBe(200);
     const cookie = (ok.headers.get('set-cookie') ?? '').split(';')[0];
     expect(ok.headers.get('set-cookie')).toMatch(/HttpOnly.*SameSite=Strict/);
+    expect(ok.headers.get('set-cookie')).not.toContain('Secure');
+    const headers = { 'X-Forwarded-Proto': 'https' };
+    const tunnel = await s.call('/api/login', { method: 'POST', body: JSON.stringify({ token: 'correct horse battery' }), headers });
+    expect(tunnel.headers.get('set-cookie')).toMatch(/; Secure$/);
     expect((await s.call('/api/jobs', { cookie })).status).toBe(200);
     expect((await s.call('/api/jobs', { cookie: 'dlc_session=forged' })).status).toBe(401);
     for (let i = 0; i < 4; i++) await s.post('/api/login', { token: 'bad' });

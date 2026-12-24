@@ -60,7 +60,9 @@ export const createApp = (cfg: ServerConfig, plugins: readonly Plugin[] = []): A
     const got = cookieOf(req);
     return got.length === sessionValue.length && timingSafeEqual(Buffer.from(got), Buffer.from(sessionValue));
   };
-  const cookieHeader = (value: string, maxAge: number) => `${COOKIE_NAME}=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}`;
+  /** Over https (a tunnel or proxy says so) the browser must never send the cookie in the clear. On plain http it could not keep it. */
+  const cookieHeader = (req: IncomingMessage, value: string, maxAge: number) =>
+    `${COOKIE_NAME}=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`;
 
   const originAllowed = (req: IncomingMessage) => {
     if (!cfg.allowedHosts.includes(hostnameOf(req.headers.host))) return false;
@@ -144,9 +146,9 @@ export const createApp = (cfg: ServerConfig, plugins: readonly Plugin[] = []): A
         failedLogins.push(now);
         return send(res, 401, { error: 'Wrong token' });
       }
-      return send(res, 200, { ok: true }, { 'Set-Cookie': cookieHeader(sessionValue, 30 * 24 * 3600) });
+      return send(res, 200, { ok: true }, { 'Set-Cookie': cookieHeader(req, sessionValue, 30 * 24 * 3600) });
     }
-    if (path === '/api/logout' && method === 'POST') return send(res, 200, { ok: true }, { 'Set-Cookie': cookieHeader('', 0) });
+    if (path === '/api/logout' && method === 'POST') return send(res, 200, { ok: true }, { 'Set-Cookie': cookieHeader(req, '', 0) });
 
     if (!authed) return send(res, 401, { error: 'Sign in required' });
 
