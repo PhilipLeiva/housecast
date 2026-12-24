@@ -4,10 +4,11 @@ import type { Candidate, LookupResult } from '../lib/lookup';
 import { lookupLyrics, lookupTags, saveLrc, saveTags } from '../lib/runner';
 import type { LyricsCandidate, LyricsLookupResult } from '../lib/lyricsLookup';
 import { parseLrc, toPlainText } from '../lib/lyrics';
-import { maxLength, TAG_FIELDS, type MediaInfo, type Tags } from '../lib/tags';
+import { canKeep, MAX_BPM, maxLength, TAG_FIELDS, type MediaInfo, type TagKey, type Tags } from '../lib/tags';
 import CoverPicker from './CoverPicker';
 import FoldIcon from './FoldIcon';
 import Message from './Message';
+import Toggle from './Toggle';
 import { button, SMALL_FOLD } from './ui';
 
 interface Props {
@@ -21,11 +22,21 @@ interface Props {
   onLrcSaved?: () => void;
 }
 
-/** Fields behind "More fields": rarely filled in, so they do not crowd the common ones. */
-const EXTRA: readonly string[] = ['album_artist', 'composer', 'comment'];
-const WIDE: readonly string[] = ['title', 'comment'];
-/** Long text: has its own box under the fields. */
-const LONG: readonly string[] = ['lyrics'];
+/** The fields always shown. */
+const MAIN: readonly TagKey[] = ['title', 'artist', 'album', 'genre', 'date', 'track'];
+/** Fields behind "More fields", in small groups: rarely filled in, so they do not crowd the common ones. */
+const MORE: readonly { heading?: string; keys: readonly TagKey[] }[] = [
+  { keys: ['album_artist', 'composer', 'comment'] },
+  { heading: 'Numbers', keys: ['disc', 'bpm', 'compilation'] },
+  { heading: 'Publishing', keys: ['label', 'copyright', 'description', 'grouping'] },
+  { heading: 'Sorting', keys: ['title_sort', 'artist_sort', 'album_sort', 'album_artist_sort', 'composer_sort'] },
+  { heading: 'Classical', keys: ['work', 'movement_name', 'movement'] },
+];
+const WIDE: readonly TagKey[] = ['title', 'comment', 'description'];
+/** Kept as "number/total", and edited as two boxes. */
+const OF_TOTAL: readonly TagKey[] = ['track', 'disc', 'movement'];
+const INPUT = 'w-full min-w-0 rounded-xl border bg-white/5 px-3 py-2 text-sm text-slate-100 transition focus:bg-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500/40';
+const edge = (changed: boolean) => (changed ? 'border-emerald-500/60' : 'border-transparent hover:border-white/10');
 const SECONDARY = button('secondary', 'sm');
 /** The same words, however the line breaks came back. */
 const sameWords = (a: string | undefined, b: string) => a !== undefined && a.replace(/\r\n?/g, '\n').trim() === b.trim();
@@ -170,7 +181,9 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
     ].filter(Boolean);
 
   const use = (c: Candidate) => {
-    setEdits((prev) => ({ ...prev, ...c.tags }));
+    // A database may know more than this kind of file can keep.
+    const kept = Object.fromEntries(Object.entries(c.tags).filter(([k]) => canKeep(file, k as TagKey)));
+    setEdits((prev) => ({ ...prev, ...kept }));
     setResults(null);
     setMessage({ text: 'Filled in. Check the fields, then Save to file.', ok: true });
   };
@@ -192,18 +205,67 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
   };
 
   const fileName = file.replace(/^.*\//, '');
-  const field = ({ key, label }: (typeof TAG_FIELDS)[number]) => (
-    <label key={key} className={`flex flex-col gap-1 ${WIDE.includes(key) ? 'col-span-2' : ''}`}>
-      <span className={`transition-colors ${key in changes ? 'text-emerald-300' : 'text-slate-400'}`}>{label}</span>
-      <input
-        value={edits[key] ?? info.tags[key] ?? ''}
-        onChange={(e) => setEdits((prev) => ({ ...prev, [key]: e.target.value }))}
-        maxLength={maxLength(key)}
-        dir="auto"
-        className={`w-full min-w-0 rounded-xl border bg-white/5 px-3 py-2 text-sm text-slate-100 transition focus:bg-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 ${key in changes ? 'border-emerald-500/60' : 'border-transparent hover:border-white/10'}`}
-      />
-    </label>
-  );
+  const LABEL = Object.fromEntries(TAG_FIELDS.map((f) => [f.key, f.label])) as Record<TagKey, string>;
+  const valueOf = (key: TagKey) => edits[key] ?? info.tags[key] ?? '';
+  const set = (key: TagKey, value: string) => setEdits((prev) => ({ ...prev, [key]: value }));
+  const caption = (key: TagKey) => `transition-colors ${key in changes ? 'text-emerald-300' : 'text-slate-400'}`;
+
+  const field = (key: TagKey) => {
+    const span = WIDE.includes(key) ? 'col-span-2' : '';
+    if (key === 'compilation') {
+      return (
+        <div key={key} className="col-span-2">
+          <Toggle
+            label={LABEL[key]}
+            description="Songs by different artists on one album"
+            checked={valueOf(key) !== ''}
+            onChange={(on) => set(key, on ? '1' : '')}
+          />
+        </div>
+      );
+    }
+    if (OF_TOTAL.includes(key)) {
+      const [number, total = ''] = valueOf(key).split('/');
+      const join = (n: string, of: string) => set(key, of ? `${n}/${of}` : n);
+      const box = `${INPUT} ${edge(key in changes)}`;
+      return (
+        <div key={key} role="group" aria-label={LABEL[key]} className="flex min-w-0 flex-col gap-1">
+          <span className={caption(key)}>{LABEL[key]}</span>
+          <span className="flex items-center gap-1.5">
+            <input
+              aria-label={LABEL[key]}
+              value={number}
+              onChange={(e) => join(e.target.value, total)}
+              inputMode="numeric"
+              maxLength={8}
+              className={box}
+            />
+            <span className="text-slate-500">of</span>
+            <input
+              aria-label={`${LABEL[key]} total`}
+              value={total}
+              onChange={(e) => join(number, e.target.value)}
+              inputMode="numeric"
+              maxLength={8}
+              className={box}
+            />
+          </span>
+        </div>
+      );
+    }
+    return (
+      <label key={key} className={`flex flex-col gap-1 ${span}`}>
+        <span className={caption(key)}>{LABEL[key]}</span>
+        <input
+          value={valueOf(key)}
+          onChange={(e) => set(key, e.target.value)}
+          {...(key === 'bpm' ? { type: 'number', min: 1, max: MAX_BPM, step: 1 } : { maxLength: maxLength(key), dir: 'auto' })}
+          className={`${INPUT} ${edge(key in changes)}`}
+        />
+      </label>
+    );
+  };
+  const shown = (keys: readonly TagKey[]) => keys.filter((key) => canKeep(file, key));
 
   return (
     <form onSubmit={save} aria-label="Track details" className="flex flex-col min-h-0">
@@ -225,9 +287,7 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
             <CoverPicker file={file} onSaved={onSaved} />
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          {TAG_FIELDS.filter(({ key }) => !EXTRA.includes(key) && !LONG.includes(key)).map(field)}
-        </div>
+        <div className="grid grid-cols-2 gap-2">{shown(MAIN).map(field)}</div>
         <label className="mt-2 flex flex-col gap-1">
           <span className={`transition-colors ${'lyrics' in changes ? 'text-emerald-300' : 'text-slate-400'}`}>Lyrics</span>
           <textarea
@@ -245,7 +305,14 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
             <FoldIcon small />
             More fields
           </summary>
-          <div className="panel-swap mt-1 grid grid-cols-2 gap-2">{TAG_FIELDS.filter(({ key }) => EXTRA.includes(key)).map(field)}</div>
+          <div className="panel-swap mt-1 space-y-3">
+            {MORE.filter((g) => shown(g.keys).length > 0).map((g) => (
+              <div key={g.heading ?? 'people'} role="group" aria-label={g.heading}>
+                {g.heading && <h4 className="mb-1.5 font-semibold text-slate-300">{g.heading}</h4>}
+                <div className="grid grid-cols-2 gap-2">{shown(g.keys).map(field)}</div>
+              </div>
+            ))}
+          </div>
         </details>
         {lyricsResults && (
           <div ref={lyricsList} className="panel-swap mt-3">
