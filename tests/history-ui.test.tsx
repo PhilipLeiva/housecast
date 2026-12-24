@@ -126,7 +126,8 @@ describe('link check', () => {
       <LinkCheck url="https://example.com/p" enabled cookies={false} known={{ title: 'Mix', uploader: 'DJ', count: 3 }} onInfo={onInfo} />,
     );
     expect(screen.getByText('Mix')).toBeTruthy();
-    expect(screen.getByText(/DJ · 3 items/)).toBeTruthy();
+    expect(screen.getByText('DJ')).toBeTruthy();
+    expect(screen.getByRole('listitem').textContent).toBe('3 items');
   });
 
   it('tries cookies.txt once when the site wants a sign-in, and shows an error for that link only', async () => {

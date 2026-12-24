@@ -1,7 +1,8 @@
 import React, { useId, useState } from 'react';
-import { HiMagnifyingGlass } from 'react-icons/hi2';
+import { HiClock, HiMagnifyingGlass, HiQueueList } from 'react-icons/hi2';
 import { formatDuration, type LinkInfo } from '../lib/history';
-import { checkLink } from '../lib/runner';
+import { checkLink, thumbUrl } from '../lib/runner';
+import Thumb from './Thumb';
 import { ACTION_BUTTON, ACTION_ROW, button } from './ui';
 
 /** The line under a title: who made it, how long it is, or how many items a playlist lists. */
@@ -13,6 +14,49 @@ export const describe = (info: LinkInfo): string =>
   ]
     .filter(Boolean)
     .join(' · ');
+
+/** What the site says the link is: its picture if the container kept one, then title, maker, length or item count. */
+const LinkCard: React.FC<{ info: LinkInfo }> = ({ info }) => (
+  <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+    {/* The picture is the container's own copy. Without one there is only an icon, which a phone has no room for. */}
+    <span
+      className={`${info.thumb ? 'flex w-full max-w-xs sm:w-40' : 'hidden sm:flex sm:w-16 sm:h-16'} ${info.thumb ? 'aspect-video' : ''} shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-900`}
+    >
+      <Thumb src={info.thumb && thumbUrl(info.thumb)} iconSize="w-6 h-6" />
+    </span>
+    <div className="min-w-0 space-y-1">
+      <p dir="auto" className="text-base font-semibold leading-snug text-slate-100 break-words">
+        <span className="sr-only">This link is: </span>
+        {info.title}
+      </p>
+      {info.uploader && (
+        <p dir="auto" className="text-sm text-slate-400 break-words">
+          <span className="sr-only">By </span>
+          {info.uploader}
+        </p>
+      )}
+      {(info.duration || info.count) && (
+        <ul className="flex flex-wrap gap-2 pt-1 text-xs font-medium text-slate-200">
+          {info.count ? (
+            <li className={CHIP}>
+              <HiQueueList aria-hidden="true" className="w-3.5 h-3.5" />
+              {info.count} {info.count === 1 ? 'item' : 'items'}
+            </li>
+          ) : null}
+          {info.duration ? (
+            <li className={CHIP}>
+              <HiClock aria-hidden="true" className="w-3.5 h-3.5" />
+              <span className="sr-only">Length: </span>
+              {formatDuration(info.duration)}
+            </li>
+          ) : null}
+        </ul>
+      )}
+    </div>
+  </div>
+);
+
+const CHIP = 'flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 tabular-nums';
 
 interface Props {
   url: string;
@@ -78,17 +122,7 @@ const LinkCheck: React.FC<Props> = ({ url, enabled, cookies, picture = false, us
         </p>
       </div>
       {/* Always there, so that screen readers announce what appears in it. */}
-      <div role="status">
-        {known && !error && (
-          <p className="text-sm">
-            <span className="sr-only">This link is: </span>
-            <span dir="auto" className="font-semibold text-slate-100 break-words">
-              {known.title}
-            </span>
-            {describe(known) && <span className="text-slate-400"> · {describe(known)}</span>}
-          </p>
-        )}
-      </div>
+      <div role="status">{known && !error && <LinkCard info={known} />}</div>
       {error && (
         <p role="alert" className="text-sm text-red-400">
           {error}
