@@ -8,3 +8,5 @@ package-lock.json
 dist-demo
 
 dist-extension
+# Local tool settings, not tracked
+.claude
