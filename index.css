@@ -136,6 +136,84 @@ body:has(.player-full) {
   scrollbar-color: #334155 transparent;
 }
 
+/*
+ * A list of tracks to scroll through (Choose track). No hard cut at the ends: an edge fades only while there is more behind it,
+ * and a row lifts into place as it comes over the bottom edge and sinks away over the top one. All of it follows the scroll
+ * position, so browsers without scroll-driven animations, and readers who asked for less motion, get a plain list.
+ */
+@property --fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Dealt out one after another when the list opens, or a search brings a row back. */
+  .flow-list > li > * {
+    animation: deal 0.45s cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) backwards;
+  }
+
+  @supports (animation-timeline: view()) {
+    .flow-list {
+      mask-image: linear-gradient(transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+      animation:
+        fade-top linear both,
+        fade-bottom linear both;
+      animation-timeline: scroll(self), scroll(self);
+      animation-range:
+        0px 48px,
+        calc(100% - 48px) 100%;
+    }
+
+    .flow-list > li {
+      animation:
+        row-in linear both,
+        row-out linear forwards;
+      animation-timeline: view(), view();
+      animation-range: entry, exit;
+    }
+  }
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateX(28px) scale(0.96);
+  }
+}
+
+@keyframes fade-top {
+  to {
+    --fade-top: 48px;
+  }
+}
+
+@keyframes fade-bottom {
+  from {
+    --fade-bottom: 48px;
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.9);
+  }
+}
+
+@keyframes row-out {
+  to {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.9);
+  }
+}
+
 /* Drop-down lists are drawn by the browser; keep them dark like the fields. */
 select {
   color-scheme: dark;
