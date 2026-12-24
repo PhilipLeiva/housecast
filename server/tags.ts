@@ -208,8 +208,7 @@ export const parseTagChanges = (body: unknown): Tags => {
     const text = value.replace(/\r\n?/g, '\n').trim();
     if (text && key === 'bpm' && !(/^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= MAX_BPM))
       throw new Error(`BPM must be a whole number from 1 to ${MAX_BPM}`);
-    if (text && (key === 'disc' || key === 'movement') && !/^\d{1,4}(\/\d{1,4})?$/.test(text))
-      throw new Error(`Invalid value for ${key}`);
+    if (text && (key === 'disc' || key === 'movement') && !/^\d{1,4}(\/\d{1,4})?$/.test(text)) throw new Error(`Invalid value for ${key}`);
     if (text && key === 'compilation' && text !== '1') throw new Error('Invalid value for compilation');
     out[key as TagKey] = text;
   }

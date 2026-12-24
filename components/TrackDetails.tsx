@@ -35,7 +35,8 @@ const MORE: readonly { heading?: string; keys: readonly TagKey[] }[] = [
 const WIDE: readonly TagKey[] = ['title', 'comment', 'description'];
 /** Kept as "number/total", and edited as two boxes. */
 const OF_TOTAL: readonly TagKey[] = ['track', 'disc', 'movement'];
-const INPUT = 'w-full min-w-0 rounded-xl border bg-white/5 px-3 py-2 text-sm text-slate-100 transition focus:bg-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500/40';
+const INPUT =
+  'w-full min-w-0 rounded-xl border bg-white/5 px-3 py-2 text-sm text-slate-100 transition focus:bg-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500/40';
 const edge = (changed: boolean) => (changed ? 'border-emerald-500/60' : 'border-transparent hover:border-white/10');
 const SECONDARY = button('secondary', 'sm');
 /** The same words, however the line breaks came back. */

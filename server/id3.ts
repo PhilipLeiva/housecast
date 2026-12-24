@@ -48,7 +48,7 @@ const readTag = async (file: string): Promise<{ version: number; length: number;
     const data = Buffer.alloc(size);
     await handle.read(data, 0, size, 10);
     const frames: Frame[] = [];
-    for (let at = 0; at + 10 <= size; ) {
+    for (let at = 0; at + 10 <= size;) {
       const id = data.toString('latin1', at, at + 4);
       if (!/^[A-Z0-9]{4}$/.test(id)) break; // padding
       const length = version === 4 ? syncsafe(data, at + 4) : data.readUInt32BE(at + 4);

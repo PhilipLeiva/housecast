@@ -4,7 +4,7 @@ import { open, type FileHandle } from 'node:fs/promises';
 /** Where the atom called `name` begins and ends, looking between `from` and `to`. */
 const find = async (handle: FileHandle, name: string, from: number, to: number): Promise<[number, number] | undefined> => {
   const head = Buffer.alloc(16);
-  for (let at = from; at + 8 <= to; ) {
+  for (let at = from; at + 8 <= to;) {
     head.fill(0);
     await handle.read(head, 0, 16, at);
     let length = head.readUInt32BE(0);

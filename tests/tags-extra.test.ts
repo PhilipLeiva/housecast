@@ -86,7 +86,23 @@ describe.skipIf(!hasFfmpeg)('the extra tags with real ffmpeg', () => {
   it('writes mp3 tags as the frames Apple reads, not as user text', async () => {
     await writeTags(tools, at('x.mp3'), extraFor('x.mp3'));
     const bytes = readFileSync(at('x.mp3')).toString('latin1');
-    for (const frame of ['TPOS', 'TBPM', 'TCMP', 'TPUB', 'TCOP', 'TDES', 'GRP1', 'TIT1', 'TSOT', 'TSOP', 'TSOA', 'TSO2', 'TSOC', 'MVNM', 'MVIN']) {
+    for (const frame of [
+      'TPOS',
+      'TBPM',
+      'TCMP',
+      'TPUB',
+      'TCOP',
+      'TDES',
+      'GRP1',
+      'TIT1',
+      'TSOT',
+      'TSOP',
+      'TSOA',
+      'TSO2',
+      'TSOC',
+      'MVNM',
+      'MVIN',
+    ]) {
       expect(bytes).toContain(frame);
     }
     expect(bytes).not.toContain('TXXX\0\0\0\x0bTCMP');

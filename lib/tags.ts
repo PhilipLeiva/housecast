@@ -101,18 +101,7 @@ const BY_EXTENSION: Record<string, TagNames> = {
 
 export const tagNames = (path: string): TagNames => BY_EXTENSION[path.slice(path.lastIndexOf('.') + 1).toLowerCase()] ?? {};
 
-const COMMON: readonly TagKey[] = [
-  'title',
-  'artist',
-  'album',
-  'album_artist',
-  'genre',
-  'date',
-  'track',
-  'composer',
-  'comment',
-  'lyrics',
-];
+const COMMON: readonly TagKey[] = ['title', 'artist', 'album', 'album_artist', 'genre', 'date', 'track', 'composer', 'comment', 'lyrics'];
 /** Whether this file can keep the tag. */
 export const canKeep = (path: string, key: TagKey): boolean => COMMON.includes(key) || key in tagNames(path);
 
