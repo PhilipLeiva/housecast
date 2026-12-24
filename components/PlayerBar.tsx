@@ -19,6 +19,7 @@ import {
   HiSpeakerXMark,
 } from 'react-icons/hi2';
 import type { Player } from '../hooks/usePlayer';
+import { usePinToBottom } from '../hooks/usePinToBottom';
 import { nextIndex, previousIndex } from '../lib/queue';
 import { resumeAt, savePosition } from '../lib/resume';
 import { clock } from '../lib/clock';
@@ -151,6 +152,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   // The player has the colors of its own cover; without one, those of the open tab, like the rest of the page.
   const palette = picture?.palette;
   const surface = useRef<HTMLElement>(null);
+  const viewportReport = usePinToBottom(surface, size !== 'full');
   // While they fade, colors inside must not have transitions of their own (index.css).
   useEffect(() => {
     const el = surface.current;
@@ -444,6 +446,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
       }
       className={`cover-tint player-surface text-xs ${full ? 'player-full player-rise fixed inset-0 z-50 overflow-hidden' : 'sticky bottom-0 z-30 border-t border-slate-700'}`}
     >
+      {viewportReport && <p className="px-4 py-1 tabular-nums text-slate-200">{viewportReport}</p>}
       {shown && (
         <PlayerPanel
           panel={shown}
