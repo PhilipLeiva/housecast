@@ -25,11 +25,12 @@ interface Props {
   files: Files;
   localFiles: LocalFiles;
   uploads: Uploads;
-  /** Changes when a download starts or ends, so that its files appear here. */
-  jobStatus: string | null;
+  /** Changes when a plugin may have put files here. */
+  changes: string;
   /** Files another tab asked to be shown: they come first and are marked. */
   shown: string[];
-  onDownload: () => void;
+  /** A plugin that can fill an empty library. */
+  filler?: { hint: string; label: string; open: () => void };
 }
 
 const TYPES = Object.keys(MEDIA_TYPES).join(',');
@@ -37,17 +38,17 @@ const TYPES = Object.keys(MEDIA_TYPES).join(',');
 const SETTLE_MS = 800;
 
 /** The files in the container: play them, queue them, put them in playlists, save them or move them to the trash. */
-const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'jobStatus' | 'shown' | 'onDownload'>> = ({
+const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'changes' | 'shown' | 'filler'>> = ({
   player,
   files: library,
   uploads,
-  jobStatus,
+  changes,
   shown,
-  onDownload,
+  filler,
 }) => {
   const { files, total, ok, reload, forget } = library;
   const playlists = usePlaylists(serverStorage);
-  useEffect(reload, [reload, jobStatus]);
+  useEffect(reload, [reload, changes]);
   const { arrived, add } = uploads;
   const seen = useRef(arrived);
   useEffect(() => {
@@ -154,14 +155,16 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'jobStatus'
       {ok && files.length === 0 && (
         <div className={`${CARD} px-5 sm:px-8 py-10 text-center`}>
           <p className="text-slate-100">Your library is empty</p>
-          <p className="mt-1 text-sm text-slate-400">Add music and videos from this computer, or download some.</p>
+          <p className="mt-1 text-sm text-slate-400">Add music and videos from this computer{filler ? `, ${filler.hint}` : ''}.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <button type="button" onClick={() => input.current?.click()} className={button('primary', 'md')}>
               Choose files
             </button>
-            <button type="button" onClick={onDownload} className={button('secondary', 'md')}>
-              Go to Download
-            </button>
+            {filler && (
+              <button type="button" onClick={filler.open} className={button('secondary', 'md')}>
+                {filler.label}
+              </button>
+            )}
           </div>
         </div>
       )}

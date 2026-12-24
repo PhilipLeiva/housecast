@@ -1,39 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import {
   EXPORT_FORMAT,
+  OLD_STORAGE_KEY,
   STORAGE_KEY,
-  changeTarget,
-  defaultConfig,
   exportSettings,
   forgetApiKey,
   importSettings,
   loadSettings,
-  profileKey,
-  resetSettings,
   saveSettings,
-  sanitizeConfig,
   type KeyValueStore,
+  type Settings,
 } from '../lib/settings';
-import { cleanUrl } from '../lib/args';
-import { HISTORY_LIMIT, addEntry, parseHistory, type HistoryEntry } from '../lib/history';
+import { cleanUrl } from '../plugins/download/lib/args';
+import type { OS } from '../plugins/download/lib/constants';
+import { HISTORY_LIMIT, addEntry, parseHistory, type HistoryEntry } from '../plugins/download/lib/history';
+import {
+  changeTarget,
+  defaultConfig,
+  profileKey,
+  readSettings,
+  resetSettings,
+  sanitizeConfig,
+  writeSettings,
+} from '../plugins/download/lib/settings';
 
 const store = (init: Record<string, string> = {}): KeyValueStore & { data: Map<string, string> } => {
   const data = new Map(Object.entries(init));
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
 };
+const old = (value: unknown, more = {}) => store({ [OLD_STORAGE_KEY]: JSON.stringify(value), ...more });
+/** What the download plugin makes of its part. */
+const download = (s: Settings, os: OS = 'mac') => readSettings(s.plugins.download, os);
+const app = { theme: 'system', keepUploads: true };
 
-describe('loadSettings', () => {
+describe('loading what was stored', () => {
   it('falls back to defaults for empty or corrupt storage', () => {
-    for (const init of [
-      {} as Record<string, string>,
-      { [STORAGE_KEY]: '{not json' },
-      { [STORAGE_KEY]: '"str"' },
-      { [STORAGE_KEY]: '[1]' },
-    ]) {
-      const s = loadSettings(store(init), 'linux');
-      expect(s.os).toBe('linux');
-      expect(s.config).toEqual(defaultConfig('linux', 'native'));
-    }
+    for (const text of ['', '{not json', '"str"', '[1]', '{"app":5,"plugins":[]}'])
+      for (const key of [STORAGE_KEY, OLD_STORAGE_KEY]) {
+        const s = loadSettings(store(text ? { [key]: text } : {}));
+        expect(s.app).toEqual(app);
+        expect(download(s, 'linux')).toEqual({ os: 'linux', terminal: 'native', profiles: {}, config: defaultConfig('linux', 'native') });
+      }
   });
   it('ignores values of the wrong type and unknown browsers', () => {
     const c = sanitizeConfig(
@@ -52,62 +59,81 @@ describe('loadSettings', () => {
     expect(sanitizeConfig({ userAgent: 'Mozilla/5.0 Firefox/140.0' }, defaults).userAgent).toBe('Mozilla/5.0 Firefox/140.0');
     expect(sanitizeConfig({ userAgent: 5 }, defaults).userAgent).toBe('');
   });
-  it('migrates the legacy format', () => {
-    const local = store({
-      [STORAGE_KEY]: JSON.stringify({ url: 'https://a.b', stripUrlParams: false }),
-      'dl-commander-os': 'windows',
-      'dl-commander-terminal': 'powershell',
-    });
-    const s = loadSettings(local, 'mac');
-    expect(s.os).toBe('windows');
-    expect(s.terminal).toBe('powershell');
-    expect(s.config.url).toBe('https://a.b');
-    expect(s.config.stripUrlParams).toBe(false);
+  it('keeps the part of a plugin that is not installed', () => {
+    const local = store({ [STORAGE_KEY]: JSON.stringify({ version: 1, app, plugins: { other: { a: 1 } } }) });
+    saveSettings(loadSettings(local), local);
+    expect(JSON.parse(local.data.get(STORAGE_KEY)!).plugins.other).toEqual({ a: 1 });
   });
 });
 
-describe('theme migration', () => {
-  it('maps the old darkMode boolean to a theme', () => {
-    const d = defaultConfig('mac', 'native');
-    expect(sanitizeConfig({ darkMode: true }, d).theme).toBe('dark');
-    expect(sanitizeConfig({ darkMode: false }, d).theme).toBe('vivid');
-    expect(sanitizeConfig({}, d).theme).toBe('system');
-    expect(sanitizeConfig({ theme: 'dark', darkMode: false }, d).theme).toBe('dark');
-    expect(sanitizeConfig({ theme: 'neon' }, d).theme).toBe('system');
-  });
-});
+describe('settings from before the parts', () => {
+  const config = { url: 'https://a.b', theme: 'dark', keepUploads: false, keepHistory: false, videoQuality: '720', apiKey: 'secret' };
+  const profiles = { 'windows:wsl': { binaryPath: '/w/yt-dlp', ffmpegPath: '', outputPath: '/w' } };
 
-describe('saveSettings', () => {
-  it('drops an API key an older version left in the settings', () => {
-    for (const old of [
+  it('are divided between the app and the download plugin, and left as they were', () => {
+    const local = old({ version: 2, os: 'windows', terminal: 'wsl', config, profiles });
+    const before = local.data.get(OLD_STORAGE_KEY);
+    const s = loadSettings(local);
+    expect(s.app).toEqual({ theme: 'dark', keepUploads: false });
+    const d = download(s);
+    expect([d.os, d.terminal, d.config.url, d.config.keepHistory, d.config.videoQuality]).toEqual([
+      'windows',
+      'wsl',
+      'https://a.b',
+      false,
+      '720',
+    ]);
+    expect(d.config.binaryPath).toBe('/w/yt-dlp');
+    saveSettings(s, local);
+    expect(local.data.get(STORAGE_KEY)).not.toMatch(/secret|apiKey/i);
+    expect(local.data.get(OLD_STORAGE_KEY)).toBe(before);
+  });
+  it('are not read again once there are new ones', () => {
+    const local = old({ version: 2, config: { theme: 'dark' } });
+    saveSettings({ ...loadSettings(local), app: { theme: 'vivid', keepUploads: true } }, local);
+    expect(loadSettings(local).app.theme).toBe('vivid');
+  });
+  it('can be older still: only the options, with the system beside them', () => {
+    const s = loadSettings(
+      old({ url: 'https://a.b', stripUrlParams: false }, { 'dl-commander-os': 'windows', 'dl-commander-terminal': 'powershell' }),
+    );
+    const d = download(s);
+    expect([d.os, d.terminal, d.config.url, d.config.stripUrlParams]).toEqual(['windows', 'powershell', 'https://a.b', false]);
+  });
+  it('can have a darkMode in place of a theme', () => {
+    const theme = (c: object) => loadSettings(old({ version: 2, config: c })).app.theme;
+    expect(theme({ darkMode: true })).toBe('dark');
+    expect(theme({ darkMode: false })).toBe('vivid');
+    expect(theme({})).toBe('system');
+    expect(theme({ theme: 'dark', darkMode: false })).toBe('dark');
+    expect(theme({ theme: 'neon' })).toBe('system');
+  });
+  it('lose an API key a much older version left in them', () => {
+    for (const value of [
       { url: 'https://a.b', apiKey: 'secret' },
-      { version: 2, config: { apiKey: 'secret' }, rememberApiKey: true },
+      { version: 2, config: { url: 'https://a.b', apiKey: 'secret' } },
     ]) {
-      const local = store({ [STORAGE_KEY]: JSON.stringify(old) });
-      saveSettings(loadSettings(local, 'mac'), local);
-      expect(local.data.get(STORAGE_KEY)).not.toMatch(/secret|apiKey/i);
+      const local = old(value);
+      forgetApiKey(local);
+      expect(local.data.get(OLD_STORAGE_KEY)).not.toMatch(/secret|apiKey/);
+      expect(local.data.get(OLD_STORAGE_KEY)).toContain('https://a.b');
     }
   });
-  it('does not throw when storage is unavailable', () => {
-    const broken: KeyValueStore = {
-      getItem: () => {
-        throw new Error('x');
-      },
-      setItem: () => {
-        throw new Error('x');
-      },
-      removeItem: () => {
-        throw new Error('x');
-      },
-    };
-    expect(() => saveSettings(loadSettings(broken, 'mac'), broken)).not.toThrow();
-    expect(() => forgetApiKey(broken)).not.toThrow();
-  });
+});
+
+it('does not throw when storage is unavailable', () => {
+  const fail = () => {
+    throw new Error('x');
+  };
+  const broken: KeyValueStore = { getItem: fail, setItem: fail, removeItem: fail };
+  expect(() => saveSettings(loadSettings(broken), broken)).not.toThrow();
+  expect(() => forgetApiKey(broken)).not.toThrow();
 });
 
 describe('path profiles', () => {
+  const fresh = (os: OS) => readSettings(undefined, os);
   it('remembers edited paths per target and restores them', () => {
-    let s = loadSettings(store(), 'mac');
+    let s = fresh('mac');
     s = { ...s, config: { ...s.config, binaryPath: '/my/yt-dlp' } };
     s = changeTarget(s, 'windows', 'native');
     expect(s.config.binaryPath).toBe(defaultConfig('windows', 'native').binaryPath);
@@ -117,17 +143,18 @@ describe('path profiles', () => {
     s = changeTarget(s, 'windows', 'native');
     expect(s.config.outputPath).toBe('D:\\Music');
   });
-  it('does not overwrite saved paths on load', () => {
-    const local = store();
-    let s = loadSettings(local, 'mac');
-    s = { ...s, config: { ...s.config, binaryPath: '/custom/yt-dlp' } };
-    saveSettings(s, local);
-    expect(loadSettings(local, 'mac').config.binaryPath).toBe('/custom/yt-dlp');
+  it('come back from storage as they were, whichever target is on', () => {
+    let s = fresh('mac');
+    s = { ...s, config: { ...s.config, url: 'https://a.b', binaryPath: '/custom/yt-dlp' } };
+    s = changeTarget(s, 'linux', 'native');
+    const again = readSettings(JSON.parse(JSON.stringify(writeSettings(s))), 'windows');
+    expect(again.config).toEqual(s.config);
+    expect([again.os, changeTarget(again, 'mac', 'native').config.binaryPath]).toEqual(['linux', '/custom/yt-dlp']);
   });
   it('reset restores target defaults but keeps the URL', () => {
-    let s = loadSettings(store(), 'mac');
+    let s = fresh('mac');
     s = { ...s, config: { ...s.config, url: 'https://a.b', binaryPath: '/x', isAudioOnly: false } };
-    s = resetSettings(s);
+    s = readSettings(writeSettings(resetSettings(s)), 'mac');
     expect(s.config.binaryPath).toBe(defaultConfig('mac', 'native').binaryPath);
     expect(s.config.isAudioOnly).toBe(true);
     expect(s.config.url).toBe('https://a.b');
@@ -152,32 +179,45 @@ describe('cleanUrl', () => {
 });
 
 describe('export and import', () => {
-  it('round-trips options and paths but never the URL', () => {
-    const s = loadSettings(store(), 'linux');
-    const edited = {
-      ...s,
-      config: { ...s.config, url: 'https://example.com/v', videoQuality: '720' as const, rateLimit: '1M' },
+  const settings = (config: object, more: Partial<Settings> = {}): Settings => {
+    const d = readSettings(undefined, 'linux');
+    return {
+      app: { theme: 'system', keepUploads: true },
+      plugins: { download: writeSettings({ ...d, config: { ...d.config, ...config } }) },
+      ...more,
     };
-    const text = exportSettings(edited);
-    expect(text).not.toContain('example.com');
-    const current = { ...s, config: { ...s.config, url: 'https://keep.me/' } };
-    const imported = importSettings(text, current);
-    expect(imported.config.videoQuality).toBe('720');
-    expect(imported.config.rateLimit).toBe('1M');
-    expect(imported.config.url).toBe('https://keep.me/');
+  };
+  it('round-trips the settings of the app and of every plugin, but never the URL', () => {
+    const from = settings({ url: 'https://example.com/v', videoQuality: '720', rateLimit: '1M' });
+    from.app = { theme: 'dark', keepUploads: false };
+    from.plugins.other = { a: 1, local: { secret: 'here' } };
+    const text = exportSettings(from);
+    expect(text).not.toMatch(/example\.com|secret/);
+    const imported = importSettings(text, settings({ url: 'https://keep.me/' }, {}));
+    expect(imported.app).toEqual({ theme: 'dark', keepUploads: false });
+    expect(imported.plugins.other).toEqual({ a: 1 });
+    const { config } = download(imported);
+    expect([config.videoQuality, config.rateLimit, config.url]).toEqual(['720', '1M', 'https://keep.me/']);
+  });
+  it('takes a file of an older version', () => {
+    const file = { format: 'dl-commander-settings', version: 1, os: 'linux', config: { theme: 'dark', videoQuality: '480' }, profiles: {} };
+    const s = importSettings(JSON.stringify(file), settings({ url: 'https://keep.me/' }));
+    expect([s.app.theme, download(s).config.videoQuality, download(s).config.url]).toEqual(['dark', '480', 'https://keep.me/']);
+  });
+  it('leaves a plugin alone that is not in the file', () => {
+    const s = importSettings(JSON.stringify({ format: EXPORT_FORMAT, version: 1, app }), settings({ videoQuality: '480' }));
+    expect(download(s).config.videoQuality).toBe('480');
   });
   it('rejects foreign files and sanitises bad values', () => {
-    const s = loadSettings(store(), 'linux');
+    const s = settings({});
     expect(() => importSettings('{"a":1}', s)).toThrow(/not a Housecast/);
     expect(() => importSettings('nope', s)).toThrow();
-    const bad = JSON.stringify({
-      format: EXPORT_FORMAT,
-      version: 1,
-      os: 'linux',
-      config: { videoQuality: '9999', playlistMode: 'x', cookiesBrowser: 'evil' },
-    });
-    const c = importSettings(bad, s).config;
-    expect([c.videoQuality, c.playlistMode, c.cookiesBrowser]).toEqual(['best', 'default', 'none']);
+    const config = { videoQuality: '9999', playlistMode: 'x', cookiesBrowser: 'evil' };
+    const bad = JSON.stringify({ format: EXPORT_FORMAT, app: { theme: 'neon' }, plugins: { download: { os: 'linux', config }, odd: 5 } });
+    const read = importSettings(bad, s);
+    const c = download(read).config;
+    expect([read.app.theme, c.videoQuality, c.playlistMode, c.cookiesBrowser]).toEqual(['system', 'best', 'default', 'none']);
+    expect(read.plugins.odd).toBeUndefined();
   });
 });
 

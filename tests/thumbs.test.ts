@@ -9,7 +9,7 @@ import { configFromEnv, createApp, type App } from './fixtures/app';
 import { pictureOf } from '../plugins/download/server/linkinfo';
 import { fetchPicture, isPublicAddress } from '../plugins/download/server/thumbs';
 import { drawThumb } from '../server/thumb';
-import { cleanInfo } from '../lib/history';
+import { cleanInfo } from '../plugins/download/lib/history';
 
 const draw = (size: string, codec: string, color = 'red') =>
   execFileSync(

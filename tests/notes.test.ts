@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findLinks } from '../lib/notes';
+import { findLinks } from '../plugins/download/lib/notes';
 
 describe('findLinks', () => {
   it('finds web links once each, without surrounding punctuation', () => {

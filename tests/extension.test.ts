@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { urlFromHash } from '../lib/incoming';
+import { urlFromHash } from '../plugins/download/lib/incoming';
 import { DEFAULT_SERVER, buildTarget, normalizeServer } from '../extension/target.js';
 
 afterEach(() => {

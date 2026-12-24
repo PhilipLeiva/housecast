@@ -1,7 +1,7 @@
 import React from 'react';
-import FoldIcon from './FoldIcon';
-import type { AppConfig } from '../types';
-import { FOLD_SUMMARY } from './ui';
+import FoldIcon from '../../../components/FoldIcon';
+import type { DownloadPrefs } from '../lib/types';
+import { FOLD_SUMMARY } from '../../../components/ui';
 
 const PATHS = [
   { key: 'outputPath', id: 'output-path', label: 'Save to', placeholder: 'Current folder' },
@@ -10,8 +10,8 @@ const PATHS = [
 ] as const;
 
 interface Props {
-  config: AppConfig;
-  updateConfig: <K extends keyof AppConfig>(key: K, value: AppConfig[K]) => void;
+  config: DownloadPrefs;
+  updateConfig: <K extends keyof DownloadPrefs>(key: K, value: DownloadPrefs[K]) => void;
 }
 
 /** Where the copied command saves and finds its tools. Folded: the line itself already says where files go. */

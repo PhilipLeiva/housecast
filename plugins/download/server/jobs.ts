@@ -5,13 +5,13 @@ import { randomUUID } from 'node:crypto';
 import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
-import { argValues, buildYtDlpArgs } from '../../../lib/args.ts';
+import { argValues, buildYtDlpArgs } from '../lib/args.ts';
 import { parseReport, REPORT_FIELDS, type Report } from '../../../lib/library.ts';
 import { mediaType } from '../../../lib/media.ts';
 import { parseRunRequest, type RunRequest } from './validate.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { DownloadConfig } from './config.ts';
-import type { Attempt, AttemptStatus } from '../../../lib/history.ts';
+import type { Attempt, AttemptStatus } from '../lib/history.ts';
 import { send, readJson, yieldToStream } from '../../../server/plugin.ts';
 
 const MAX_LOG_LINES = 5000;

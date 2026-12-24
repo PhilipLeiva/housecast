@@ -22,7 +22,7 @@ const run = (minute: number) =>
     backupDir: dir('out'),
     dataDir: dir('data'),
     downloadDir: dir('downloads'),
-    settings: '{"format":"dl-commander-settings"}',
+    settings: '{"format":"housecast-settings"}',
     now: new Date(Date.UTC(2026, 0, 1, 0, minute)),
   });
 

@@ -17,14 +17,19 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }],
     },
   },
-  // The app must work without any plugin; plugins reach the app through one file (server/plugin.ts).
+  // The app must work without any plugin. Plugins reach the server through one file (server/plugin.ts); their page parts may
+  // use the app's components, hooks and lib.
   {
-    files: ['server/**/*.ts', 'lib/**/*.ts', 'hooks/**/*.ts', 'components/**/*.tsx', '*.tsx', '*.ts'],
-    ignores: ['server/index.ts'],
+    files: ['server/**/*.ts', '{lib,hooks,components}/**/*.{ts,tsx}', '*.tsx', '*.ts'],
+    ignores: ['server/index.ts', 'index.tsx'],
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ regex: '(^|/)plugins/', message: 'The app does not know its plugins. Only server/index.ts loads them.' }] },
+        {
+          patterns: [
+            { regex: '(^|/)plugins/', message: 'The app does not know its plugins. Only server/index.ts and index.tsx load them.' },
+          ],
+        },
       ],
     },
   },

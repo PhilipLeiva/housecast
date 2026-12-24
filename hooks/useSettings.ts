@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getOS, type OS, type WindowsTerminal } from '../constants';
 import {
-  changeTarget,
+  DEFAULT_APP_SETTINGS,
   exportSettings,
   forgetApiKey,
   importSettings,
   loadSettings,
-  resetSettings,
   saveSettings,
   type KeyValueStore,
   type Settings,
 } from '../lib/settings';
-import type { AppConfig } from '../types';
+import type { AppSettings } from '../types';
 
 const memoryStore = (): KeyValueStore => {
   const data = new Map<string, string>();
@@ -31,16 +29,18 @@ const browserStore = (name: 'localStorage' | 'sessionStorage'): KeyValueStore =>
 
 export const useSettings = () => {
   const [stores] = useState(() => ({ local: browserStore('localStorage'), session: browserStore('sessionStorage') }));
-  const [settings, setSettings] = useState<Settings>(() => loadSettings(stores.local, getOS()));
+  const [settings, setSettings] = useState<Settings>(() => loadSettings(stores.local));
 
   useEffect(() => forgetApiKey(stores.local, stores.session), [stores]);
   useEffect(() => saveSettings(settings, stores.local), [settings, stores]);
 
-  const updateConfig = useCallback(<K extends keyof AppConfig>(key: K, value: AppConfig[K]) => {
-    setSettings((s) => ({ ...s, config: { ...s.config, [key]: value } }));
+  const update = useCallback(<K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
+    setSettings((s) => ({ ...s, app: { ...s.app, [key]: value } }));
   }, []);
-  const setTarget = useCallback((os: OS, terminal: WindowsTerminal) => setSettings((s) => changeTarget(s, os, terminal)), []);
-  const reset = useCallback(() => setSettings((s) => resetSettings(s)), []);
+  const reset = useCallback(() => setSettings((s) => ({ ...s, app: DEFAULT_APP_SETTINGS })), []);
+  const updatePlugin = useCallback((id: string, change: (part: unknown) => unknown) => {
+    setSettings((s) => ({ ...s, plugins: { ...s.plugins, [id]: change(s.plugins[id]) } }));
+  }, []);
 
   /** Returns an error message, or null on success. */
   const importFrom = useCallback(
@@ -56,5 +56,5 @@ export const useSettings = () => {
   );
   const exportText = useCallback(() => exportSettings(settings), [settings]);
 
-  return { importFrom, exportText, settings, config: settings.config, updateConfig, setTarget, reset };
+  return { app: settings.app, plugins: settings.plugins, update, updatePlugin, reset, importFrom, exportText };
 };

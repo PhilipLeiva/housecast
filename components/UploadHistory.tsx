@@ -1,5 +1,6 @@
 import React from 'react';
 import { HiArrowUpTray, HiXMark } from 'react-icons/hi2';
+import type { HistoryRow, HistorySource } from '../lib/pagePlugin';
 import { fileSize, type UploadEntry } from '../lib/uploads';
 import FoldIcon from './FoldIcon';
 import { button, ICON_BUTTON, SMALL_FOLD } from './ui';
@@ -105,4 +106,37 @@ const UploadHistory: React.FC<{ entries: UploadEntry[]; onShow: (paths: string[]
   );
 };
 
-export default UploadHistory;
+interface Uploads {
+  entries: UploadEntry[];
+  keep: boolean;
+  error?: string;
+  onShow: (paths: string[]) => void;
+  /** Take one group off the list, or all. */
+  onForget: (batch?: string) => void;
+}
+
+/** The uploaded files, for the History tab: those chosen together are one row, newest first. */
+export const uploadSource = ({ entries, keep, error, onShow, onForget }: Uploads): HistorySource => {
+  const grouped = (list: UploadEntry[]): HistoryRow[] => {
+    const groups = new Map<string, UploadEntry[]>();
+    for (const e of list) groups.set(e.batch, [...(groups.get(e.batch) ?? []), e]);
+    return [...groups].map(([batch, files]) => ({
+      key: batch,
+      at: files[0].at,
+      texts: files.map((f) => `${f.name} ${f.path ?? ''}`),
+      size: files.length,
+      content: <UploadHistory entries={files} onShow={onShow} onRemove={() => onForget(batch)} />,
+    }));
+  };
+  return {
+    id: 'uploads',
+    label: 'Uploads',
+    rows: grouped(entries),
+    failed: grouped(entries.filter((e) => e.status === 'failed')),
+    onClear: () => onForget(),
+    empty: 'No uploads yet.',
+    off: keep ? undefined : 'Upload history is off in Settings: new uploads are not listed.',
+    error,
+    note: 'Removing something here never deletes a file.',
+  };
+};

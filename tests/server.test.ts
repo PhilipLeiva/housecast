@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { argValues, buildYtDlpArgs } from '../lib/args';
+import { argValues, buildYtDlpArgs } from '../plugins/download/lib/args';
 import { isSafeTemplate, parseRunRequest, ValidationError } from '../plugins/download/server/validate';
 
 describe('parseRunRequest', () => {

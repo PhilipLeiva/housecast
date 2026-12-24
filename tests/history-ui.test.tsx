@@ -2,9 +2,9 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import HistoryPanel from '../components/HistoryPanel';
-import LinkCheck from '../components/LinkCheck';
-import type { HistoryEntry } from '../lib/history';
+import { LinksPanel } from './fixtures/page';
+import LinkCheck from '../plugins/download/page/LinkCheck';
+import type { HistoryEntry } from '../plugins/download/lib/history';
 
 afterEach(() => {
   cleanup();
@@ -28,9 +28,7 @@ describe('history panel', () => {
     const onRemove = vi.fn();
     const plain = entry({ url: 'https://example.com/plain' });
     const titled = entry({ info: { title: 'A song', uploader: 'The Band', duration: 215 }, pinned: true, options: { isAudioOnly: false } });
-    render(
-      <HistoryPanel history={[plain, titled]} where="container" keep onUse={onUse} onPin={onPin} onRemove={onRemove} onClear={noop} />,
-    );
+    render(<LinksPanel history={[plain, titled]} where="container" keep onUse={onUse} onPin={onPin} onRemove={onRemove} onClear={noop} />);
     expect(screen.getByRole('radio', { name: 'All 2' })).toBeTruthy();
     expect(screen.getByText(/The Band · 3:35/)).toBeTruthy();
     expect(screen.getByText(/Kept on your container/)).toBeTruthy();
@@ -55,7 +53,7 @@ describe('history panel', () => {
   it('shows the pictures the container keeps, and loads nothing in a browser-only history', () => {
     const list = [entry({ info: { title: 'A song', thumb: 'a'.repeat(32) } }), entry({ url: 'https://example.com/plain' })];
     const panel = (where: 'container' | 'browser') => (
-      <HistoryPanel history={list} where={where} keep onUse={noop} onPin={noop} onRemove={noop} onClear={noop} />
+      <LinksPanel history={list} where={where} keep onUse={noop} onPin={noop} onRemove={noop} onClear={noop} />
     );
     const { container, rerender } = render(panel('container'));
     expect([...container.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([`/api/thumb?id=${'a'.repeat(32)}`]);
@@ -76,7 +74,7 @@ describe('history panel', () => {
     const older = entry({ url: broken.url, command: 'other', attempts: [{ id: '0', at: 0, status: 'failed' }] });
     const fine = entry({ url: 'https://example.com/fine', attempts: [{ id: '3', at: 3, status: 'done' }] });
     render(
-      <HistoryPanel
+      <LinksPanel
         history={[fine, broken, older]}
         where="container"
         keep
@@ -96,11 +94,9 @@ describe('history panel', () => {
   });
 
   it('says when history is off and when there is nothing to show', () => {
-    const { rerender } = render(
-      <HistoryPanel history={[]} where="browser" keep onUse={noop} onPin={noop} onRemove={noop} onClear={noop} />,
-    );
+    const { rerender } = render(<LinksPanel history={[]} where="browser" keep onUse={noop} onPin={noop} onRemove={noop} onClear={noop} />);
     expect(screen.getByText('No links yet.')).toBeTruthy();
-    rerender(<HistoryPanel history={[entry()]} where="browser" keep={false} onUse={noop} onPin={noop} onRemove={noop} onClear={noop} />);
+    rerender(<LinksPanel history={[entry()]} where="browser" keep={false} onUse={noop} onPin={noop} onRemove={noop} onClear={noop} />);
     expect(screen.getByText(/History is off in Settings/)).toBeTruthy();
     expect(screen.getByText(/Stored only in this browser/)).toBeTruthy();
   });

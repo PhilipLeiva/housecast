@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { bookmarkletFor } from '../lib/incoming';
-import Group from './Group';
-import FoldIcon from './FoldIcon';
-import { button, CELL, FOLD_SUMMARY, TEXT } from './ui';
+import Group from '../../../components/Group';
+import FoldIcon from '../../../components/FoldIcon';
+import { button, CELL, FOLD_SUMMARY, TEXT } from '../../../components/ui';
 
 /** The Mozilla-signed build, placed in `public/`. */
 export const XPI_PATH = '/send-to-housecast.xpi';

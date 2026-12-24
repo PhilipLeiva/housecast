@@ -1,6 +1,6 @@
 // Pure argument construction shared by the browser (command text) and the server (spawn argv).
 // Must not import anything that touches import.meta.env or the DOM: the Node server imports it too.
-import type { PlaylistMode, VideoContainer, VideoQuality } from '../types.ts';
+import type { PlaylistMode, VideoContainer, VideoQuality } from './types.ts';
 
 /** A plain string is a fixed flag; `{ value }` is user-controlled data that must be quoted for a shell. */
 export type Arg = string | { value: string };

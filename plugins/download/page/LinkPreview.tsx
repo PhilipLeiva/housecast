@@ -1,8 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { HiPlay, HiXMark } from 'react-icons/hi2';
-import { IS_DEMO } from '../constants';
-import { embedFor, type Embed } from '../lib/embed';
-import { ACTION_BUTTON, ACTION_ROW, button } from './ui';
+import { IS_DEMO } from '../../../constants';
+import { embedFor, type Embed } from '../../../lib/embed';
+import { ACTION_BUTTON, ACTION_ROW, button } from '../../../components/ui';
 
 export type PreviewSite = Embed['site'];
 

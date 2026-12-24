@@ -2,8 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import App from '../App';
-import HistoryPanel from '../components/HistoryPanel';
+import App, { LinksPanel } from './fixtures/page';
 import OnAir from '../components/OnAir';
 import PlaylistSection from '../components/PlaylistSection';
 import QueueList from '../components/QueueList';
@@ -106,7 +105,7 @@ describe('searching history and the show', () => {
   it('narrows History and does not offer to clear it meanwhile', async () => {
     const nothing = vi.fn();
     render(
-      <HistoryPanel
+      <LinksPanel
         history={[link('Halo', 1), link('Night Drive', 2)]}
         where="browser"
         keep

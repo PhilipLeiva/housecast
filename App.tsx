@@ -1,79 +1,69 @@
 import { useCallback, useEffect, useState } from 'react';
 import Footer from './components/Footer';
-import type { PreviewSite } from './components/LinkPreview';
-import Header, { type MainView, type View } from './components/Header';
+import Header from './components/Header';
+import MenuPages from './components/MenuPages';
 import PlayerBar from './components/PlayerBar';
-import GeneratorView from './components/views/GeneratorView';
-import HelpView from './components/views/HelpView';
+import AppHelpView from './components/views/AppHelpView';
+import AppSettingsView from './components/views/AppSettingsView';
 import HistoryView from './components/views/HistoryView';
 import LibraryView from './components/views/LibraryView';
 import PartyView from './components/views/PartyView';
-import SettingsView from './components/views/SettingsView';
 import { useTabTint } from './hooks/useCoverTint';
 import { useFiles } from './hooks/useFiles';
 import { useHealth } from './hooks/useHealth';
-import { useIncomingUrl } from './hooks/useIncomingUrl';
 import { useLocalFiles } from './hooks/useLocalFiles';
 import { usePlayer } from './hooks/usePlayer';
-import { useRunJob } from './hooks/useRunJob';
+import { usePluginPage } from './hooks/usePluginPage';
 import { useSettings } from './hooks/useSettings';
 import { useUploads } from './hooks/useUploads';
 import { useResolvedTheme } from './hooks/useTheme';
+import { pluginView, type MainView, type PagePlugin, type View } from './lib/pagePlugin';
 import { syncStripColor } from './lib/stripColor';
-import type { HistoryEntry } from './lib/history';
+import { TAB_COLORS } from './lib/tabColors';
 
-const App = () => {
-  const [view, setView] = useState<View>('download');
+/** `plugins` is fixed for as long as the page is open: their hooks run on every render, in this order. */
+const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) => {
+  const first: MainView = installed.length ? pluginView(installed[0].id) : 'library';
+  const [view, setView] = useState<View>(first);
   // The main tab to return to when Help, History and the other screens are closed.
-  const [home, setHome] = useState<MainView>('download');
+  const [home, setHome] = useState<MainView>(first);
+  // The page of Settings or Help that is open: 'app', a plugin's, or none yet.
+  const [menuPage, setMenuPage] = useState<string | null>(null);
   // Party stays mounted once opened, hidden on other tabs, so coming back to it does not load it from blank again.
   const [partyOpened, setPartyOpened] = useState(false);
-  // Files the Download tab asked the Library to show first; until another tab is opened.
+  // Files another tab asked the Library to show first; until another tab is opened.
   const [shownFiles, setShownFiles] = useState<string[]>([]);
-  const show = useCallback((next: View) => {
-    if (next === 'library' || next === 'download' || next === 'party') setHome(next);
+  const show = useCallback((next: View, page?: string) => {
+    if (next !== 'settings' && next !== 'history' && next !== 'help') setHome(next);
     if (next !== 'library') setShownFiles([]);
     if (next === 'party') setPartyOpened(true);
+    setMenuPage(page ?? null);
     setView(next);
   }, []);
-  const showFiles = (paths: string[]) => {
-    show('library');
-    setShownFiles(paths);
-    window.scrollTo({ top: 0 });
-  };
-  const { settings, config, updateConfig, setTarget, reset, exportText, importFrom } = useSettings();
-  const { os, terminal } = settings;
-  useIncomingUrl(
-    useCallback(
-      (url: string) => {
-        updateConfig('url', url);
-        show('download');
-      },
-      [updateConfig, show],
-    ),
+  const showFiles = useCallback(
+    (paths: string[]) => {
+      show('library');
+      setShownFiles(paths);
+      window.scrollTo({ top: 0 });
+    },
+    [show],
   );
+  const { app: settings, plugins: pluginSettings, update, updatePlugin, reset, exportText, importFrom } = useSettings();
   const { health, reload: reloadHealth } = useHealth();
   const container = Boolean(health);
   const player = usePlayer();
-  // Kept here so a download goes on being followed, and shows its log, while you visit another tab.
-  const job = useRunJob();
   // Kept here so files you opened stay open while you switch tabs.
   const localFiles = useLocalFiles();
   const files = useFiles();
-  const uploads = useUploads(config.keepUploads);
-  // A link another tab asked to have run; the Download tab starts it once and clears this.
-  const [runRequest, setRunRequest] = useState<string | null>(null);
-  // Sites whose own player may be shown for a link. Memory only: a reload asks again.
-  const [previewSites, setPreviewSites] = useState<PreviewSite[]>([]);
-  const resolvedTheme = useResolvedTheme(config.theme);
-  useTabTint(view);
+  const uploads = useUploads(settings.keepUploads);
+  const host = { health, reloadHealth, player, show, showFiles };
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- always the same plugins, in the same order
+  const plugins = installed.map((plugin) => usePluginPage(plugin, host, pluginSettings, updatePlugin));
+  const filler = plugins.find((p) => p.library);
+  const resolvedTheme = useResolvedTheme(settings.theme);
+  const opened = plugins.find((p) => pluginView(p.id) === view);
+  useTabTint(opened?.tab.colors ?? TAB_COLORS[view as keyof typeof TAB_COLORS]);
   useEffect(syncStripColor, [resolvedTheme]); // the Dark theme dims the colors, so the strip changes too
-
-  /** Put back a link and the options it was used with. The settings that are not about the link stay as they are. */
-  const reuse = (e: HistoryEntry) => {
-    updateConfig('url', e.url);
-    for (const [key, value] of Object.entries(e.options ?? {})) updateConfig(key as keyof typeof config, value as never);
-  };
 
   return (
     <div
@@ -82,54 +72,49 @@ const App = () => {
       {/* The colors of the open tab, or of the cover on air while the Party tab shows a live show (hooks/useCoverTint.ts). */}
       <div aria-hidden="true" className={`cover-backdrop ${resolvedTheme === 'dark' ? 'cover-dim' : ''}`} />
       <div className="relative w-full flex-1 max-w-4xl mx-auto px-4 py-6 sm:py-12 md:py-20">
-        <Header view={view} home={home} setView={show} hasConfirmedInstall={config.hasConfirmedInstall} container={container} />
+        <Header view={view} home={home} show={show} plugins={plugins} container={container} />
         <main className="cover-tint">
           {view === 'help' && (
-            <HelpView
-              container={container}
-              uploadMax={health?.uploadMaxBytes}
-              os={os}
-              onConfirmInstall={() => {
-                updateConfig('hasConfirmedInstall', true);
-                show('download');
+            <MenuPages
+              title="Help"
+              app={{
+                summary: 'Library, uploads, Party',
+                content: <AppHelpView container={container} uploadMax={health?.uploadMaxBytes} />,
               }}
+              plugins={plugins.map(({ id, name, tab, help }) => ({ id, name, Icon: tab.Icon, ...help }))}
+              open={menuPage}
+              onOpen={setMenuPage}
             />
           )}
           {view === 'settings' && (
-            <SettingsView
-              container={container}
-              downloadFolder={health?.hostDownloadDir ?? health?.downloadDir ?? null}
-              config={config}
-              updateConfig={updateConfig}
-              onReset={reset}
-              exportText={exportText}
-              backup={health?.backup ? { folder: health.hostBackupDir ?? null } : null}
-              importFrom={importFrom}
-              cookiesFile={Boolean(health?.plugins?.download?.cookiesFile)}
-              cookieRefresh={Boolean(health?.plugins?.download?.cookieRefresh)}
+            <MenuPages
+              title="Settings"
+              app={{
+                summary: container ? 'Appearance, uploads, backup' : 'Appearance, backup',
+                content: (
+                  <AppSettingsView
+                    container={container}
+                    settings={settings}
+                    update={update}
+                    onReset={reset}
+                    exportText={exportText}
+                    importFrom={importFrom}
+                    backup={health?.backup ? { folder: health.hostBackupDir ?? null } : null}
+                  />
+                ),
+              }}
+              plugins={plugins.map(({ id, name, tab, settings: menu }) => ({ id, name, Icon: tab.Icon, ...menu }))}
+              open={menuPage}
+              onOpen={setMenuPage}
             />
           )}
           {view === 'history' && (
             <HistoryView
               health={health}
-              keep={config.keepHistory}
-              keepUploads={config.keepUploads}
+              keepUploads={settings.keepUploads}
               arrived={uploads.arrived}
               onShowFiles={showFiles}
-              onUse={(entry) => {
-                reuse(entry);
-                show('download');
-              }}
-              onRun={
-                health?.ok && health.loggedIn
-                  ? (entry) => {
-                      reuse(entry);
-                      updateConfig('downloadMode', 'run');
-                      setRunRequest(entry.url);
-                      show('download');
-                    }
-                  : undefined
-              }
+              plugins={plugins}
             />
           )}
           {view === 'library' && (
@@ -140,29 +125,12 @@ const App = () => {
               files={files}
               localFiles={localFiles}
               uploads={uploads}
-              jobStatus={job.status}
+              changes={plugins.map((p) => p.library?.changes).join()}
               shown={shownFiles}
-              onDownload={() => show('download')}
+              filler={filler?.library && { ...filler.library, open: () => show(pluginView(filler.id)) }}
             />
           )}
-          {view === 'download' && (
-            <GeneratorView
-              config={config}
-              updateConfig={updateConfig}
-              os={os}
-              terminal={terminal}
-              setTarget={setTarget}
-              health={health}
-              reloadHealth={reloadHealth}
-              player={player}
-              job={job}
-              runRequest={runRequest}
-              onRunRequestHandled={() => setRunRequest(null)}
-              onShowFiles={showFiles}
-              previewSites={previewSites}
-              setPreviewSites={setPreviewSites}
-            />
-          )}
+          {opened?.tab.content}
           {(view === 'party' || partyOpened) && (
             <div hidden={view !== 'party'}>
               <PartyView
@@ -171,12 +139,12 @@ const App = () => {
                 player={player}
                 onLibrary={() => show('library')}
                 active={view === 'party'}
-                keepHistory={config.keepHistory}
+                keepSource={plugins.some((p) => p.keepSource)}
               />
             </div>
           )}
         </main>
-        <Footer />
+        <Footer plugins={plugins} />
       </div>
       <PlayerBar player={player} />
     </div>

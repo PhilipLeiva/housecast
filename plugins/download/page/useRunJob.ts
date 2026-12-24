@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CommandConfig } from '../types';
+import type { CommandConfig } from '../lib/types';
 import type { RunRecord } from '../lib/history';
-import { getJob, startJob, type JobStatus, type JobSummary } from '../lib/runner';
+import { getJob, startJob, type JobStatus, type JobSummary } from './api';
 
 /** The newest lines of a log kept on screen. */
 const MAX_LINES = 2000;

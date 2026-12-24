@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import App from '../App';
+import App from './fixtures/page';
 
 const type = (url: string) => fireEvent.change(screen.getByRole('textbox', { name: 'Media URL' }), { target: { value: url } });
 const frame = () => document.querySelector('iframe');

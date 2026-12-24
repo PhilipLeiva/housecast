@@ -1,6 +1,6 @@
 import React from 'react';
-import type { OS, WindowsTerminal } from '../constants';
-import Segmented, { type Segment } from './Segmented';
+import type { OS, WindowsTerminal } from '../lib/constants';
+import Segmented, { type Segment } from '../../../components/Segmented';
 
 const SYSTEMS: readonly Segment<OS>[] = [
   { value: 'mac', label: 'macOS' },

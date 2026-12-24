@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { quoteArg, quoteProgram, ShellQuoteError, getShellKind } from '../lib/shell';
-import { buildYtDlpCommand } from '../lib/commands';
-import { DEFAULT_EXTRAS } from '../lib/args';
-import type { CommandConfig } from '../types';
+import { quoteArg, quoteProgram, ShellQuoteError, getShellKind } from '../plugins/download/lib/shell';
+import { buildYtDlpCommand } from '../plugins/download/lib/commands';
+import { DEFAULT_EXTRAS } from '../plugins/download/lib/args';
+import type { CommandConfig } from '../plugins/download/lib/types';
 
 const base: CommandConfig = {
   url: 'https://www.youtube.com/watch?v=abc&list=x',

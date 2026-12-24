@@ -1,21 +1,21 @@
 import React from 'react';
-import type { OS } from '../constants';
-import type { AppConfig } from '../types';
+import type { OS } from '../lib/constants';
+import type { DownloadPrefs } from '../lib/types';
 import AdvancedOptions from './AdvancedOptions';
-import FoldIcon from './FoldIcon';
-import Toggle from './Toggle';
-import { FOLD_SUMMARY } from './ui';
+import FoldIcon from '../../../components/FoldIcon';
+import Toggle from '../../../components/Toggle';
+import { FOLD_SUMMARY } from '../../../components/ui';
 
 interface Props {
-  config: AppConfig;
-  updateConfig: <K extends keyof AppConfig>(key: K, value: AppConfig[K]) => void;
+  config: DownloadPrefs;
+  updateConfig: <K extends keyof DownloadPrefs>(key: K, value: DownloadPrefs[K]) => void;
   os: OS;
   /** The container is there, so some options apply to the copied command only. */
   container: boolean;
 }
 
 /** What the folded row says is on, so it need not be opened to know. */
-export const optionsSummary = (config: AppConfig): string => {
+export const optionsSummary = (config: DownloadPrefs): string => {
   if (config.listFormats) return 'List formats only';
   const on = [
     !config.isAudioOnly && config.videoQuality !== 'best' && `${config.videoQuality}p`,

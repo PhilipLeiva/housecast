@@ -2,7 +2,7 @@
 // data folder when there is one. Nothing here is ever sent to a third party.
 import { cleanUrl } from './args.ts';
 import { findLinks } from './notes.ts';
-import { PLAYLIST_MODES, VIDEO_CONTAINERS, VIDEO_QUALITIES } from '../types.ts';
+import { PLAYLIST_MODES, VIDEO_CONTAINERS, VIDEO_QUALITIES } from './types.ts';
 
 /** What was chosen last time, to restore with "Use again". Never paths, cookies, proxies or other secrets. */
 export interface Snapshot {

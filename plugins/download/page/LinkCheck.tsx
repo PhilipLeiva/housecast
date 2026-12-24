@@ -1,9 +1,9 @@
 import React, { useId, useState } from 'react';
 import { HiClock, HiMagnifyingGlass, HiQueueList } from 'react-icons/hi2';
 import { formatDuration, type LinkInfo } from '../lib/history';
-import { checkLink, thumbUrl } from '../lib/runner';
-import Thumb from './Thumb';
-import { ACTION_BUTTON, ACTION_ROW, button } from './ui';
+import { checkLink, thumbUrl } from './api';
+import Thumb from '../../../components/Thumb';
+import { ACTION_BUTTON, ACTION_ROW, button } from '../../../components/ui';
 
 /** The line under a title: who made it, how long it is, or how many items a playlist lists. */
 export const describe = (info: LinkInfo): string =>

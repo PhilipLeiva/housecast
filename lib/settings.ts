@@ -1,22 +1,14 @@
-// Pure settings logic: defaults, validation of stored data, per-target path profiles, (de)serialisation.
-// No React and no direct browser globals, so it can be unit tested.
-import { BROWSERS, DEFAULT_OUTPUT_TEMPLATE, getDefaultsForOS, type OS, type WindowsTerminal } from '../constants';
-import { DEFAULT_EXTRAS } from './args';
-import {
-  DOWNLOAD_MODES,
-  PLAYLIST_MODES,
-  THEMES,
-  VIDEO_CONTAINERS,
-  VIDEO_QUALITIES,
-  type AppConfig,
-  type PathSettings,
-  type Theme,
-} from '../types';
+// What is kept in the browser: the app's own settings and one part per plugin. No React and no browser globals, so it can be
+// unit tested. The app never looks inside a plugin's part, and keeps those of plugins that are not installed.
+import { THEMES, type AppSettings, type Theme } from '../types';
 
-// Stored names keep `dl-commander`, the app's name before Housecast: changing them would lose people's saved data.
-export const STORAGE_KEY = 'dl-commander-config';
-const LEGACY_OS_KEY = 'dl-commander-os';
-const LEGACY_TERMINAL_KEY = 'dl-commander-terminal';
+export const STORAGE_KEY = 'housecast-settings';
+/** Before the parts (#164): the app's settings and those for downloading in one object. Read once, and left for going back a version. */
+export const OLD_STORAGE_KEY = 'dl-commander-config';
+const OLD_OS_KEY = 'dl-commander-os';
+const OLD_TERMINAL_KEY = 'dl-commander-terminal';
+/** All that the old settings held beside the app's own belongs to this plugin. */
+const OLD_PLUGIN = 'download';
 
 export interface KeyValueStore {
   getItem(key: string): string | null;
@@ -24,76 +16,15 @@ export interface KeyValueStore {
   removeItem(key: string): void;
 }
 
-export type PathProfiles = Record<string, PathSettings>;
-
 export interface Settings {
-  config: AppConfig;
-  os: OS;
-  terminal: WindowsTerminal;
-  /** Paths remembered per target (see profileKey), so switching OS does not lose edits. */
-  profiles: PathProfiles;
+  app: AppSettings;
+  /** By plugin id. What a plugin puts under `local` stays in this browser: it is never exported, nor replaced by an import. */
+  plugins: Record<string, unknown>;
 }
 
-const OSES: OS[] = ['windows', 'mac', 'linux'];
-const TERMINALS: WindowsTerminal[] = ['native', 'powershell', 'wsl', 'gitbash'];
+export const DEFAULT_APP_SETTINGS: AppSettings = { theme: 'system', keepUploads: true };
 
-export const profileKey = (os: OS, terminal: WindowsTerminal): string => (os === 'windows' ? `windows:${terminal}` : os);
-
-export const defaultConfig = (os: OS, terminal: WindowsTerminal): AppConfig => ({
-  url: '',
-  isAudioOnly: true,
-  embedMetadata: true,
-  embedThumbnail: true,
-  stripUrlParams: true,
-  listFormats: false,
-  ...getDefaultsForOS(os, terminal),
-  outputTemplate: DEFAULT_OUTPUT_TEMPLATE,
-  cookiesBrowser: 'none',
-  useQuickJS: false,
-  enableRemoteSolvers: false,
-  ...DEFAULT_EXTRAS,
-  hasConfirmedInstall: false,
-  keepHistory: true,
-  keepUploads: true,
-  theme: 'system',
-  downloadMode: 'run',
-});
-
-const pathsOf = (c: PathSettings): PathSettings => ({ binaryPath: c.binaryPath, ffmpegPath: c.ffmpegPath, outputPath: c.outputPath });
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-
-/** Keep only known keys whose stored value has the right type; everything else falls back to the default. */
-export const sanitizeConfig = (raw: unknown, defaults: AppConfig): AppConfig => {
-  if (!isRecord(raw)) return defaults;
-  const out: Record<string, unknown> = { ...defaults };
-  for (const key of Object.keys(defaults)) {
-    if (typeof raw[key] === typeof (defaults as unknown as Record<string, unknown>)[key]) out[key] = raw[key];
-  }
-  // Older versions stored a boolean darkMode: keep the look the user had.
-  if (typeof raw.theme !== 'string' && typeof raw.darkMode === 'boolean') out.theme = raw.darkMode ? 'dark' : 'vivid';
-  if (!THEMES.includes(out.theme as Theme)) out.theme = 'system';
-  if (!(DOWNLOAD_MODES as readonly unknown[]).includes(out.downloadMode)) out.downloadMode = 'run';
-  if (!BROWSERS.some((b) => b.value === out.cookiesBrowser)) out.cookiesBrowser = 'none';
-  if (!(VIDEO_QUALITIES as readonly unknown[]).includes(out.videoQuality)) out.videoQuality = 'best';
-  if (!(VIDEO_CONTAINERS as readonly unknown[]).includes(out.videoContainer)) out.videoContainer = 'auto';
-  if (!(PLAYLIST_MODES as readonly unknown[]).includes(out.playlistMode)) out.playlistMode = 'default';
-  return out as unknown as AppConfig;
-};
-
-const sanitizeProfiles = (raw: unknown): PathProfiles => {
-  const out: PathProfiles = {};
-  if (!isRecord(raw)) return out;
-  for (const [key, value] of Object.entries(raw)) {
-    if (isRecord(value) && ['binaryPath', 'ffmpegPath', 'outputPath'].every((k) => typeof value[k] === 'string')) {
-      out[key] = pathsOf(value as unknown as PathSettings);
-    }
-  }
-  return out;
-};
-
-const pickOS = (v: unknown, detected: OS): OS => (OSES.includes(v as OS) ? (v as OS) : OSES.includes(detected) ? detected : 'mac');
-const pickTerminal = (v: unknown): WindowsTerminal => (TERMINALS.includes(v as WindowsTerminal) ? (v as WindowsTerminal) : 'native');
+export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const safeParse = (text: string | null): unknown => {
   if (!text) return undefined;
@@ -112,23 +43,46 @@ const safeGet = (store: KeyValueStore, key: string): string | null => {
   }
 };
 
-export const loadSettings = (local: KeyValueStore, detectedOS: OS): Settings => {
+/** Keeps only what the app knows and what has the right type; the rest falls back to the default. */
+const appSettings = (raw: unknown): AppSettings => {
+  const out = { ...DEFAULT_APP_SETTINGS };
+  if (!isRecord(raw)) return out;
+  if (THEMES.includes(raw.theme as Theme)) out.theme = raw.theme as Theme;
+  // Older versions stored a boolean darkMode: keep the look the user had.
+  else if (typeof raw.theme !== 'string' && typeof raw.darkMode === 'boolean') out.theme = raw.darkMode ? 'dark' : 'vivid';
+  if (typeof raw.keepUploads === 'boolean') out.keepUploads = raw.keepUploads;
+  return out;
+};
+
+/** Settings from before the parts, stored or exported. Only named fields are taken over: a very old one can hold an API key. */
+const fromOld = (raw: Record<string, unknown>): Settings => {
+  const { url, apiKey: _key, theme: _theme, darkMode: _dark, keepUploads: _keep, ...config } = isRecord(raw.config) ? raw.config : {};
+  const part = {
+    os: raw.os,
+    terminal: raw.terminal,
+    config,
+    profiles: raw.profiles,
+    ...(typeof url === 'string' ? { local: { url } } : {}),
+  };
+  return { app: appSettings(raw.config), plugins: { [OLD_PLUGIN]: part } };
+};
+
+export const loadSettings = (local: KeyValueStore): Settings => {
   const stored = safeParse(safeGet(local, STORAGE_KEY));
-  const versioned = isRecord(stored) && stored.version === 2;
-  const legacy = isRecord(stored) && !versioned; // pre-profiles format: the config object itself
+  if (isRecord(stored)) return { app: appSettings(stored.app), plugins: isRecord(stored.plugins) ? stored.plugins : {} };
+  const old = safeParse(safeGet(local, OLD_STORAGE_KEY));
+  if (!isRecord(old)) return { app: DEFAULT_APP_SETTINGS, plugins: {} };
+  if (old.version === 2) return fromOld(old);
+  // Older still: the config object itself, with the system beside it.
+  return fromOld({ config: old, os: safeGet(local, OLD_OS_KEY), terminal: safeGet(local, OLD_TERMINAL_KEY) });
+};
 
-  const os = pickOS(versioned ? stored.os : safeGet(local, LEGACY_OS_KEY), detectedOS);
-  const terminal = pickTerminal(versioned ? stored.terminal : safeGet(local, LEGACY_TERMINAL_KEY));
-  const defaults = defaultConfig(os, terminal);
-
-  const profiles = versioned ? sanitizeProfiles(stored.profiles) : {};
-  const rawConfig = versioned ? stored.config : legacy ? stored : undefined;
-  let config = sanitizeConfig(rawConfig, defaults);
-  // Saved paths for this target win over the defaults.
-  const saved = profiles[profileKey(os, terminal)];
-  if (saved) config = { ...config, ...saved };
-
-  return { config, os, terminal, profiles };
+export const saveSettings = (s: Settings, local: KeyValueStore): void => {
+  try {
+    local.setItem(STORAGE_KEY, JSON.stringify({ version: 1, ...s }));
+  } catch {
+    // Storage disabled or full: settings simply do not persist.
+  }
 };
 
 /** The Gemini key of the AI Metadata tab, removed in #160: do not leave the secret behind in people's browsers. */
@@ -136,56 +90,44 @@ export const forgetApiKey = (...stores: KeyValueStore[]): void => {
   for (const store of stores) {
     try {
       store.removeItem('dl-commander-api-key');
+      const old = safeGet(store, OLD_STORAGE_KEY);
+      if (!old?.includes('"apiKey"')) continue;
+      store.setItem(
+        OLD_STORAGE_KEY,
+        JSON.stringify(JSON.parse(old), (key, value: unknown) => (key === 'apiKey' ? undefined : value)),
+      );
     } catch {
       // Storage disabled: nothing was kept.
     }
   }
 };
 
-export const saveSettings = (s: Settings, local: KeyValueStore): void => {
-  const profiles = { ...s.profiles, [profileKey(s.os, s.terminal)]: pathsOf(s.config) };
-  try {
-    local.setItem(STORAGE_KEY, JSON.stringify({ version: 2, os: s.os, terminal: s.terminal, config: s.config, profiles }));
-    local.removeItem(LEGACY_OS_KEY);
-    local.removeItem(LEGACY_TERMINAL_KEY);
-  } catch {
-    // Storage disabled or full: settings simply do not persist.
-  }
+export const EXPORT_FORMAT = 'housecast-settings';
+const OLD_EXPORT_FORMAT = 'dl-commander-settings';
+
+const withoutLocal = (part: unknown): unknown => {
+  if (!isRecord(part)) return part;
+  const { local: _local, ...rest } = part;
+  return rest;
 };
 
-/** Switch target OS/terminal: remember the current paths, then load that target's saved (or default) paths. */
-export const changeTarget = (s: Settings, os: OS, terminal: WindowsTerminal): Settings => {
-  const profiles = { ...s.profiles, [profileKey(s.os, s.terminal)]: pathsOf(s.config) };
-  const next = profiles[profileKey(os, terminal)] ?? pathsOf(getDefaultsForOS(os, terminal) as PathSettings);
-  return { ...s, os, terminal, profiles, config: { ...s.config, ...next } };
-};
-
-/** Reset everything for the current target except the URL. */
-export const resetSettings = (s: Settings): Settings => {
-  const { [profileKey(s.os, s.terminal)]: _dropped, ...profiles } = s.profiles;
-  return { ...s, profiles, config: { ...defaultConfig(s.os, s.terminal), url: s.config.url } };
-};
-
-export const EXPORT_FORMAT = 'dl-commander-settings';
-
-/** Settings as a shareable JSON string. Never includes the current URL. */
+/** Settings as a shareable JSON string, without what is only for this browser (such as the current link). */
 export const exportSettings = (s: Settings): string => {
-  const { url: _url, ...config } = s.config;
-  const profiles = { ...s.profiles, [profileKey(s.os, s.terminal)]: pathsOf(s.config) };
-  return JSON.stringify({ format: EXPORT_FORMAT, version: 1, os: s.os, terminal: s.terminal, config, profiles }, null, 2);
+  const plugins = Object.fromEntries(Object.entries(s.plugins).map(([id, part]) => [id, withoutLocal(part)]));
+  return JSON.stringify({ format: EXPORT_FORMAT, version: 1, app: s.app, plugins }, null, 2);
 };
 
-/** Apply an exported file on top of the current settings. Throws Error with a readable message on bad input. */
+/** Puts an exported file, also one of an older version, in the place of the current settings. Throws Error with a readable message. */
 export const importSettings = (text: string, current: Settings): Settings => {
   const raw = safeParse(text);
-  if (!isRecord(raw) || raw.format !== EXPORT_FORMAT) throw new Error('This is not a Housecast settings file.');
-  const os = pickOS(raw.os, current.os);
-  const terminal = pickTerminal(raw.terminal);
-  const defaults = { ...defaultConfig(os, terminal), url: current.config.url };
-  const profiles = sanitizeProfiles(raw.profiles);
-  let config = sanitizeConfig(raw.config, defaults);
-  config = { ...config, url: current.config.url };
-  const saved = profiles[profileKey(os, terminal)];
-  if (saved) config = { ...config, ...saved };
-  return { ...current, os, terminal, profiles, config };
+  const old = isRecord(raw) && raw.format === OLD_EXPORT_FORMAT;
+  if (!isRecord(raw) || (!old && raw.format !== EXPORT_FORMAT)) throw new Error('This is not a Housecast settings file.');
+  const next = old ? fromOld(raw) : { app: appSettings(raw.app), plugins: isRecord(raw.plugins) ? raw.plugins : {} };
+  const plugins = { ...current.plugins };
+  for (const [id, part] of Object.entries(next.plugins)) {
+    if (!isRecord(part)) continue;
+    const here = current.plugins[id];
+    plugins[id] = { ...(withoutLocal(part) as object), ...(isRecord(here) && here.local ? { local: here.local } : {}) };
+  }
+  return { app: next.app, plugins };
 };

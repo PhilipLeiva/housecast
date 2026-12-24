@@ -4,17 +4,17 @@ import {
   PLAYLIST_MODES,
   VIDEO_CONTAINERS,
   VIDEO_QUALITIES,
-  type AppConfig,
+  type DownloadPrefs,
   type PlaylistMode,
   type VideoContainer,
   type VideoQuality,
-} from '../types';
-import Toggle from './Toggle';
-import { FIELD } from './ui';
+} from '../lib/types';
+import Toggle from '../../../components/Toggle';
+import { FIELD } from '../../../components/ui';
 
 interface Props {
-  config: AppConfig;
-  updateConfig: <K extends keyof AppConfig>(key: K, value: AppConfig[K]) => void;
+  config: DownloadPrefs;
+  updateConfig: <K extends keyof DownloadPrefs>(key: K, value: DownloadPrefs[K]) => void;
 }
 
 const field = `${FIELD} w-full px-3 py-2 text-sm`;

@@ -1,7 +1,7 @@
 import React from 'react';
-import type { DownloadMode } from '../types';
-import type { Health } from '../lib/runner';
-import Segmented from './Segmented';
+import type { DownloadMode } from '../lib/types';
+import type { Health } from '../../../lib/runner';
+import Segmented from '../../../components/Segmented';
 
 interface Props {
   /** undefined while checking; null when there is no container server. */

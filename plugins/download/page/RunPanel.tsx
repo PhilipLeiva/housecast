@@ -1,20 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { RunRecord } from '../lib/history';
 import { HiArrowDownTray, HiStop } from 'react-icons/hi2';
-import type { CommandConfig } from '../types';
+import type { CommandConfig } from '../lib/types';
 import { looksLikePlaylist } from '../lib/args';
 import { keptFiles, needsLoginHint, runStage, ytDlpAgeDays } from '../lib/progress';
-import { cancelJob, listJobs, logout, type Health, type JobStatus, type JobSummary } from '../lib/runner';
-import Toggle from './Toggle';
-import type { Player } from '../hooks/usePlayer';
-import type { RunJob } from '../hooks/useRunJob';
-import SaveAsPlaylist from './SaveAsPlaylist';
-import SignInForm from './SignInForm';
-import { serverStorage } from '../lib/playlistStore';
-import { usePlaylists } from '../hooks/usePlaylists';
-import { button, CARD, FOLD_SUMMARY } from './ui';
+import { logout, type Health } from '../../../lib/runner';
+import { cancelJob, listJobs, type JobStatus, type JobSummary, downloadHealth } from './api';
+import Toggle from '../../../components/Toggle';
+import type { Player } from '../../../hooks/usePlayer';
+import type { RunJob } from './useRunJob';
+import SaveAsPlaylist from '../../../components/SaveAsPlaylist';
+import SignInForm from '../../../components/SignInForm';
+import { serverStorage } from '../../../lib/playlistStore';
+import { usePlaylists } from '../../../hooks/usePlaylists';
+import { button, CARD, FOLD_SUMMARY } from '../../../components/ui';
 import { loadUseCookies, saveUseCookies } from '../lib/cookiesPref';
-import FoldIcon from './FoldIcon';
+import FoldIcon from '../../../components/FoldIcon';
 import RefreshCookies from './RefreshCookies';
 
 const STATUS_STYLE: Record<JobStatus, string> = {
@@ -103,7 +104,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
 
   const run = async () => {
     setWarnedKey(null);
-    await job.start(config, useCookies && Boolean(health.plugins?.download?.cookiesFile), record?.());
+    await job.start(config, useCookies && Boolean(downloadHealth(health)?.cookiesFile), record?.());
   };
 
   const onRunClick = () => {
@@ -115,7 +116,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
 
   const running = status === 'running';
   const stage = running ? runStage(lines) : null;
-  const age = ytDlpAgeDays(health.plugins?.download?.ytDlp ?? null);
+  const age = ytDlpAgeDays(downloadHealth(health)?.ytDlp ?? null);
   const folder = health.hostDownloadDir ?? health.downloadDir;
   const empty = !config.url.trim();
   const kept = status === 'done' ? keptFiles(lines, made) : [];
@@ -226,7 +227,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
           )}
           {status === 'failed' && needsLoginHint(lines) && (
             <p role="alert" className="mx-auto mt-4 max-w-lg text-sm text-amber-300">
-              {health.plugins?.download?.cookiesFile
+              {downloadHealth(health)?.cookiesFile
                 ? 'YouTube says this video is unavailable. If you can play it in your browser, turn on "Use cookies.txt" and try again; the cookies may need re-exporting.'
                 : 'YouTube says this video is unavailable. If you can play it in your browser, it probably needs your login: export cookies.txt from a signed-in private window and save it as cookies/cookies.txt next to compose.yaml, then try again.'}
             </p>
@@ -244,10 +245,10 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
           )}
         </div>
 
-        {health.plugins?.download?.cookiesFile && (
+        {downloadHealth(health)?.cookiesFile && (
           <div className="border-t border-white/10 px-5 sm:px-8">
             <Toggle checked={useCookies} onChange={chooseCookies} label="Use cookies.txt" description="For videos that need a login" />
-            {health.plugins?.download?.cookieRefresh && (
+            {downloadHealth(health)?.cookieRefresh && (
               <div className="pb-3">
                 <RefreshCookies />
               </div>
@@ -298,7 +299,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
           </details>
         )}
         <div className={`${ROW} flex flex-wrap items-center gap-x-3 gap-y-1 px-5 sm:px-8 py-3 text-xs text-slate-500`}>
-          <span>{health.plugins?.download?.ytDlp ? `yt-dlp ${health.plugins?.download?.ytDlp}` : 'yt-dlp version unknown'}</span>
+          <span>{downloadHealth(health)?.ytDlp ? `yt-dlp ${downloadHealth(health)?.ytDlp}` : 'yt-dlp version unknown'}</span>
           {health.authRequired && (
             <button
               onClick={() =>

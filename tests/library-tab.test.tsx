@@ -2,7 +2,7 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import App from '../App';
+import App from './fixtures/page';
 import AddTracks from '../components/AddTracks';
 import FileList from '../components/FileList';
 import QueueList from '../components/QueueList';

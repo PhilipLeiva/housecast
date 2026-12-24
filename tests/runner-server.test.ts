@@ -3,7 +3,7 @@ import { closeSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync, rea
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { AddressInfo } from 'node:net';
-import type { HistoryEntry } from '../lib/history';
+import type { HistoryEntry } from '../plugins/download/lib/history';
 import { configFromEnv, createApp, type App, type ServerConfig } from './fixtures/app';
 import { LIST_MAX } from '../server/files';
 

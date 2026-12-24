@@ -10,7 +10,7 @@ import {
   type Snapshot,
 } from '../lib/history';
 import { NOTES_KEY } from '../lib/notes';
-import { getHistory, sendHistoryOp } from '../lib/runner';
+import { getHistory, sendHistoryOp } from './api';
 
 const NOTES_DONE = `${HISTORY_KEY}-has-notes`;
 const POLL_MS = 3000;

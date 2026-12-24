@@ -1,8 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { getCookieView, type CookieView } from '../lib/runner';
+import { getCookieView, type CookieView } from './api';
 import RefreshCookies from './RefreshCookies';
-import FoldIcon from './FoldIcon';
-import { button, FOLD_SUMMARY, TEXT } from './ui';
+import FoldIcon from '../../../components/FoldIcon';
+import { button, FOLD_SUMMARY, TEXT } from '../../../components/ui';
 
 /** A file older than this is probably not being refreshed. */
 const STALE_HOURS = 12;

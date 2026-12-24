@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { bookmarkletFor } from '../lib/incoming';
-import { keptFiles, needsLoginHint, parseProgress, runStage, ytDlpAgeDays } from '../lib/progress';
-import { isMusicLink, looksLikePlaylist } from '../lib/args';
+import { bookmarkletFor } from '../plugins/download/lib/incoming';
+import { keptFiles, needsLoginHint, parseProgress, runStage, ytDlpAgeDays } from '../plugins/download/lib/progress';
+import { isMusicLink, looksLikePlaylist } from '../plugins/download/lib/args';
 
 describe('parseProgress', () => {
   it('reads percent, speed and ETA', () => {

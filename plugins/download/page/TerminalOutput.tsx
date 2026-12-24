@@ -1,9 +1,9 @@
 import React, { useRef } from 'react';
 import { HiExclamationTriangle } from 'react-icons/hi2';
-import type { CommandConfig } from '../types';
-import type { OS, WindowsTerminal } from '../constants';
+import type { CommandConfig } from '../lib/types';
+import type { OS, WindowsTerminal } from '../lib/constants';
 import { buildYtDlpTokens, type TokenKind } from '../lib/commands';
-import CopyButton from './CopyButton';
+import CopyButton from '../../../components/CopyButton';
 
 interface TerminalOutputProps {
   config: CommandConfig;

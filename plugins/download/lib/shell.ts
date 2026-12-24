@@ -1,4 +1,4 @@
-import type { OS, WindowsTerminal } from '../constants';
+import type { OS, WindowsTerminal } from './constants';
 
 export type ShellKind = 'posix' | 'cmd' | 'powershell';
 

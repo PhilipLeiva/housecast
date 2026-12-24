@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { urlFromHash } from '../lib/incoming';
+import { urlFromHash } from '../plugins/download/lib/incoming';
 
 describe('urlFromHash', () => {
   it('reads an encoded http(s) link, keeping its query and fragment', () => {

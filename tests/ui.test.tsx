@@ -12,9 +12,9 @@ import PlayerBar from '../components/PlayerBar';
 import { trackFromFile, usePlayer } from '../hooks/usePlayer';
 import { mediaType } from '../lib/media';
 import userEvent from '@testing-library/user-event';
-import App from '../App';
+import App from './fixtures/page';
 import Toggle from '../components/Toggle';
-import InstallExtension from '../components/InstallExtension';
+import InstallExtension from '../plugins/download/page/InstallExtension';
 import ErrorBoundary from '../components/ErrorBoundary';
 
 beforeEach(() => {
@@ -471,6 +471,12 @@ describe('ErrorBoundary', () => {
   });
 });
 
+/** Opens the Download menu of Settings, or the Download page of Help. */
+const openMenu = async (tab: 'Settings' | 'Help') => {
+  await userEvent.click(screen.getByRole('button', { name: tab }));
+  await userEvent.click(within(screen.getByRole('navigation', { name: `${tab} menu` })).getByRole('button', { name: /^Download/ }));
+};
+
 describe('App', () => {
   it('builds a command when a URL is pasted without any .env defaults', async () => {
     render(<App />);
@@ -485,11 +491,12 @@ describe('App', () => {
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
     await userEvent.click(screen.getByRole('radio', { name: 'Linux' }));
-    await userEvent.click(screen.getByRole('button', { name: /settings/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(screen.queryByRole('radiogroup', { name: 'Your computer' })).toBeNull();
-    for (const label of ['Theme', 'File names']) {
-      expect(screen.getByLabelText(label)).toBeTruthy();
-    }
+    expect(screen.getByLabelText('Theme')).toBeTruthy();
+    await openMenu('Help');
+    await openMenu('Settings');
+    expect(screen.getByLabelText('File names')).toBeTruthy();
     expect(screen.queryByLabelText('yt-dlp')).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
@@ -517,10 +524,13 @@ describe('App', () => {
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: /^download$/i }));
     await userEvent.click(screen.getByRole('radio', { name: 'Linux' }));
-    await userEvent.click(screen.getByRole('button', { name: /settings/i }));
-    const reset = screen.getByRole('button', { name: 'Reset to defaults' });
-    await userEvent.click(reset);
-    expect(within(document.body).getByRole('button', { name: /click again to confirm/i })).toBeTruthy();
+    await openMenu('Settings');
+    await userEvent.click(screen.getByRole('switch', { name: /Keep history/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Reset Download settings' }));
+    const kept = () => (screen.getByRole('switch', { name: /Keep history/ }) as HTMLInputElement).checked;
+    expect(kept()).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: /click again to confirm/i }));
+    expect(kept()).toBe(true);
   });
 });
 
@@ -649,12 +659,11 @@ describe('container-aware wording', () => {
 
   it('with a container it offers Run here or Copy to my terminal and tags the settings that Run here ignores', async () => {
     serve();
-    const user = userEvent.setup();
     render(<App />);
     expect((await screen.findAllByText(/Container connected/)).length).toBeGreaterThan(0);
     expect(screen.getByRole('radio', { name: 'Copy to my terminal' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Run here' })).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: /Settings/ }));
+    await openMenu('Settings');
     expect(await screen.findByText(/You are connected to your container/)).toBeTruthy();
     expect(screen.getAllByText(/copied command only/).length).toBeGreaterThanOrEqual(2);
   });
@@ -705,7 +714,7 @@ describe('download mode', () => {
           : new Response('[]', { headers: { 'content-type': 'application/json' } }),
       ),
     );
-  const stored = () => JSON.parse(localStorage.getItem('dl-commander-config')!);
+  const stored = () => JSON.parse(localStorage.getItem('housecast-settings')!).plugins.download;
 
   it('shows only Run here at first, shows only the command after the switch, and remembers the choice', async () => {
     serve();
@@ -754,11 +763,11 @@ describe('download mode', () => {
 });
 
 describe('user agent setting', () => {
-  const stored = () => JSON.parse(localStorage.getItem('dl-commander-config')!);
+  const stored = () => JSON.parse(localStorage.getItem('housecast-settings')!).plugins.download;
   const open = async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('button', { name: /Settings/ }));
+    await openMenu('Settings');
     return { user, box: (await screen.findByLabelText('Browser identity (user agent)')) as HTMLInputElement };
   };
 
@@ -788,7 +797,7 @@ describe('user agent setting', () => {
     expect(box.getAttribute('aria-invalid')).toBe('false');
     expect(screen.queryByRole('alert')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: /Download/ }));
+    await user.click(screen.getByRole('button', { name: 'Download' }));
     await user.type(screen.getByLabelText('Media URL'), 'https://example.com/v');
     expect(screen.getByText('--user-agent').parentElement?.textContent).toContain(`--user-agent 'MyBrowser/1.0'`);
   });
@@ -821,7 +830,7 @@ describe('help tab', () => {
   it('gives copyable install commands and marks the tools as installed', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('button', { name: /help/i }));
+    await openMenu('Help');
     expect(screen.getByRole('region', { name: 'Set up your computer' }).querySelectorAll('code')).toHaveLength(2);
     expect(screen.getByText('A site asks me to sign in')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'I have installed both' }));
@@ -1056,8 +1065,8 @@ describe('main tabs', () => {
     expect(screen.getByRole('button', { name: 'Library' }).getAttribute('aria-current')).toBe('page');
     await user.click(screen.getByRole('button', { name: 'Party' }));
 
-    await user.click(screen.getByRole('button', { name: /Settings/ }));
-    await user.click(screen.getByRole('button', { name: /Settings/ }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
     expect(screen.getByRole('button', { name: 'Party' }).getAttribute('aria-current')).toBe('page');
 
     await user.click(screen.getByRole('button', { name: 'Download' }));

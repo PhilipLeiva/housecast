@@ -20,7 +20,8 @@ interface Props {
   onLibrary: () => void;
   /** False while another tab is shown: the view stays mounted, hidden, and stops polling. */
   active?: boolean;
-  keepHistory?: boolean;
+  /** Whether the source of a requested song may be remembered. */
+  keepSource?: boolean;
 }
 
 /** The longest the view waits to show everything at once; after it, what has arrived is shown. */
@@ -29,11 +30,11 @@ const SETTLE_MS = 1500;
 const NOTE = 'mb-6 px-1 text-left text-sm text-slate-400';
 
 /** Live radio, the link that shares it, and the playlists that feed it. */
-const Party: React.FC<{ health: Health; player: Player; active: boolean; keepHistory?: boolean }> = ({
+const Party: React.FC<{ health: Health; player: Player; active: boolean; keepSource?: boolean }> = ({
   health,
   player,
   active,
-  keepHistory,
+  keepSource,
 }) => {
   const playlists = usePlaylists(serverStorage);
   const station = useStation(Boolean(health.stream), active);
@@ -71,7 +72,7 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean; keepHis
       <div className="space-y-6">
         <LiveStation station={station} playlists={playlists.playlists} />
         {health.stream && (
-          <ListenerRoom playlists={playlists.playlists} livePlaylistId={station.status?.playlistId} room={room} keepSource={keepHistory} />
+          <ListenerRoom playlists={playlists.playlists} livePlaylistId={station.status?.playlistId} room={room} keepSource={keepSource} />
         )}
       </div>
       {playlists.available && (
@@ -88,7 +89,7 @@ const Party: React.FC<{ health: Health; player: Player; active: boolean; keepHis
   );
 };
 
-const PartyView: React.FC<Props> = ({ health, reloadHealth, player, onLibrary, active = true, keepHistory }) => (
+const PartyView: React.FC<Props> = ({ health, reloadHealth, player, onLibrary, active = true, keepSource }) => (
   <div className="view-enter">
     {health === null && (
       <div className={`${CARD} px-5 sm:px-8 py-10 text-center`}>
@@ -105,7 +106,7 @@ const PartyView: React.FC<Props> = ({ health, reloadHealth, player, onLibrary, a
       (health.authRequired && !health.loggedIn ? (
         <SignInForm title="Sign in to use playlists and live radio" reload={reloadHealth} />
       ) : (
-        <Party health={health} player={player} active={active} keepHistory={keepHistory} />
+        <Party health={health} player={player} active={active} keepSource={keepSource} />
       ))}
   </div>
 );

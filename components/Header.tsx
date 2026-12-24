@@ -1,14 +1,14 @@
 import React from 'react';
-import { HiArrowDownTray, HiClock, HiCog6Tooth, HiMusicalNote, HiQuestionMarkCircle, HiSignal } from 'react-icons/hi2';
-
-export type MainView = 'library' | 'party' | 'download';
-export type View = MainView | 'settings' | 'history' | 'help';
+import { HiClock, HiCog6Tooth, HiMusicalNote, HiQuestionMarkCircle, HiSignal } from 'react-icons/hi2';
+import type { ShownPlugin } from '../hooks/usePluginPage';
+import { pluginView, type MainView, type View } from '../lib/pagePlugin';
 
 interface HeaderProps {
   view: View;
   home: MainView;
-  setView: (view: View) => void;
-  hasConfirmedInstall: boolean;
+  show: (view: View, page?: string) => void;
+  /** Each has a main tab, after the app's own. */
+  plugins: Pick<ShownPlugin, 'id' | 'tab' | 'setup'>[];
   /** Served by the container: nothing to install on this computer. */
   container: boolean;
 }
@@ -45,16 +45,8 @@ const TABS = [
 ] as const;
 
 const MAIN_TABS = [
-  { view: 'library', label: 'Library', Icon: HiMusicalNote, hover: 'hover:text-rose-300', on: 'bg-rose-600', at: '' },
-  {
-    view: 'party',
-    label: 'Party',
-    Icon: HiSignal,
-    hover: 'hover:text-fuchsia-300',
-    on: 'bg-fuchsia-600 cover-tab',
-    at: 'translate-x-full',
-  },
-  { view: 'download', label: 'Download', Icon: HiArrowDownTray, hover: 'hover:text-sky-300', on: 'bg-blue-600', at: 'translate-x-[200%]' },
+  { view: 'library', label: 'Library', Icon: HiMusicalNote, hover: 'hover:text-rose-300', on: 'bg-rose-600' },
+  { view: 'party', label: 'Party', Icon: HiSignal, hover: 'hover:text-fuchsia-300', on: 'bg-fuchsia-600 cover-tab' },
 ] as const;
 
 const CHIP = 'inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300';
@@ -62,80 +54,89 @@ const CHIP = 'inline-flex items-center gap-2 rounded-full border border-white/10
 const TAB =
   'flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 sm:px-4 py-2 rounded-2xl sm:rounded-full border cursor-pointer transition duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
 
-const Header: React.FC<HeaderProps> = ({ view, home, setView, hasConfirmedInstall, container }) => (
-  <>
-    <header className="cover-text mb-6 sm:mb-8 text-center md:text-left lg:flex lg:items-end lg:justify-between gap-8">
-      <div>
-        <h1 className="text-4xl sm:text-5xl sm:whitespace-nowrap font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-400 via-fuchsia-400 to-emerald-400">
-          Housecast
-        </h1>
-        <p className="mt-2 text-sm sm:text-base text-slate-400">Your music library and private radio.</p>
-      </div>
-      <div className="mt-4 lg:mt-0 flex flex-col items-center md:items-start lg:items-end gap-3">
-        {container ? (
-          <p className={CHIP}>
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400" />
-            Container connected
-          </p>
-        ) : hasConfirmedInstall ? (
-          <p className={CHIP}>
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            yt-dlp ready
-          </p>
-        ) : (
-          <button
-            onClick={() => setView('help')}
-            className={`${CHIP} cursor-pointer transition-colors hover:border-amber-400/60 hover:bg-amber-500/15 hover:text-amber-300`}
-          >
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
-            Setup required
-          </button>
-        )}
-        <nav aria-label="More" className="grid grid-flow-col auto-cols-fr gap-1.5 w-full sm:flex sm:w-auto sm:gap-2">
-          {TABS.map(({ view: tab, label, short, Icon, hover, on }) => {
-            const open = view === tab;
-            return (
+const Header: React.FC<HeaderProps> = ({ view, home, show, plugins, container }) => {
+  const tabs = [...MAIN_TABS, ...plugins.map(({ id, tab }) => ({ ...tab, view: pluginView(id) }))];
+  const at = tabs.findIndex((t) => t.view === home);
+  // Without a container a plugin may need something installed on this computer.
+  const setup = container ? undefined : plugins.find((p) => p.setup);
+  return (
+    <>
+      <header className="cover-text mb-6 sm:mb-8 text-center md:text-left lg:flex lg:items-end lg:justify-between gap-8">
+        <div>
+          <h1 className="text-4xl sm:text-5xl sm:whitespace-nowrap font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-sky-400 via-fuchsia-400 to-emerald-400">
+            Housecast
+          </h1>
+          <p className="mt-2 text-sm sm:text-base text-slate-400">Your music library and private radio.</p>
+        </div>
+        <div className="mt-4 lg:mt-0 flex flex-col items-center md:items-start lg:items-end gap-3">
+          {container ? (
+            <p className={CHIP}>
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400" />
+              Container connected
+            </p>
+          ) : setup?.setup?.done ? (
+            <p className={CHIP}>
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              {setup.setup.ready}
+            </p>
+          ) : (
+            setup && (
               <button
-                key={tab}
-                onClick={() => setView(open ? home : tab)}
-                aria-pressed={open}
-                aria-label={label}
-                className={`${TAB} ${open ? on : `border-white/10 bg-white/5 text-slate-300 ${hover}`}`}
+                onClick={() => show('help', setup.id)}
+                className={`${CHIP} cursor-pointer transition-colors hover:border-amber-400/60 hover:bg-amber-500/15 hover:text-amber-300`}
               >
-                <Icon aria-hidden="true" className="w-5 h-5 sm:w-4 sm:h-4" />
-                <span className="font-medium text-xs sm:text-sm whitespace-nowrap">
-                  {/* The same words open or closed, so the tabs never change width; the fill says which is open. */}
-                  <span className="sm:hidden">{short}</span>
-                  <span className="hidden sm:inline">{label}</span>
-                </span>
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+                Setup required
               </button>
-            );
-          })}
-        </nav>
-      </div>
-    </header>
-    <nav
-      aria-label="Main"
-      className="cover-text relative grid grid-cols-3 mb-8 sm:mb-10 rounded-3xl border border-white/10 bg-white/5 p-1.5"
-    >
-      {MAIN_TABS.map(({ view: tab, label, Icon, hover }) => (
-        <button
-          key={tab}
-          onClick={() => setView(tab)}
-          aria-current={view === tab ? 'page' : undefined}
-          className={`relative z-10 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-2xl py-2.5 sm:py-3 text-sm sm:text-base font-semibold cursor-pointer transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${view === tab ? 'text-white' : `text-slate-400 ${hover}`}`}
-        >
-          <Icon aria-hidden="true" className="w-5 h-5" />
-          {label}
-        </button>
-      ))}
-      {/* Slides behind whichever main tab is open; fades out on the other screens. */}
-      <span
-        aria-hidden="true"
-        className={`absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/3)] rounded-2xl transition-all duration-300 ${MAIN_TABS.find((t) => t.view === home)!.on} ${MAIN_TABS.find((t) => t.view === home)!.at} ${view === home ? 'opacity-100' : 'opacity-0'}`}
-      />
-    </nav>
-  </>
-);
+            )
+          )}
+          <nav aria-label="More" className="grid grid-flow-col auto-cols-fr gap-1.5 w-full sm:flex sm:w-auto sm:gap-2">
+            {TABS.map(({ view: tab, label, short, Icon, hover, on }) => {
+              const open = view === tab;
+              return (
+                <button
+                  key={tab}
+                  onClick={() => show(open ? home : tab)}
+                  aria-pressed={open}
+                  aria-label={label}
+                  className={`${TAB} ${open ? on : `border-white/10 bg-white/5 text-slate-300 ${hover}`}`}
+                >
+                  <Icon aria-hidden="true" className="w-5 h-5 sm:w-4 sm:h-4" />
+                  <span className="font-medium text-xs sm:text-sm whitespace-nowrap">
+                    {/* The same words open or closed, so the tabs never change width; the fill says which is open. */}
+                    <span className="sm:hidden">{short}</span>
+                    <span className="hidden sm:inline">{label}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+      <nav
+        aria-label="Main"
+        className="cover-text relative grid grid-flow-col auto-cols-fr mb-8 sm:mb-10 rounded-3xl border border-white/10 bg-white/5 p-1.5"
+      >
+        {tabs.map(({ view: tab, label, Icon, hover }) => (
+          <button
+            key={tab}
+            onClick={() => show(tab)}
+            aria-current={view === tab ? 'page' : undefined}
+            className={`relative z-10 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-2xl py-2.5 sm:py-3 text-sm sm:text-base font-semibold cursor-pointer transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${view === tab ? 'text-white' : `text-slate-400 ${hover}`}`}
+          >
+            <Icon aria-hidden="true" className="w-5 h-5" />
+            {label}
+          </button>
+        ))}
+        {/* Slides behind whichever main tab is open; fades out on the other screens. */}
+        <span
+          aria-hidden="true"
+          className={`absolute inset-y-1.5 left-1.5 rounded-2xl transition-all duration-300 ${tabs[at].on} ${view === home ? 'opacity-100' : 'opacity-0'}`}
+          style={{ width: `calc((100% - 0.75rem) / ${tabs.length})`, transform: `translateX(${at * 100}%)` }}
+        />
+      </nav>
+    </>
+  );
+};
 
 export default Header;

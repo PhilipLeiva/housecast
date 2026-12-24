@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect } from 'react';
 import { paletteOf, type Palette } from '../lib/palette';
 import { syncStripColor } from '../lib/stripColor';
-import { tabPalette, type Tab, type TabPalette } from '../lib/tabColors';
+import { tabPalette, type TabColors, type TabPalette } from '../lib/tabColors';
 
 const SIDE = 48;
 
@@ -44,10 +44,12 @@ const clear = () => {
 };
 
 /** Give the page the colors of the open tab. A cover on air goes before them (useCoverTint). */
-export const useTabTint = (tab: Tab) => {
+export const useTabTint = ({ main, second }: TabColors) => {
+  const colors = JSON.stringify([main, second]); // by value: a plugin may make its colors anew on every render
   useLayoutEffect(() => {
     const first = !tabColors;
-    tabColors = tabPalette(tab);
+    const [main, second] = JSON.parse(colors) as [TabColors['main'], TabColors['second']];
+    tabColors = tabPalette({ main, second });
     // A cover still shown is taken away by useCoverTint, right after this.
     if (root().getAttribute('data-cover') !== '') paint(tabColors, 'tab');
     if (!first) return;
@@ -55,7 +57,7 @@ export const useTabTint = (tab: Tab) => {
     root().setAttribute('data-opening', '');
     void document.body.offsetWidth;
     root().removeAttribute('data-opening');
-  }, [tab]);
+  }, [colors]);
   useLayoutEffect(
     () => () => {
       tabColors = null;

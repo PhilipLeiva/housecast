@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isValidUserAgent } from '../../../lib/args.ts';
+import { isValidUserAgent } from '../lib/args.ts';
 import {
   addEntry,
   applyOp,
@@ -15,7 +15,7 @@ import {
   type Attempt,
   type AttemptStatus,
   type HistoryEntry,
-} from '../../../lib/history.ts';
+} from '../lib/history.ts';
 import { send, readJson } from '../../../server/plugin.ts';
 import { lookupLink } from './linkinfo.ts';
 import { createThumbs } from './thumbs.ts';

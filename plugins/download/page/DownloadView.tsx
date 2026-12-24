@@ -1,24 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { HiMusicalNote, HiVideoCamera, HiXMark } from 'react-icons/hi2';
-import type { OS, WindowsTerminal } from '../../constants';
-import type { AppConfig } from '../../types';
-import CommandPaths from '../CommandPaths';
-import DownloadOptions from '../DownloadOptions';
-import LinkCheck from '../LinkCheck';
-import LinkPreview, { type PreviewSite } from '../LinkPreview';
-import { useHistory } from '../../hooks/useHistory';
-import type { Player } from '../../hooks/usePlayer';
-import type { RunJob } from '../../hooks/useRunJob';
-import { isMusicLink } from '../../lib/args';
-import { buildYtDlpCommand } from '../../lib/commands';
-import { snapshotOf, type LinkInfo } from '../../lib/history';
-import ModeNotice from '../ModeNotice';
-import RunPanel from '../RunPanel';
-import Segmented from '../Segmented';
-import type { Health } from '../../lib/runner';
-import TargetEnvironment from '../TargetEnvironment';
-import TerminalOutput from '../TerminalOutput';
-import { button, CARD, iconButton } from '../ui';
+import type { OS, WindowsTerminal } from '../lib/constants';
+import type { DownloadPrefs } from '../lib/types';
+import CommandPaths from './CommandPaths';
+import DownloadOptions from './DownloadOptions';
+import LinkCheck from './LinkCheck';
+import LinkPreview, { type PreviewSite } from './LinkPreview';
+import { useHistory } from './useHistory';
+import type { Player } from '../../../hooks/usePlayer';
+import type { RunJob } from './useRunJob';
+import { isMusicLink } from '../lib/args';
+import { buildYtDlpCommand } from '../lib/commands';
+import { snapshotOf, type LinkInfo } from '../lib/history';
+import ModeNotice from './ModeNotice';
+import RunPanel from './RunPanel';
+import Segmented from '../../../components/Segmented';
+import type { Health } from '../../../lib/runner';
+import { downloadHealth } from './api';
+import TargetEnvironment from './TargetEnvironment';
+import TerminalOutput from './TerminalOutput';
+import { button, CARD, iconButton } from '../../../components/ui';
 
 const PLACEHOLDER_EXAMPLES = ['video', 'song', 'lecture', 'podcast', 'talk', 'playlist'];
 const FORMATS = [
@@ -27,8 +28,8 @@ const FORMATS = [
 ] as const;
 
 interface GeneratorViewProps {
-  config: AppConfig;
-  updateConfig: <K extends keyof AppConfig>(key: K, value: AppConfig[K]) => void;
+  config: DownloadPrefs;
+  updateConfig: <K extends keyof DownloadPrefs>(key: K, value: DownloadPrefs[K]) => void;
   os: OS;
   terminal: WindowsTerminal;
   setTarget: (os: OS, terminal: WindowsTerminal) => void;
@@ -164,7 +165,7 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
         <LinkCheck
           url={config.url}
           enabled={server}
-          cookies={Boolean(health?.plugins?.download?.cookiesFile)}
+          cookies={Boolean(downloadHealth(health)?.cookiesFile)}
           picture={config.keepHistory}
           userAgent={config.userAgent}
           known={known}

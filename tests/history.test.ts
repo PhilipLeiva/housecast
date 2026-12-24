@@ -12,7 +12,7 @@ import {
   parseHistory,
   parseOp,
   type HistoryEntry,
-} from '../lib/history';
+} from '../plugins/download/lib/history';
 import { summariseLink } from '../plugins/download/server/linkinfo';
 
 const e = (url: string, command = 'c', extra: Partial<HistoryEntry> = {}): HistoryEntry => ({ at: 1, url, command, via: 'run', ...extra });

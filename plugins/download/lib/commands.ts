@@ -1,5 +1,5 @@
-import { BROWSERS, type OS, type WindowsTerminal } from '../constants';
-import type { CommandConfig } from '../types';
+import { BROWSERS, type OS, type WindowsTerminal } from './constants';
+import type { CommandConfig } from './types';
 import { buildYtDlpArgs } from './args';
 import { ShellQuoteError, getShellKind, quoteArg, quoteProgram } from './shell';
 

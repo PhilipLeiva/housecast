@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { askCookieRefresh, getCookieRefresh } from '../lib/runner';
-import { button, TEXT } from './ui';
+import { askCookieRefresh, getCookieRefresh } from './api';
+import { button, TEXT } from '../../../components/ui';
 
 const POLL_MS = 1000;
 const GIVE_UP_MS = 120_000;

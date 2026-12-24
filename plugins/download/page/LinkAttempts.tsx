@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Attempt, AttemptStatus } from '../lib/history';
-import FoldIcon from './FoldIcon';
-import { SMALL_FOLD, TEXT } from './ui';
+import FoldIcon from '../../../components/FoldIcon';
+import { SMALL_FOLD, TEXT } from '../../../components/ui';
 
 const STATE: Record<AttemptStatus, [label: string, style: string]> = {
   done: ['Downloaded', TEXT.ok],

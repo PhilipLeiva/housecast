@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCoverTint, useTabTint } from '../hooks/useCoverTint';
+import type { Player } from '../hooks/usePlayer';
 import { paletteOf } from '../lib/palette';
-import { TAB_COLORS, tabPalette, type Tab } from '../lib/tabColors';
+import { TAB_COLORS, tabPalette, type TabColors } from '../lib/tabColors';
+import { pagePlugins } from '../plugins/page';
 import { LISTENER_PAGE } from '../server/listener-page';
 
 /** Pictures asked for, to be answered by the test, and the color each is made of. */
@@ -41,6 +43,15 @@ const Tinted = ({ src }: { src?: string }) => {
   useCoverTint(src);
   return null;
 };
+const HOST = {
+  health: null,
+  reloadHealth: () => undefined,
+  player: {} as Player,
+  show: () => undefined,
+  showFiles: () => undefined,
+  settings: undefined,
+  saveSettings: () => undefined,
+};
 const root = document.documentElement;
 const back = () => root.style.getPropertyValue('--cover-c2');
 const paletteFor = (name: string) => paletteOf(Array.from({ length: 100 }, () => COLORS[name]).flat())!;
@@ -73,21 +84,21 @@ describe('the colors of the cover on air', () => {
   });
 
   it('gives each tab its colors, with the cover on air before them', () => {
-    const Page = ({ tab, src }: { tab: Tab; src?: string }) => {
-      useTabTint(tab);
+    const Page = ({ tab, src }: { tab: keyof typeof TAB_COLORS; src?: string }) => {
+      useTabTint(TAB_COLORS[tab]);
       return <Tinted src={src} />;
     };
     const shown = () => [root.getAttribute('data-cover'), back()];
     const view = render(<Page tab="help" />);
-    expect(shown()).toEqual(['tab', tabPalette('help').c2]);
+    expect(shown()).toEqual(['tab', tabPalette(TAB_COLORS.help).c2]);
 
     view.rerender(<Page tab="party" src="red" />);
-    expect(shown()).toEqual(['tab', tabPalette('party').c2]);
+    expect(shown()).toEqual(['tab', tabPalette(TAB_COLORS.party).c2]);
     asked[0].onload();
     expect(shown()).toEqual(['', paletteFor('red').c2]);
 
     view.rerender(<Page tab="settings" />);
-    expect(shown()).toEqual(['tab', tabPalette('settings').c2]);
+    expect(shown()).toEqual(['tab', tabPalette(TAB_COLORS.settings).c2]);
     view.unmount();
     expect(shown()).toEqual([null, '']);
   });
@@ -101,13 +112,18 @@ describe('the colors of the cover on air', () => {
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
     const contrast = (text: string, on: string) => (light(text) + 0.05) / (light(on) + 0.05);
-    for (const tab of Object.keys(TAB_COLORS) as Tab[]) {
-      const p = tabPalette(tab);
+    const tabs: [string, TabColors][] = Object.entries(TAB_COLORS);
+    renderHook(() => {
+      for (const plugin of pagePlugins) tabs.push([plugin.id, plugin.usePage(HOST).tab.colors]);
+    });
+    expect(tabs.length).toBeGreaterThan(5);
+    for (const [tab, colors] of tabs) {
+      const p = tabPalette(colors);
       for (const on of [p.c1, p.c2, p.c3])
         for (const text of [p.t1, p.t2, p.s]) expect(contrast(text, on), `${tab}: ${text} on ${on}`).toBeGreaterThan(4.5);
       expect(contrast('#ffffff', p.a2), `${tab}: button`).toBeGreaterThan(4.5);
       // Two colors too much alike would be taken as one, and the corner would only be a lighter main color.
-      expect(p.c3, `${tab}: the second color shows`).not.toBe(paletteOf([...TAB_COLORS[tab].main, 255])!.c3);
+      expect(p.c3, `${tab}: the second color shows`).not.toBe(paletteOf([...colors.main, 255])!.c3);
     }
   });
 
