@@ -55,6 +55,8 @@ interface AppleSong {
   releaseDate?: unknown;
   trackNumber?: number;
   trackCount?: number;
+  discNumber?: number;
+  discCount?: number;
 }
 
 const fromApple = async (base: string, artist: string, title: string): Promise<Found[]> => {
@@ -70,6 +72,7 @@ const fromApple = async (base: string, artist: string, title: string): Promise<F
       genre: s.primaryGenreName,
       date: year(s.releaseDate),
       track: s.trackNumber ? [s.trackNumber, s.trackCount].filter(Boolean).join('/') : undefined,
+      disc: s.discNumber ? [s.discNumber, s.discCount].filter(Boolean).join('/') : undefined,
     }),
   }));
 };
