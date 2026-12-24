@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Changed
+- **Before you update:** downloading is now a plugin that is left out unless you ask for it. To keep the Download tab, put `PLUGINS=download` in `.env` next to `compose.yaml`, then run `docker compose up --build -d`. Without it the image has neither `yt-dlp` nor `deno`. Your files, history and settings stay either way, and Settings shows the line to add.
 - Settings and Help open as a list: Housecast, and Download under Plugins. On a phone a row opens its page; on wider screens the list stays beside it. Each menu has its own reset. Help has a new page about Housecast itself, with questions about uploads and the radio.
 - Settings are stored in a new form. Yours are taken over by themselves, and settings files you exported before can still be imported.
 - The normal-size player has the app's own round buttons instead of the browser's gray bar and worded pills, the position in the track as a ring around play (drag or tap it to seek), a large cover beside them, and takes much less of a phone screen. On a computer it and the full window have a volume slider, which is remembered. Video keeps the browser's controls on the picture.

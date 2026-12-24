@@ -4,11 +4,11 @@ This records a decision so it is not re-litigated from scratch. It is general ba
 
 ## Decision
 
-Housecast is a **self-hosted app** that people run themselves. Its `yt-dlp` command builder and downloads are becoming an add-on plugin, not part of the core (backlog #163 to #165); the rules below apply to the add-on as much as to the core. Three ways to use it today:
+Housecast is a **self-hosted app** that people run themselves. Its `yt-dlp` command builder and downloads are a plugin, not part of the core (backlog #163 to #165). It is left out unless the user asks for it when building; then the image has neither `yt-dlp` nor `deno`. The rules below apply to the plugin as much as to the core. Three ways to use it today:
 
 1. **Static page** (the hosted demo, backlog #38, built with `npm run build:demo` and published as a private artifact; the owner decides who can see it): builds the command text only. Nothing is downloaded or stored by the host.
 2. **Local dev server** (`npm run dev`): the same, on the user's machine.
-3. **Self-hosted container** (`docker compose up`): the user's own machine downloads, using a `yt-dlp` that the *user's* Docker build fetched. Optional sign-in (`AUTH_TOKEN`) exists for anyone who exposes it beyond localhost.
+3. **Self-hosted container** (`docker compose up`): the user's own machine downloads, using a `yt-dlp` that the *user's* Docker build fetched, if the user added the plugin. Optional sign-in (`AUTH_TOKEN`) exists for anyone who exposes it beyond localhost.
 
 ## Why the risk sits where it does
 
@@ -44,7 +44,7 @@ The space already has free tools (self-hosted web UIs, desktop GUIs). The differ
 
 Decided 2026-12-22 by the owner: Housecast will be a commercial project, developed in public until launch. The license changed from MIT to all rights reserved the same day (#147). What was published under MIT, `v0.2.0` included, stays MIT for whoever has a copy.
 
-This conflicts with the rule above not to charge for the tool, which was made for the downloading part. The rule is not lifted: what is sold, and whether the yt-dlp part can be in a paid product at all, is open until there is legal advice (#89, #118). Two things to know meanwhile:
+This conflicts with the rule above not to charge for the tool, which was made for the downloading part. The rule is not lifted: what is sold, and whether the yt-dlp part can be in a paid product at all, is open until there is legal advice (#89, #118). Since #165 the app can be built without that part, which keeps the two separable but does not answer the question. Two things to know meanwhile:
 
 - A public GitHub repository lets every GitHub user view and fork it on GitHub under GitHub's terms, whatever the license says. Only a private repository prevents that.
 - Self-hosting by others now needs permission too, so a launch needs terms of use for customers.

@@ -14,8 +14,11 @@ const AVAILABLE = [
 const BUILD = 'docker compose up --build -d';
 
 const Line: React.FC<{ text: string; done: string }> = ({ text, done }) => (
-  <span className="mt-1.5 flex items-center gap-2">
-    <code dir="ltr" className="min-w-0 flex-1 rounded-lg bg-black/30 px-3 py-2 text-left font-mono text-xs text-slate-100 wrap-anywhere">
+  <span className="mt-1.5 flex flex-wrap items-center gap-2">
+    <code
+      dir="ltr"
+      className="min-w-0 grow basis-52 rounded-lg bg-black/30 px-3 py-2 text-left font-mono text-xs text-slate-100 wrap-anywhere"
+    >
       {text}
     </code>
     <CopyButton text={text} label="Copy" done={done} failed="Could not copy. Select the text and copy it by hand." />

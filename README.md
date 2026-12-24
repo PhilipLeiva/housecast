@@ -32,7 +32,7 @@ Housecast writes a `yt-dlp` command for you to review and run in your own termin
 
 * **Library:** play and search your files in the browser, edit tags and cover art, find lyrics, keep playlists and export them as M3U8.
 * **Radio:** go live from a playlist and share a secret listen link. Listeners need no account and get chat, reactions, song requests (which you approve) and a choice of sound quality. It runs from your own machine and is for people you invite.
-* **Downloads (becoming an add-on):** configure a download and get a safely quoted `yt-dlp` command to review and run, or run it in the Docker container. This is moving out of the core into a plugin of its own; for now it is still built in.
+* **Downloads (a plugin you can add):** configure a download and get a safely quoted `yt-dlp` command to review and run, or run it in the Docker container. It is left out unless you [ask for it](#-run-with-docker).
 
 Built with React and Vite, with a small Node server in the container. No accounts and no telemetry; the optional lookups (lyrics, tags) only run when you press their button.
 
@@ -51,7 +51,7 @@ Built with React and Vite, with a small Node server in the container. No account
 * **For friends listening together:** nicknames, chat, emoji reactions, likes and dislikes for each track, what is playing, recently played and up next, lyrics, and cover-art colours. Listeners can suggest a song, but nothing downloads or plays until you approve it.
 * **Works on a phone:** play and pause from the lock screen, automatic reconnect, and a choice of High, Medium, Low or Automatic sound quality that steps down on a slow connection.
 
-**Downloads** (becoming a separate add-on plugin)
+**Downloads** (with the [download plugin](#-run-with-docker))
 
 * **Intuitive command generation:** visually choose audio or video, quality, playlist handling, subtitles, SponsorBlock, speed limit, proxy and more to build a safely quoted `yt-dlp` command for **macOS**, **Windows (CMD, PowerShell, WSL)** or **Linux**, with output paths and filename templates.
 * **Run here (container):** run the command inside the container with a live log, a progress bar, cancel, a playlist warning, retries and saved history. Check a link's title and length before downloading.
@@ -89,7 +89,7 @@ Use any of the three on their own.
 
 **2. Download and play with the container** (see [Run with Docker](#-run-with-docker))
 
-1. Start it with `docker compose up --build` and open <http://localhost:8080>.
+1. Add the download plugin, start it with `docker compose up --build` and open <http://localhost:8080>.
 2. Paste a link and press **Show title and length** to check it is the right one, then **Run here**. The log streams in the page and the file lands in your `downloads` folder and on the **Library** tab.
 3. On the **Library** tab, press play on a file to open the player. Edit its tags, cover art and lyrics in **Details**, and add it to a playlist.
 
@@ -103,15 +103,21 @@ Use any of the three on their own.
 
 ## 🐳 Run with Docker
 
-There is no ready-made image to download: you build it on your own machine, and the build fetches `yt-dlp`, `ffmpeg` and `deno` from their own sources, so nothing else needs installing. Keep the built image to yourself: do not push it to a public registry. It adds a **Run here** button under the generated command that runs the download inside the container and streams the log.
+There is no ready-made image to download: you build it on your own machine, and the build fetches `ffmpeg` (and with the download plugin `yt-dlp` and `deno`) from their own sources, so nothing else needs installing. Keep the built image to yourself: do not push it to a public registry.
 
 ```bash
 docker compose up --build
 ```
 
+**The download plugin** is not included unless you ask for it. To add it, put this line in a file named `.env` next to `compose.yaml` and run `docker compose up --build` again. It adds the **Download** tab, with a **Run here** button that runs a download inside the container and streams the log. To remove it, take the line out and build again; your files, history and settings stay.
+
+```ini
+PLUGINS=download
+```
+
 Open <http://localhost:8080>. Files are saved to the `downloads` folder next to `compose.yaml` (a bind mount of `./downloads` onto `/downloads` in the container), and the **Library** tab lists them with a **Download** link, so you never have to look for them (the newest 5,000, if there are more). To save somewhere else, set `DOWNLOADS_DIR`, for example `DOWNLOADS_DIR=D:/Music docker compose up`. In PowerShell: `$env:DOWNLOADS_DIR='D:/Music'; docker compose up`.
 
-* The port is published on `127.0.0.1` only. The server can start downloads, so do not expose it to your network without a sign-in: set `AUTH_TOKEN` (a long random value, for example `AUTH_TOKEN=$(openssl rand -hex 24) docker compose up`) and the page asks for it before anything can run. Wrong guesses are limited to 5 a minute.
+* The port is published on `127.0.0.1` only. The server can change your files and start downloads, so do not expose it to your network without a sign-in: set `AUTH_TOKEN` (a long random value, for example `AUTH_TOKEN=$(openssl rand -hex 24) docker compose up`) and the page asks for it before anything can run. Wrong guesses are limited to 5 a minute.
 * The page tells you when it is connected to the container (a "Container connected" badge) and explains the two ways to use a command: **copy** it to run in your own terminal (follows the target system chosen and the paths above the command box), or **Run here** (the container's own `yt-dlp` and `ffmpeg`, saved to `./downloads`). The target system, the binary, ffmpeg and output paths and the browser-cookies choice only affect the copied command; the first two are shown only with it, and Settings marks the cookies choice "(copied command only)".
 * **Keeping yt-dlp current:** sites change often, so an old yt-dlp stops working. The panel warns when the version is more than 90 days old. Update with `npm run docker:update` (a no-cache rebuild that fetches the newest release and restarts). To pin a release instead: `YTDLP_VERSION=2025.01.15 docker compose build`. A weekly CI job checks that the image still builds against the newest release.
 * **Tags:** `yt-dlp.conf` next to `compose.yaml` adds extra yt-dlp options to every "Run here" download. It fills album artist and composer when the site states them and leaves genre empty (sites report a category there). It also waits 5-10 seconds between downloads so YouTube's rate limit ("This content isn't available, try again later") is not hit; delete the `--sleep-*` lines for full speed. Edit it to taste; changes apply from the next download.

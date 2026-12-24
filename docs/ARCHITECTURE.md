@@ -49,7 +49,7 @@ Housecast is a React 19 + Vite 6 + Tailwind 4 single-page app that builds `yt-dl
 | `server/files.ts`, `playback.ts`, `tag-api.ts`, `lyrics.ts`, `lookups.ts` | The download folder (list, download, delete to `.trash`, `resolveInside`, the only path check), inline streaming with Range and "play anyway", tags and cover art, lyrics beside a file, and the two lookups that leave the machine (sharing one rate limit). They take `resolveInside` rather than their own path checks. |
 | `server/live.ts` | The live stream and party over HTTP: builds the station, listen port, planned start and party from `stream.ts`, `party.ts` and `schedule.ts`, and has the `/api/stream` and `/api/party` handlers. |
 | `server/index.ts` | Entry point: `configFromEnv`, the installed plugins, listen, shutdown. Runs directly under Node >= 22.18 (type stripping). |
-| `Dockerfile`, `compose.yaml` | Image (Node + yt-dlp binary with checksum check + ffmpeg + deno) and compose service. |
+| `Dockerfile`, `compose.yaml` | Image (Node + ffmpeg, and with the download plugin the yt-dlp binary, checksum checked, and deno) and compose service. |
 | `plugins/download/lib/shell.ts` | Per-shell quoting (`posix`, `cmd`, `powershell`). All user-controlled values must go through `quoteArg`/`quoteProgram`. |
 | `plugins/download/lib/commands.ts` | Pure builders for the `yt-dlp` and `ffmpeg` command lines. |
 | `tests/` | Vitest tests: `*.test.ts` (logic, node) and `ui.test.tsx` (jsdom, Testing Library). |
@@ -363,11 +363,16 @@ Send files with `sendStream` (`server/http.ts`), never `createReadStream(...).pi
 
 ### Plugins
 
-Downloading is a plugin since #163, so that the app can later be built without it (#165). For now it is always loaded.
+Downloading is a plugin (#163, #164), and left out unless it is asked for (#165).
+
+- **Installing:** `PLUGINS=download` in `.env`, then `docker compose up --build -d`; taking the line out and building again removes it. Compose passes it on as a build argument. The image build deletes the folders of `plugins/` not asked for, builds the page, and copies what is left, so an image has nothing of a plugin it does not have. The word is the plugin's folder and id. A decision at build time, not a switch: the app never fetches code by itself.
+- **Programs of a plugin** come from a stage of their own in the `Dockerfile`, `runtime-<name>`, on top of `runtime-none`; Docker builds only the one asked for. (Copying from an empty stage when there is no plugin does not work: the build cache mixed the two up, and yt-dlp was in an image without the plugin.) A name without a stage stops the build at that line. It takes one name for now: a second plugin needs a stage for both together, and the loop in the build stage a list.
+- **Outside Docker** (`npm run dev`, `npm run build`, the demo, tests) every plugin in the folder is in.
+- **Settings** offers plugins that are not installed (`components/AddPlugins.tsx`, a list of names and texts: the one place where the app says what plugins there are).
 
 - **Where things are:** `plugins/download/server/` (server part), `page/` (page part, #164) and `lib/` (used by both, or tested on its own: the command builder, history rules, settings).
-- **Loading, server:** `plugins/index.ts` is the one file that names the plugins, and `server/index.ts` the one that imports it. `createApp(config, plugins)` starts without any by default.
-- **Loading, page:** `plugins/page.ts` names them and `index.tsx` imports it. `<App>` shows none by default. The list may not change while the page is open, as each plugin is a hook.
+- **Loading, server:** `plugins/index.ts` loads each folder that has `server/index.ts` and calls its `pluginFromEnv(env)`. A plugin that does not load stops the server. Only `server/index.ts` imports it; `createApp(config, plugins)` starts without any by default.
+- **Loading, page:** `plugins/page.ts` takes the default export of each `page/index.tsx` when the page is built (`import.meta.glob`), and `index.tsx` imports it. `<App>` shows none by default. The list may not change while the page is open, as each plugin is a hook.
 - **Contract, page** (`lib/pagePlugin.ts`): `usePage(host)` is a hook run on every render, so it holds what must outlast a visit to another tab. It returns the main `tab` with its colors, a `settings` and a `help` page, and optionally `useHistory` (its rows on the History tab), `setup` (the badge without a container, which leads to its help), `library` (how it fills an empty library, and when it has put files there), `keepSource` and `notice` (foot of every page).
 - **History** is one list of the app (`HistoryPanel`). Uploads and each plugin are a `HistorySource` with rows; filters per kind show only when there are two or more.
 - **Contract, server** (`server/plugin.ts`): a plugin has an `id`, a `name` and `create(host)`. The host gives it the two folders, the library records and `drawThumb`; it returns `handle` for its addresses, and optionally `health`, `writing` (half-made files are about, so the library waits with its look round), `keepsLinks`, `requests` and `close`.
@@ -377,7 +382,7 @@ Downloading is a plugin since #163, so that the app can later be built without i
 - **Requests from listeners** go to the first plugin with `requests` (`fetch(text, options, done)`). Without one, `canRequest` in `GET /api/party` is false: listeners get no form, the host no switch, and requests already waiting can only be declined. The host's choice in `party.json` is kept.
 - **Links in tags:** a new file's link is copied from its tags into the library records only while a plugin remembers links (`keepsLinks`), so not without the plugin.
 - **Not for others:** a plugin can do whatever the app can, and the contract may change with any version.
-- **Tests:** `tests/fixtures/app.ts` starts the app with the plugin; tests that import `server/app` directly run without it, and `tests/without-plugin.test.ts` checks what is then missing. `tests/fixtures/page.tsx` and `tests/menus.test.tsx` do the same for the page.
+- **Tests:** `tests/fixtures/app.ts` starts the app with the plugin; tests that import `server/app` directly run without it, and `tests/without-plugin.test.ts` checks what is then missing. `tests/fixtures/page.tsx` and `tests/menus.test.tsx` do the same for the page. `tests/plugins.test.ts` checks how they are found and what the image takes. CI builds and starts the image both ways, and `scripts/check-containers.mjs` fails if yt-dlp or deno is in one without the plugin.
 
 ## Tag lookup
 
@@ -389,7 +394,7 @@ Runs on the server, only when the button is pressed, and sends artist and title 
 
 ## Where yt-dlp and ffmpeg come from
 
-The project ships neither (rule in [POSITIONING.md](POSITIONING.md)). The owner's own `docker compose up --build` or `npm run docker:update` fetches them on the owner's machine; the server never downloads or updates a program while it runs.
+The project ships neither (rule in [POSITIONING.md](POSITIONING.md)). `yt-dlp` and `deno` are only fetched with the download plugin. The owner's own `docker compose up --build` or `npm run docker:update` fetches them on the owner's machine; the server never downloads or updates a program while it runs.
 
 | Program | Fetched from | When | Check |
 |---|---|---|---|
