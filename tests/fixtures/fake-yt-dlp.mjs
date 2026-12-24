@@ -75,6 +75,14 @@ if (url.includes('sleep')) {
   console.log('[download]  50.0% of 1.00MiB at 1.00MiB/s ETA 00:01');
   console.log('[download] 100.0% of 1.00MiB at 1.00MiB/s ETA 00:00');
   writeFileSync('video.txt', 'hello');
+  if (url.includes('tagged')) {
+    // An mp3 as ffmpeg leaves it: the comment is user text.
+    const text = Buffer.from('\0comment\0From the site', 'latin1');
+    const frame = Buffer.concat([Buffer.from('TXXX'), Buffer.from([0, 0, 0, text.length, 0, 0]), text]);
+    const head = Buffer.from([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, frame.length]);
+    writeFileSync('tagged.mp3', Buffer.concat([head, frame, Buffer.from([0xff, 0xfb, 0x90, 0])]));
+    appendFileSync(args[args.indexOf('--print-to-file') + 2], `${process.cwd()}/tagged.mp3\n`);
+  }
   if (url.includes('two-tracks')) {
     const list = args[args.indexOf('--print-to-file') + 2];
     const about = args[args.lastIndexOf('--print-to-file') + 2];

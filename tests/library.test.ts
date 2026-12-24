@@ -52,6 +52,16 @@ afterEach(async () => {
   rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 });
 
+describe('a new mp3 download', () => {
+  it('has its comment moved to where Apple reads it by the time the run is done', async () => {
+    await start();
+    expect((await run({ url: 'https://example.com/tagged' })).status).toBe('done');
+    const mp3 = readFileSync(join(downloads(), 'tagged.mp3'));
+    expect(mp3.includes('COMM')).toBe(true);
+    expect(mp3.includes('TXXX')).toBe(false);
+  });
+});
+
 describe('what yt-dlp says about a file', () => {
   it('keeps real days and plain web links only', () => {
     expect(['20240229', '20230229', '2024', 'NA', null].map(day)).toEqual(['2024-02-29', undefined, undefined, undefined, undefined]);
