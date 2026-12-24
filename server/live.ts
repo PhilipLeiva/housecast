@@ -5,31 +5,40 @@ import { mediaType } from '../lib/media.ts';
 import { isLink, isPublicLink, cleanLine, REQUEST_MAX } from '../lib/party.ts';
 import { addToPlaylist, type Playlist } from '../lib/playlists.ts';
 import { readArtwork, readDuration, readInfo } from './tags.ts';
-import { drawThumb } from './thumbs.ts';
+import { drawThumb } from './thumb.ts';
 import { readJson } from './json.ts';
 import { timedLines } from './lyrics.ts';
 import { createParty, type ListedTrack, type Party } from './party.ts';
 import { createSchedule, MAX_AHEAD_MS } from './schedule.ts';
 import { createListenServer, createStation } from './stream.ts';
-import { parseRunRequest, type RunRequest } from './validate.ts';
 import type { ServerConfig } from './config.ts';
 import { send } from './http.ts';
-import type { JobRunner } from './jobs.ts';
+import type { RequestFetcher } from './plugin.ts';
 import type { PlaylistStore } from './playlists.ts';
 import type { ResolveInside } from './playback.ts';
 import type { Tools } from './tags.ts';
 
 export const createLive = (
   cfg: ServerConfig,
-  { playlists, resolveInside, tools, runner }: { playlists: PlaylistStore; resolveInside: ResolveInside; tools: Tools; runner: JobRunner },
+  {
+    playlists,
+    resolveInside,
+    tools,
+    fetcher,
+  }: {
+    playlists: PlaylistStore;
+    resolveInside: ResolveInside;
+    tools: Tools;
+    /** Gets the songs listeners ask for. Without it they cannot ask. */
+    fetcher?: RequestFetcher;
+  },
 ) => {
-  const { launch, busy } = runner;
   const inData = (name: string) => (cfg.dataDir ? join(cfg.dataDir, name) : '');
   /** Who asked for a file, for as long as the app runs. */
   const requesters = new Map<string, string>();
   const party: Party | undefined =
     cfg.icecastUrl && cfg.icecastPassword
-      ? createParty(inData('party.json'), inData('ratings.json'), (): ListedTrack[] => station?.listed() ?? [])
+      ? createParty(inData('party.json'), inData('ratings.json'), (): ListedTrack[] => station?.listed() ?? [], Boolean(fetcher))
       : undefined;
   const station =
     cfg.icecastUrl && cfg.icecastPassword
@@ -123,24 +132,11 @@ export const createLive = (
     return reply();
   };
 
-  /** Download a listener's request and put it in the playlist, next up if that playlist is on. Throws if it cannot start. */
-  const approveRequest = (id: number, from: string, text: string, playlistId: string, keepSource: boolean) => {
-    const run: RunRequest = {
-      ...parseRunRequest({
-        url: isLink(text) ? text : 'https://www.youtube.com/',
-        isAudioOnly: true,
-        embedMetadata: true,
-        embedThumbnail: true,
-        keepSource,
-      }),
-      // One song, even if the link turns out to be a whole playlist.
-      ...{ playlistMode: 'single', playlistItems: '1', stripUrlParams: isLink(text) },
-      ...(isLink(text) ? {} : { url: `ytsearch1:${text}` }),
-    };
-    const job = launch(run, (ended) => {
+  /** Fetch a listener's request and put it in the playlist, next up if that playlist is on. Throws if it cannot start. */
+  const approveRequest = (by: RequestFetcher, id: number, from: string, text: string, playlistId: string, keepSource: boolean) => {
+    by.fetch(text, { keepSource }, (file) => {
       try {
-        const [file] = ended.files;
-        if (ended.status !== 'done' || !file) return party?.setRequest(id, 'failed');
+        if (!file) return party?.setRequest(id, 'failed');
         const current = playlists.read();
         const next = addToPlaylist(playlistId, file)(current.playlists);
         if (typeof next === 'string') return party?.setRequest(id, 'failed');
@@ -155,7 +151,6 @@ export const createLive = (
       }
     });
     party?.setRequest(id, 'downloading');
-    return job;
   };
 
   /** GET: who is here, the chat and the requests. POST `{ action }`: the host's side of them. */
@@ -192,14 +187,15 @@ export const createLive = (
         return send(res, 409, { error: 'That request was already answered' });
       if (action === 'decline') party.setRequest(asked.id, 'declined');
       else {
+        if (!fetcher) return send(res, 409, { error: 'Nothing is installed that can get this song' });
         const text = cleanLine(body?.text, REQUEST_MAX);
         if (text.length < 2) return send(res, 400, { error: 'Enter a title or a link' });
         if (isLink(text) && !isPublicLink(text)) return send(res, 400, { error: 'That link is not a public web address' });
         if (!playlists.file || !playlists.read().playlists.some((p) => p.id === body?.playlistId))
           return send(res, 400, { error: 'Choose a playlist for it' });
-        if (busy()) return send(res, 429, { error: 'Too many running jobs. Try again when one has finished.' });
+        if (fetcher.busy()) return send(res, 429, { error: 'Too many running jobs. Try again when one has finished.' });
         try {
-          approveRequest(asked.id, asked.from, text, body?.playlistId as string, body?.keepSource !== false);
+          approveRequest(fetcher, asked.id, asked.from, text, body?.playlistId as string, body?.keepSource !== false);
         } catch (e) {
           return send(res, 400, { error: (e as Error).message });
         }

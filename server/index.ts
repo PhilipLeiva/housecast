@@ -1,9 +1,10 @@
 // Entry point: reads the environment and starts the server. See app.ts for the implementation.
 // Node >= 22.18 runs this file directly (type stripping): `node server/index.ts`.
+import { installedPlugins } from '../plugins/index.ts';
 import { configFromEnv, createApp } from './app.ts';
 
 const cfg = configFromEnv(process.env);
-const app = createApp(cfg);
+const app = createApp(cfg, installedPlugins(process.env));
 app.server.listen(cfg.port, cfg.host, () => {
   console.log(`housecast listening on http://${cfg.host}:${cfg.port}, downloads in ${cfg.downloadDir}`);
   if (cfg.authToken) console.log('Sign-in is required (AUTH_TOKEN is set).');

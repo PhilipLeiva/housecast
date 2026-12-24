@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isValidUserAgent } from '../lib/args.ts';
+import { isValidUserAgent } from '../../../lib/args.ts';
 import {
   addEntry,
   applyOp,
@@ -15,18 +15,15 @@ import {
   type Attempt,
   type AttemptStatus,
   type HistoryEntry,
-} from '../lib/history.ts';
+} from '../../../lib/history.ts';
+import { send, readJson } from '../../../server/plugin.ts';
 import { lookupLink } from './linkinfo.ts';
-import { readJson } from './json.ts';
 import { createThumbs } from './thumbs.ts';
-import type { ServerConfig } from './config.ts';
-import { send } from './http.ts';
+import type { DownloadConfig } from './config.ts';
 
-export const createHistory = (cfg: ServerConfig) => {
+export const createHistory = (cfg: DownloadConfig, drawThumb: (image: Buffer) => Promise<Buffer>) => {
   const historyFile = cfg.dataDir ? join(cfg.dataDir, 'history.json') : '';
-  const thumbs = cfg.dataDir
-    ? createThumbs(join(cfg.dataDir, 'thumbs'), cfg.ffmpegBin, { allowPrivate: cfg.allowPrivatePictures })
-    : undefined;
+  const thumbs = cfg.dataDir ? createThumbs(join(cfg.dataDir, 'thumbs'), drawThumb, { allowPrivate: cfg.allowPrivatePictures }) : undefined;
   /** Throws if the file exists but cannot be read, so that it is never overwritten with an empty list. */
   const readHistory = (): HistoryEntry[] =>
     existsSync(historyFile) ? parseHistory(JSON.parse(readFileSync(historyFile, 'utf8')) as unknown) : [];

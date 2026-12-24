@@ -43,6 +43,7 @@ COPY package.json ./
 COPY types.ts ./types.ts
 COPY lib ./lib
 COPY server ./server
+COPY plugins ./plugins
 COPY --from=build /app/dist ./dist
 
 RUN mkdir /downloads /data /backups && chown node:node /downloads /data /backups

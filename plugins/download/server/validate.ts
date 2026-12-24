@@ -5,8 +5,8 @@ import {
   isValidSubtitleLangs,
   isValidUserAgent,
   type YtDlpOptions,
-} from '../lib/args.ts';
-import { PLAYLIST_MODES, VIDEO_CONTAINERS, VIDEO_QUALITIES } from '../types.ts';
+} from '../../../lib/args.ts';
+import { PLAYLIST_MODES, VIDEO_CONTAINERS, VIDEO_QUALITIES } from '../../../types.ts';
 
 export class ValidationError extends Error {}
 

@@ -32,7 +32,7 @@ await check('page', async () => {
 await check('server', async () => {
   const health = await (await fetch(new URL('/api/health', base))).json();
   need(health.ok, 'not ok');
-  return health.authRequired ? 'sign-in required' : `yt-dlp ${health.ytDlp}`;
+  return health.authRequired ? 'sign-in required' : `plugins: ${Object.keys(health.plugins).join(', ') || 'none'}`;
 });
 await check('yt-dlp', () => inside('yt-dlp', '--version'));
 await check('deno', () => inside('deno', '--version').split('\n')[0]);

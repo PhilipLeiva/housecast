@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FileRecord } from '../lib/library';
 import { cleanName, fileSize, type UploadInfo } from '../lib/uploads';
-import { configFromEnv, createApp, type App } from '../server/app';
+import { configFromEnv, createApp, type App } from './fixtures/app';
 
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
 let dir = '';

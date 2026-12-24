@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type IncomingMessage, type ServerResponse } from 'node:http';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createCookieRefresh } from '../server/cookie-refresh';
-import { configFromEnv } from '../server/config';
+import { createCookieRefresh } from '../plugins/download/server/cookie-refresh';
+import { downloadConfigFromEnv } from '../plugins/download/server/config';
 
 let dir: string;
 beforeEach(() => {
@@ -25,7 +25,7 @@ const call = (method: string, refreshDir = dir) => {
     },
     setHeader: () => res,
   };
-  createCookieRefresh(configFromEnv({ COOKIES_REFRESH_DIR: refreshDir })).handle(
+  createCookieRefresh({ ...downloadConfigFromEnv({ COOKIES_REFRESH_DIR: refreshDir }), downloadDir: '', dataDir: '' }).handle(
     { method, headers: {} } as IncomingMessage,
     res as unknown as ServerResponse,
   );

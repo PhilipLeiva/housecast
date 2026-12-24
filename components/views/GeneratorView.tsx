@@ -164,7 +164,7 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
         <LinkCheck
           url={config.url}
           enabled={server}
-          cookies={Boolean(health?.cookiesFile)}
+          cookies={Boolean(health?.plugins?.download?.cookiesFile)}
           picture={config.keepHistory}
           userAgent={config.userAgent}
           known={known}

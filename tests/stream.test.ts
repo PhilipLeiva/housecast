@@ -5,7 +5,7 @@ import { get, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { configFromEnv, createApp, type App } from '../server/app';
+import { configFromEnv, createApp, type App } from './fixtures/app';
 import { HEAD_START_SECONDS, LEVELS, PROBE_BYTES, SOURCES } from '../server/levels';
 import type { Party } from '../server/party';
 import { createListenServer, createStation, type Station, type StationOptions } from '../server/stream';

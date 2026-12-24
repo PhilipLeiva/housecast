@@ -1,7 +1,6 @@
 // Pictures of checked links for History. The container fetches the site's picture once and keeps a small copy, so the
 // browser never contacts that site. The address of the picture is chosen by the site, so it is treated as hostile: only
-// public addresses, small files, and the bytes are re-drawn by ffmpeg before anything is kept.
-import { execFile } from 'node:child_process';
+// public addresses, small files, and the bytes are re-drawn by ffmpeg (server/thumb.ts) before anything is kept.
 import { createHash } from 'node:crypto';
 import { lookup as dnsLookup, type LookupAddress } from 'node:dns';
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -9,15 +8,11 @@ import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { BlockList, isIP, type LookupFunction } from 'node:net';
 import { join } from 'node:path';
-import { THUMB_ID, type HistoryEntry } from '../lib/history.ts';
-import { yieldToStream } from './priority.ts';
+import { THUMB_ID, type HistoryEntry } from '../../../lib/history.ts';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
 const FETCH_MS = 8_000;
-const DRAW_MS = 10_000;
-/** A tiny file can claim a huge picture; ffmpeg refuses to draw anything larger than this. */
-const MAX_PIXELS = 40_000_000;
 /** How long a picture nobody uses yet is kept: the link was checked but not downloaded or copied. */
 const UNUSED_MS = 24 * 3600_000;
 
@@ -128,41 +123,14 @@ export const fetchPicture = async (address: string, { allowPrivate = false }: Fe
   throw new Error('Too many redirects');
 };
 
-/** Judged from the bytes, never from what the site calls them. SVG and anything else is not a picture here. */
-const demuxer = (b: Buffer): string | undefined => {
-  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpeg_pipe';
-  if (b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png_pipe';
-  if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'webp_pipe';
-  return undefined;
-};
-
-/** Re-drawn as a small JPEG, so none of the site's own bytes are ever stored or served. */
-export const drawThumb = (ffmpeg: string, image: Buffer): Promise<Buffer> =>
-  new Promise((ok, fail) => {
-    const kind = demuxer(image);
-    if (!kind) return fail(new Error('Not a JPEG, PNG or WebP picture'));
-    const input = ['-protocol_whitelist', 'pipe', '-max_pixels', String(MAX_PIXELS), '-f', kind, '-i', 'pipe:0'];
-    const size = "scale='min(240,iw)':'min(480,ih)':force_original_aspect_ratio=decrease";
-    const output = ['-frames:v', '1', '-vf', size, '-q:v', '4', '-pix_fmt', 'yuvj420p', '-map_metadata', '-1', '-f', 'mjpeg', 'pipe:1'];
-    const child = execFile(
-      ffmpeg,
-      ['-v', 'error', ...input, ...output],
-      { timeout: DRAW_MS, maxBuffer: 1024 * 1024, encoding: 'buffer' },
-      (err, out) => (err || !out.length ? fail(err ?? new Error('No picture')) : ok(out)),
-    );
-    yieldToStream(child);
-    child.stdin?.on('error', () => undefined); // ffmpeg may stop reading early
-    child.stdin?.end(image);
-  });
-
 /** The small copies, named after their content, in one folder. */
-export const createThumbs = (dir: string, ffmpeg: string, options: FetchOptions = {}) => {
+export const createThumbs = (dir: string, draw: (image: Buffer) => Promise<Buffer>, options: FetchOptions = {}) => {
   const fileOf = (id: string) => join(dir, `${id}.jpg`);
   return {
     /** Fetch, shrink and keep a picture. Its id, or undefined: a link without a picture is not an error. */
     add: async (address: string): Promise<string | undefined> => {
       try {
-        const data = await drawThumb(ffmpeg, await fetchPicture(address, options));
+        const data = await draw(await fetchPicture(address, options));
         const id = createHash('sha256').update(data).digest('hex').slice(0, 32);
         mkdirSync(dir, { recursive: true });
         writeFileSync(`${fileOf(id)}.tmp`, data);

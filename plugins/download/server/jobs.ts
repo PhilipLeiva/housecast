@@ -5,16 +5,14 @@ import { randomUUID } from 'node:crypto';
 import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
-import { argValues, buildYtDlpArgs } from '../lib/args.ts';
-import { parseReport, REPORT_FIELDS, type Report } from '../lib/library.ts';
-import { mediaType } from '../lib/media.ts';
-import { send } from './http.ts';
-import { readJson } from './json.ts';
-import { yieldToStream } from './priority.ts';
+import { argValues, buildYtDlpArgs } from '../../../lib/args.ts';
+import { parseReport, REPORT_FIELDS, type Report } from '../../../lib/library.ts';
+import { mediaType } from '../../../lib/media.ts';
 import { parseRunRequest, type RunRequest } from './validate.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { ServerConfig } from './config.ts';
-import type { Attempt, AttemptStatus } from '../lib/history.ts';
+import type { DownloadConfig } from './config.ts';
+import type { Attempt, AttemptStatus } from '../../../lib/history.ts';
+import { send, readJson, yieldToStream } from '../../../server/plugin.ts';
 
 const MAX_LOG_LINES = 5000;
 const SAVED_LOG_LINES = 300;
@@ -62,7 +60,7 @@ const isStatus = (v: unknown): v is Status => v === 'running' || v === 'done' ||
 
 /** `onFiles` hears of the files of every run, whatever its outcome, with what yt-dlp says about them. */
 export const createJobs = (
-  cfg: ServerConfig,
+  cfg: DownloadConfig,
   {
     history,
     onFiles,

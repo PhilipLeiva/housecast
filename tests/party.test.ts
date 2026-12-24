@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanLine, isPublicLink } from '../lib/party';
-import { configFromEnv, createApp, type App } from '../server/app';
+import { configFromEnv, createApp, type App } from './fixtures/app';
 import { LISTENER_PAGE } from '../server/listener-page';
 import { REACTION_COUNT } from '../server/party';
 
@@ -180,7 +180,7 @@ describe('listeners together', () => {
     const bob = await visit(2);
     expect((await bob.say('request', 'Two-Tracks  song')).status).toBe(409);
     expect((await bob.say('request', 'https://example.com/fail')).status).toBe(200);
-    expect(app.jobs.size).toBe(0);
+    expect((await api('jobs')).data).toEqual([]);
     await until(() => ann.seen.room.mine.length === 1 && bob.seen.room?.mine.length === 1);
     expect(bob.seen.room.mine.map((m: { text: string }) => m.text)).toEqual(['https://example.com/fail']); // only their own
 
@@ -191,7 +191,8 @@ describe('listeners together', () => {
     expect((await api('party', { action: 'approve', id: song.id, text: song.text, playlistId: 'p' })).status).toBe(200);
     expect((await api('party', { action: 'approve', id: song.id, text: song.text, playlistId: 'p' })).status).toBe(409);
     await until(() => ann.seen.room.mine[0].state === 'added');
-    const job = [...app.jobs.values()][0];
+    const [{ id }] = (await api('jobs')).data;
+    const job = (await api(`jobs/${id}`)).data;
     expect(job.lines[0]).toContain('--no-playlist --playlist-items 1');
     expect(job.lines[0]).toMatch(/-- ytsearch1:two-tracks song$/);
     expect((await api('playlists')).data).toMatchObject({ rev: 2, playlists: [{ items: ['1 first.mp3'] }] });

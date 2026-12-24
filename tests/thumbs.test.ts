@@ -5,9 +5,10 @@ import { createServer, type RequestListener, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { configFromEnv, createApp, type App } from '../server/app';
-import { pictureOf } from '../server/linkinfo';
-import { drawThumb, fetchPicture, isPublicAddress } from '../server/thumbs';
+import { configFromEnv, createApp, type App } from './fixtures/app';
+import { pictureOf } from '../plugins/download/server/linkinfo';
+import { fetchPicture, isPublicAddress } from '../plugins/download/server/thumbs';
+import { drawThumb } from '../server/thumb';
 import { cleanInfo } from '../lib/history';
 
 const draw = (size: string, codec: string, color = 'red') =>

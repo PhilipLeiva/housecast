@@ -627,10 +627,9 @@ describe('container-aware wording', () => {
     ok: true,
     authRequired: false,
     loggedIn: true,
-    ytDlp: '2026.12.06',
+    plugins: { download: { ytDlp: '2026.12.06', cookiesFile: false } },
     downloadDir: '/downloads',
     hostDownloadDir: './downloads',
-    cookiesFile: false,
   };
   const serve = () =>
     vi.stubGlobal(
@@ -690,7 +689,13 @@ describe('download options', () => {
 });
 
 describe('download mode', () => {
-  const health = { ok: true, authRequired: false, loggedIn: true, ytDlp: '2026.12.06', downloadDir: '/downloads', cookiesFile: false };
+  const health = {
+    ok: true,
+    authRequired: false,
+    loggedIn: true,
+    downloadDir: '/downloads',
+    plugins: { download: { ytDlp: '2026.12.06', cookiesFile: false } },
+  };
   const serve = () =>
     vi.stubGlobal(
       'fetch',

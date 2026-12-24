@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import type { HistoryEntry } from '../lib/history';
-import { configFromEnv, createApp, type App, type ServerConfig } from '../server/app';
+import { configFromEnv, createApp, type App, type ServerConfig } from './fixtures/app';
 import { LIST_MAX } from '../server/files';
 
 /** Alive and not a zombie (a killed orphan waits to be reaped by init, which is not "running"). */
@@ -77,7 +77,11 @@ describe('container server with a fake yt-dlp', () => {
   it('reports health, runs a job, lists and serves the file', async () => {
     const s = await start();
     const health = await (await s.call('/api/health')).json();
-    expect(health).toMatchObject({ ok: true, ytDlp: '2026.01.01', authRequired: false, cookiesFile: false });
+    expect(health).toMatchObject({
+      ok: true,
+      authRequired: false,
+      plugins: { download: { name: 'Download', ytDlp: '2026.01.01', cookiesFile: false } },
+    });
 
     const res = await s.post('/api/jobs', { url: 'https://example.com/ok', isAudioOnly: false, videoQuality: '720' });
     expect(res.status).toBe(201);
@@ -278,7 +282,7 @@ describe('container server with a fake yt-dlp', () => {
     const cookies = join(dir, 'cookies.txt');
     writeFileSync(cookies, '# Netscape HTTP Cookie File\n');
     const s = await start({ cookiesFile: cookies });
-    expect(await (await s.call('/api/health')).json()).toMatchObject({ cookiesFile: true });
+    expect(await (await s.call('/api/health')).json()).toMatchObject({ plugins: { download: { cookiesFile: true } } });
     const { id } = await (await s.post('/api/jobs', { url: 'https://example.com/ok', useCookiesFile: true })).json();
     const job = await s.waitDone(id);
     // yt-dlp rewrites the cookie file it is given, so it gets a private copy that is removed afterwards.

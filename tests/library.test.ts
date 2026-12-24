@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { archiveLine, day, parseReport, webLink, type FileRecord } from '../lib/library';
-import { configFromEnv, createApp, type App } from '../server/app';
+import { configFromEnv, createApp, type App } from './fixtures/app';
 
 const FAKE = resolve(__dirname, 'fixtures/fake-yt-dlp.mjs');
 const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;

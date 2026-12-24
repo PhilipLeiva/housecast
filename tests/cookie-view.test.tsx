@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import CookieFile, { ago } from '../components/CookieFile';
-import { parseCookies } from '../server/cookie-view';
+import { parseCookies } from '../plugins/download/server/cookie-view';
 
 const FILE = [
   '# Netscape HTTP Cookie File',

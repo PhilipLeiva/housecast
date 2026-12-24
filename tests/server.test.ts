@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { argValues, buildYtDlpArgs } from '../lib/args';
-import { isSafeTemplate, parseRunRequest, ValidationError } from '../server/validate';
+import { isSafeTemplate, parseRunRequest, ValidationError } from '../plugins/download/server/validate';
 
 describe('parseRunRequest', () => {
   it('accepts a minimal valid request', () => {

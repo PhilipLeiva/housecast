@@ -1,28 +1,24 @@
-// API + static file server as a factory, so tests can start it with a fake yt-dlp. This file holds the server, sign-in,
-// the Host/Origin check and the route table; everything else lives in its own module (see "the parts" in createApp).
+// API + static file server as a factory, so tests can start it. This file holds the server, sign-in,
+// the Host/Origin check and the route table; everything else lives in its own module (see "the parts" in createApp) or in a plugin (see plugin.ts).
 // Node >= 22.18 runs .ts directly (type stripping): import types with `type`, and use no enums.
-import { execFile } from 'node:child_process';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import { readJson } from './json.ts';
 import { createPlaylists } from './playlists.ts';
 import { createBackupApi } from './backup-api.ts';
-import { createHistory } from './history.ts';
-import { createCookieRefresh } from './cookie-refresh.ts';
-import { createCookieView } from './cookie-view.ts';
 import { createLookups } from './lookups.ts';
 import { createFiles } from './files.ts';
 import { createPlayback, parseRange } from './playback.ts';
 import { createTagApi } from './tag-api.ts';
 import { createLibrary } from './library.ts';
 import { createLyrics } from './lyrics.ts';
-import { createJobs, type Job } from './jobs.ts';
 import { createUploads } from './uploads.ts';
 import { createLive } from './live.ts';
 import { configFromEnv, type ServerConfig } from './config.ts';
 import { send } from './http.ts';
+import type { Plugin, PluginParts } from './plugin.ts';
 import { createStatic } from './static.ts';
+import { drawThumb } from './thumb.ts';
 
 export { configFromEnv, parseRange, type ServerConfig };
 
@@ -39,12 +35,11 @@ export interface App {
   server: Server;
   /** Serves the live stream and nothing else; only when streaming is configured. */
   listener?: Server;
-  jobs: Map<string, Job>;
-  /** Stop all jobs (process groups) and close the server. */
+  /** Stop everything that runs and close the server. */
   close: () => Promise<void>;
 }
 
-export const createApp = (cfg: ServerConfig): App => {
+export const createApp = (cfg: ServerConfig, plugins: readonly Plugin[] = []): App => {
   const failedLogins: number[] = [];
   /** What reads and rewrites tags, cover art and durations. */
   const tools = { ffmpeg: cfg.ffmpegBin, ffprobe: cfg.ffprobeBin };
@@ -82,17 +77,12 @@ export const createApp = (cfg: ServerConfig): App => {
 
   // ---- the parts: each one is a module that owns its own files and routes ----
   const playlists = createPlaylists(cfg);
-  const history = createHistory(cfg);
-  const library = createLibrary(cfg, { tools, busy: () => runner.running(), keepsLinks: history.keepsLinks });
-  const runner = createJobs(cfg, {
-    history,
-    have: library.have,
-    onFiles: (...run) => {
-      library.downloaded(...run);
-      void library.sync();
-    },
+  const installed: { plugin: Plugin; parts: PluginParts }[] = [];
+  const library = createLibrary(cfg, {
+    tools,
+    busy: () => installed.some(({ parts }) => parts.writing?.()),
+    keepsLinks: () => installed.some(({ parts }) => parts.keepsLinks?.()),
   });
-  history.upgrade(runner.attempts());
   const files = createFiles(cfg, { playlists, editing, library });
   const { resolveInside } = files;
   const uploads = createUploads(cfg, { tools, library, everyFile: files.everyFile });
@@ -101,16 +91,20 @@ export const createApp = (cfg: ServerConfig): App => {
   const lyrics = createLyrics({ resolveInside });
   const lookups = createLookups(cfg);
   const backupApi = createBackupApi(cfg);
-  const cookieView = createCookieView(cfg);
-  const cookieRefresh = createCookieRefresh(cfg);
-  const live = createLive(cfg, { playlists, resolveInside, tools, runner });
+  for (const plugin of plugins) {
+    const folders = { downloadDir: cfg.downloadDir, dataDir: cfg.dataDir };
+    installed.push({ plugin, parts: plugin.create({ folders, library, drawThumb: (image) => drawThumb(cfg.ffmpegBin, image) }) });
+  }
+  const fetcher = installed.find(({ parts }) => parts.requests)?.parts.requests;
+  const live = createLive(cfg, { playlists, resolveInside, tools, fetcher });
   const { station, listener } = live;
 
   // ---- routes ----
-  const versionCache: { ytDlp?: string } = {};
-  const probeVersion = () =>
-    new Promise<string | undefined>((ok) =>
-      execFile(cfg.ytDlpBin, [...cfg.ytDlpPrefix, '--version'], { timeout: 10_000 }, (e, out) => ok(e ? undefined : out.trim())),
+  const pluginHealth = async () =>
+    Object.fromEntries(
+      await Promise.all(
+        installed.map(async ({ plugin, parts }) => [plugin.id, { name: plugin.name, ...(await parts.health?.()) }] as const),
+      ),
     );
 
   const handleApi = async (req: IncomingMessage, res: ServerResponse, path: string) => {
@@ -119,20 +113,17 @@ export const createApp = (cfg: ServerConfig): App => {
 
     if (path === '/api/health' && method === 'GET') {
       if (!authed) return send(res, 200, { ok: true, authRequired: true, loggedIn: false });
-      versionCache.ytDlp ??= await probeVersion(); // retried on the next call while undefined
       return send(res, 200, {
         ok: true,
         authRequired: Boolean(cfg.authToken),
         loggedIn: true,
-        ytDlp: versionCache.ytDlp ?? null,
         downloadDir: cfg.downloadDir,
         hostDownloadDir: cfg.hostDownloadHint || null,
-        cookiesFile: Boolean(cfg.cookiesFile && existsSync(cfg.cookiesFile)),
-        cookieRefresh: Boolean(cfg.cookiesRefreshDir),
         uploadMaxBytes: cfg.uploadMaxMb * 1024 * 1024,
         backup: Boolean(cfg.backupDir),
         stream: Boolean(station),
         hostBackupDir: cfg.hostBackupHint || null,
+        plugins: await pluginHealth(),
       });
     }
     if (path === '/api/login' && method === 'POST') {
@@ -159,8 +150,6 @@ export const createApp = (cfg: ServerConfig): App => {
 
     if (!authed) return send(res, 401, { error: 'Sign in required' });
 
-    if (path === '/api/cookies' && method === 'GET') return cookieView.handle(req, res);
-    if (path === '/api/cookies/refresh' && (method === 'GET' || method === 'POST')) return cookieRefresh.handle(req, res);
     if (path === '/api/playlists' && (method === 'GET' || method === 'POST')) return await playlists.handle(req, res);
     if (path === '/api/stream' && (method === 'GET' || method === 'POST')) return await live.handleStream(req, res);
     if (path === '/api/party' && (method === 'GET' || method === 'POST')) return await live.handleParty(req, res);
@@ -173,12 +162,6 @@ export const createApp = (cfg: ServerConfig): App => {
       return await lyrics.sidecar(res, new URL(req.url ?? '', 'http://x').searchParams.get('path') ?? '');
     }
     if (path === '/api/lookup' && method === 'POST') return await lookups.tags(req, res);
-    if (path === '/api/history' && (method === 'GET' || method === 'POST')) return await history.handle(req, res);
-    if (path === '/api/thumb' && method === 'GET')
-      return history.thumb(res, new URL(req.url ?? '', 'http://x').searchParams.get('id') ?? '');
-    if (path === '/api/linkinfo' && method === 'POST') return await history.linkInfo(req, res);
-    if (path === '/api/jobs' && method === 'GET') return runner.handleList(res);
-    if (path === '/api/jobs' && method === 'POST') return await runner.handleStart(req, res);
     if (path === '/api/library' && method === 'GET') return await library.handle(res);
     if (path === '/api/files' && method === 'GET') {
       const { files: listed, total } = await files.list();
@@ -207,7 +190,7 @@ export const createApp = (cfg: ServerConfig): App => {
     ) {
       return await tagApi.handle(req, res, path, new URL(req.url ?? '', 'http://x').searchParams.get('path') ?? '');
     }
-    if (runner.handleOne(req, res, path)) return;
+    for (const { parts } of installed) if (await parts.handle(req, res, path)) return;
     return send(res, 404, { error: 'Not found' });
   };
 
@@ -233,7 +216,7 @@ export const createApp = (cfg: ServerConfig): App => {
 
   const close = () =>
     new Promise<void>((ok) => {
-      runner.stopAll();
+      for (const { parts } of installed) parts.close?.();
       live.close();
       playback.close();
       server.closeAllConnections();
@@ -242,5 +225,5 @@ export const createApp = (cfg: ServerConfig): App => {
 
   void library.sync();
   live.resume(); // last: it looks up files at once, with what is set up above
-  return { server, listener, jobs: runner.jobs, close };
+  return { server, listener, close };
 };

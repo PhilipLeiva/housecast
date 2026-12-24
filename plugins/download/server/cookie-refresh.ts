@@ -5,8 +5,8 @@ import { type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ServerConfig } from './config.ts';
-import { send } from './http.ts';
+import { send } from '../../../server/plugin.ts';
+import type { DownloadConfig } from './config.ts';
 
 /** The helper writes `alive` every 2 seconds; older than this and it is not running. */
 const ALIVE_MS = 60_000;
@@ -17,7 +17,7 @@ export interface RefreshResult {
   message: string;
 }
 
-export const createCookieRefresh = (cfg: ServerConfig) => {
+export const createCookieRefresh = (cfg: DownloadConfig) => {
   const file = (name: string) => join(cfg.cookiesRefreshDir, name);
 
   const listening = () => {

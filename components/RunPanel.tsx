@@ -103,7 +103,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
 
   const run = async () => {
     setWarnedKey(null);
-    await job.start(config, useCookies && Boolean(health.cookiesFile), record?.());
+    await job.start(config, useCookies && Boolean(health.plugins?.download?.cookiesFile), record?.());
   };
 
   const onRunClick = () => {
@@ -115,7 +115,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
 
   const running = status === 'running';
   const stage = running ? runStage(lines) : null;
-  const age = ytDlpAgeDays(health.ytDlp ?? null);
+  const age = ytDlpAgeDays(health.plugins?.download?.ytDlp ?? null);
   const folder = health.hostDownloadDir ?? health.downloadDir;
   const empty = !config.url.trim();
   const kept = status === 'done' ? keptFiles(lines, made) : [];
@@ -226,7 +226,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
           )}
           {status === 'failed' && needsLoginHint(lines) && (
             <p role="alert" className="mx-auto mt-4 max-w-lg text-sm text-amber-300">
-              {health.cookiesFile
+              {health.plugins?.download?.cookiesFile
                 ? 'YouTube says this video is unavailable. If you can play it in your browser, turn on "Use cookies.txt" and try again; the cookies may need re-exporting.'
                 : 'YouTube says this video is unavailable. If you can play it in your browser, it probably needs your login: export cookies.txt from a signed-in private window and save it as cookies/cookies.txt next to compose.yaml, then try again.'}
             </p>
@@ -244,10 +244,10 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
           )}
         </div>
 
-        {health.cookiesFile && (
+        {health.plugins?.download?.cookiesFile && (
           <div className="border-t border-white/10 px-5 sm:px-8">
             <Toggle checked={useCookies} onChange={chooseCookies} label="Use cookies.txt" description="For videos that need a login" />
-            {health.cookieRefresh && (
+            {health.plugins?.download?.cookieRefresh && (
               <div className="pb-3">
                 <RefreshCookies />
               </div>
@@ -298,7 +298,7 @@ const RunPanel: React.FC<Props> = ({ config, health, reload, player, job, record
           </details>
         )}
         <div className={`${ROW} flex flex-wrap items-center gap-x-3 gap-y-1 px-5 sm:px-8 py-3 text-xs text-slate-500`}>
-          <span>{health.ytDlp ? `yt-dlp ${health.ytDlp}` : 'yt-dlp version unknown'}</span>
+          <span>{health.plugins?.download?.ytDlp ? `yt-dlp ${health.plugins?.download?.ytDlp}` : 'yt-dlp version unknown'}</span>
           {health.authRequired && (
             <button
               onClick={() =>

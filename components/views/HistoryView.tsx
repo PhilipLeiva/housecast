@@ -58,7 +58,7 @@ const HistoryView: React.FC<Props> = ({ health, keep, keepUploads, arrived, onSh
   });
   return (
     <div className="view-enter space-y-8">
-      {server && health?.cookiesFile && health.cookieRefresh && blocked && (
+      {server && health?.plugins?.download?.cookiesFile && health.plugins.download.cookieRefresh && blocked && (
         <Group title="Sign-in" footer="A download was turned away. Refresh the cookies from Firefox on your PC, then run it again.">
           <div className={CELL}>
             <RefreshCookies />

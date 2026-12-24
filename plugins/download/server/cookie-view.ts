@@ -2,8 +2,8 @@
 // Values are never sent: only the first characters and the length, enough to tell two logins apart.
 import { type IncomingMessage, type ServerResponse } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import type { ServerConfig } from './config.ts';
-import { send } from './http.ts';
+import { send } from '../../../server/plugin.ts';
+import type { DownloadConfig } from './config.ts';
 
 export interface CookieRow {
   domain: string;
@@ -58,7 +58,7 @@ export const parseCookies = (text: string): { cookies: CookieRow[]; skipped: num
   return { cookies, skipped };
 };
 
-export const createCookieView = (cfg: ServerConfig) => ({
+export const createCookieView = (cfg: DownloadConfig) => ({
   handle: (_req: IncomingMessage, res: ServerResponse) => {
     const path = cfg.cookiesFile;
     if (!path || !existsSync(path)) {

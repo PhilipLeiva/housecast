@@ -11,18 +11,25 @@ import type { MediaInfo, Tags } from './tags';
 import type { UploadEntry, UploadInfo, UploadResult } from './uploads';
 import { forgetTrackTags } from './trackInfo';
 
-export interface Health {
-  ok: boolean;
-  authRequired: boolean;
-  loggedIn: boolean;
+/** What the download plugin says about itself. */
+export interface DownloadHealth {
+  name?: string;
   ytDlp?: string | null;
-  downloadDir?: string;
-  /** Folder on the user's machine that is mounted at downloadDir, if the compose file says so. */
-  hostDownloadDir?: string | null;
   /** A cookies.txt is mounted in the container. */
   cookiesFile?: boolean;
   /** The PC can be asked to rewrite cookies.txt. */
   cookieRefresh?: boolean;
+}
+
+export interface Health {
+  ok: boolean;
+  authRequired: boolean;
+  loggedIn: boolean;
+  downloadDir?: string;
+  /** Folder on the user's machine that is mounted at downloadDir, if the compose file says so. */
+  hostDownloadDir?: string | null;
+  /** The plugins of the container, by id. */
+  plugins?: { download?: DownloadHealth };
   /** The largest file the Library takes, in bytes. */
   uploadMaxBytes?: number;
   /** A backup folder is mounted, so "Back up now" works. */

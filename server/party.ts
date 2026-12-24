@@ -126,8 +126,11 @@ const ratingText = (line: RatingLine, total: { up: number; down: number }) => {
   return { text, detail: detail.filter(Boolean).join('. ') };
 };
 
-/** An empty file name keeps the switches, or the ratings, in memory. `listed` gives the tracks listeners see now. */
-export const createParty = (settingsFile: string, ratingsFile = '', listed: () => ListedTrack[] = () => []) => {
+/**
+ * An empty file name keeps the switches, or the ratings, in memory. `listed` gives the tracks listeners see now. Without
+ * `canRequest` nothing can get a song, so requests are not offered; the host's switch keeps its place for when it can.
+ */
+export const createParty = (settingsFile: string, ratingsFile = '', listed: () => ListedTrack[] = () => [], canRequest = true) => {
   const ratings = createRatings(ratingsFile);
   /** By file, the one rated by somebody new last at the end. */
   const ratingLines = new Map<string, RatingLine>();
@@ -159,6 +162,7 @@ export const createParty = (settingsFile: string, ratingsFile = '', listed: () =
       people: now.filter((o) => o.name).map((o) => o.name),
       guests: now.filter((o) => !o.name).length,
       ...settings,
+      requests: settings.requests && canRequest,
       mine: requests.filter((r) => r.key === key).map(({ id, text, state }) => ({ id, text, state })),
     };
   };
@@ -301,7 +305,7 @@ export const createParty = (settingsFile: string, ratingsFile = '', listed: () =
   };
 
   const ask = (key: string, p: Person, raw: unknown) => {
-    if (!settings.requests) throw new Refused(403, 'The host is not taking requests');
+    if (!settings.requests || !canRequest) throw new Refused(403, 'The host is not taking requests');
     const text = cleanLine(raw, REQUEST_MAX + 1);
     if (text.length < 2) throw new Refused(400, 'Write a song title or paste a link');
     if (text.length > REQUEST_MAX) throw new Refused(400, 'That is too long. Try the song title.');
@@ -364,6 +368,7 @@ export const createParty = (settingsFile: string, ratingsFile = '', listed: () =
       ].sort((a, b) => a.at - b.at || a.id - b.id),
       requests: requests.map(({ id, at, from, text, state }) => ({ id, at, from, text, state })),
       settings,
+      canRequest,
     };
   };
 

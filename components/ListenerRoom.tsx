@@ -21,18 +21,25 @@ const RequestRow: React.FC<{
   playlistId: string;
   send: (command: PartyCommand) => Promise<boolean>;
   keepSource?: boolean;
-}> = ({ request, playlistId, send, keepSource }) => {
+  /** Something can get the song. Without it a request from before can only be declined. */
+  canRequest: boolean;
+}> = ({ request, playlistId, send, keepSource, canRequest }) => {
   const [text, setText] = useState(request.text);
   const open = request.state === 'waiting' || request.state === 'failed';
   return (
     <li className="space-y-2 py-3">
       <p className="text-sm text-slate-400 break-words">
-        <span className="text-slate-200">{request.from}</span> asked for {open ? '' : `"${request.text}" `}
+        <span className="text-slate-200">{request.from}</span> asked for {open && canRequest ? '' : `"${request.text}" `}
         {STATE[request.state] && (
           <span className={request.state === 'failed' ? 'text-red-400' : 'text-slate-500'}>· {STATE[request.state]}</span>
         )}
       </p>
-      {open && (
+      {open && !canRequest && (
+        <button type="button" onClick={() => send({ action: 'decline', id: request.id })} className={button('quiet')}>
+          Decline
+        </button>
+      )}
+      {open && canRequest && (
         <form
           className="flex flex-wrap items-center gap-2"
           onSubmit={(e) => {
@@ -77,16 +84,15 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSo
   const [line, setLine] = useState('');
   const [chosen, setChosen] = useState('');
   if (!status) return null;
-  const { settings, people, guests } = status;
+  const { settings, people, guests, canRequest } = status;
+  const requests = settings.requests && canRequest;
   const wanted = chosen || livePlaylistId;
   const playlistId = playlists.some((p) => p.id === wanted) ? wanted! : (playlists[0]?.id ?? '');
   const here = [...people, ...(guests ? [`${guests} ${guests === 1 ? 'guest' : 'guests'}`] : [])];
   const open = status.requests.filter((r) => r.state !== 'added' && r.state !== 'declined');
   const answered = status.requests.filter((r) => r.state === 'added' || r.state === 'declined').slice(-5);
   const set = (change: Partial<typeof settings>) => send({ action: 'settings', settings: { ...settings, ...change } });
-  const on = [settings.chat && 'Chat', settings.requests && 'Requests', settings.upNext && 'Up next', settings.ratings && 'Likes'].filter(
-    Boolean,
-  );
+  const on = [settings.chat && 'Chat', requests && 'Requests', settings.upNext && 'Up next', settings.ratings && 'Likes'].filter(Boolean);
   // Likes are lines in the chat, and still arrive when the chat is off.
   const lines = settings.chat ? status.messages : status.messages.filter((m) => m.kind === 'rating');
 
@@ -106,12 +112,14 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSo
         </summary>
         <div className="px-5 sm:px-8 pb-3 divide-y divide-white/10">
           <Toggle label="Chat" description="Listeners write one-line messages" checked={settings.chat} onChange={(chat) => set({ chat })} />
-          <Toggle
-            label="Take song requests"
-            description="Nothing is downloaded until you approve it"
-            checked={settings.requests}
-            onChange={(requests) => set({ requests })}
-          />
+          {canRequest && (
+            <Toggle
+              label="Take song requests"
+              description="Nothing is downloaded until you approve it"
+              checked={settings.requests}
+              onChange={(requests) => set({ requests })}
+            />
+          )}
           <Toggle
             label="Show what plays next"
             description="The next three songs on the page"
@@ -127,16 +135,16 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSo
         </div>
       </details>
 
-      {(settings.requests || open.length > 0) && (
+      {(requests || open.length > 0) && (
         <div className={SECTION}>
           <h4 className={PART_TITLE}>
             Requests <span className="font-normal text-slate-400">{open.length}</span>
           </h4>
           {open.length === 0 && <p className="text-sm text-slate-400">No requests yet. Nothing is downloaded until you approve it here.</p>}
-          {open.length > 0 && playlists.length === 0 && (
+          {canRequest && open.length > 0 && playlists.length === 0 && (
             <p className="text-sm text-slate-400">Create a playlist first; requests are added to it.</p>
           )}
-          {open.length > 0 && playlists.length > 0 && (
+          {canRequest && open.length > 0 && playlists.length > 0 && (
             <label className="flex flex-wrap items-center gap-2 text-sm text-slate-400">
               Add to
               <select value={playlistId} onChange={(e) => setChosen(e.target.value)} className={`${FIELD} min-w-0 px-3 py-2 text-sm`}>
@@ -152,7 +160,7 @@ const ListenerRoom: React.FC<Props> = ({ playlists, livePlaylistId, room, keepSo
           {open.length + answered.length > 0 && (
             <ul aria-label="Song requests" className="divide-y divide-white/10">
               {[...open, ...answered.reverse()].map((r) => (
-                <RequestRow key={r.id} request={r} playlistId={playlistId} send={send} keepSource={keepSource} />
+                <RequestRow key={r.id} request={r} playlistId={playlistId} send={send} keepSource={keepSource} canRequest={canRequest} />
               ))}
             </ul>
           )}

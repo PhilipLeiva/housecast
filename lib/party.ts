@@ -45,6 +45,8 @@ export interface PartyStatus {
   messages: PartyMessage[];
   requests: SongRequest[];
   settings: PartySettings;
+  /** Something is installed that can get a song. Without it listeners cannot ask, whatever the switch says. */
+  canRequest: boolean;
 }
 
 export type PartyCommand =

@@ -105,8 +105,8 @@ const App = () => {
               exportText={exportText}
               backup={health?.backup ? { folder: health.hostBackupDir ?? null } : null}
               importFrom={importFrom}
-              cookiesFile={Boolean(health?.cookiesFile)}
-              cookieRefresh={Boolean(health?.cookieRefresh)}
+              cookiesFile={Boolean(health?.plugins?.download?.cookiesFile)}
+              cookieRefresh={Boolean(health?.plugins?.download?.cookieRefresh)}
             />
           )}
           {view === 'history' && (
