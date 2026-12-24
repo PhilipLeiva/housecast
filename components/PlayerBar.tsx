@@ -514,8 +514,8 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
           }
         >
           {tall && (
-            // As tall as the title and the seek bar on a phone, and the buttons too from 640 px.
-            <div className="h-16 w-16 min-[360px]:row-span-2 min-[360px]:h-20 min-[360px]:w-20 sm:row-span-3 sm:h-31 sm:w-31">
+            // As tall as all that stands beside it; smaller on the narrowest phones, to leave the buttons room.
+            <div className="row-span-3 h-26 w-26 self-center min-[360px]:h-35 min-[360px]:w-35 sm:h-31 sm:w-31">
               {picture ? (
                 <img src={picture.src} alt="" className="h-full w-full rounded-xl object-cover bg-black" />
               ) : (
@@ -531,7 +531,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
             </div>
           )}
           <div
-            className={`flex items-center gap-3 ${mini ? 'flex-wrap sm:flex-nowrap' : tall ? 'h-16 min-[360px]:h-10' : 'mb-2'} ${full ? 'h-14 px-5 sm:px-0' : ''}`}
+            className={`flex items-center gap-3 ${mini ? 'flex-wrap sm:flex-nowrap' : tall ? 'h-10' : 'mb-2'} ${full ? 'h-14 px-5 sm:px-0' : ''}`}
           >
             {cover || tall ? null : picture ? (
               <img src={picture.src} alt="" className={`${mini ? 'w-9 h-9' : 'w-14 h-14'} shrink-0 rounded-lg object-cover bg-black`} />
@@ -637,9 +637,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
           )}
           {size === 'bar' && (
             <div className={tall ? 'contents select-none' : 'mt-2 select-none'}>
-              <div
-                className={`flex items-center justify-end gap-2 ${tall ? 'col-span-2 mt-2 h-8 min-[360px]:col-span-1 min-[360px]:col-start-2' : ''}`}
-              >
+              <div className={`flex items-center justify-end gap-2 ${tall ? 'col-start-2 h-7 sm:mt-2 sm:h-8' : ''}`}>
                 {/* A video has its seek bar and volume on the picture. */}
                 {!current.video && (
                   <>
@@ -652,10 +650,11 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
                     {volumeSlider}
                   </>
                 )}
-                {speedSelect}
               </div>
-              <div className={`mt-1 flex items-center justify-between ${tall ? 'col-span-2 h-10 sm:col-span-1 sm:col-start-2' : ''}`}>
-                <div className="flex items-center sm:gap-2">
+              <div
+                className={`flex flex-wrap items-center justify-between ${tall ? 'col-start-2 flex-col items-stretch sm:mt-1 sm:h-10 sm:flex-row sm:items-center' : 'mt-1'}`}
+              >
+                <div className="flex items-center justify-between sm:justify-start sm:gap-2">
                   {shuffleButton}
                   {previousButton}
                   <button
@@ -670,7 +669,8 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
                   {nextButton}
                   {repeatButton}
                 </div>
-                <div className="flex items-center sm:gap-2">
+                <div className="ml-auto flex items-center justify-between sm:justify-end sm:gap-2">
+                  {speedSelect}
                   {lyrics && (
                     <IconButton label="Lyrics" aria-expanded={openPanel === 'lyrics'} onClick={() => togglePanel('lyrics')}>
                       <HiChatBubbleBottomCenterText className="w-4 h-4" />

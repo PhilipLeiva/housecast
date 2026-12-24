@@ -20,7 +20,7 @@ const SeekBar: React.FC<Props> = ({ time, duration, onSeek, large }) => {
       step="any"
       value={Math.min(time, duration || 0)}
       onChange={(e) => onSeek(Number(e.target.value))}
-      className={`accent-emerald-400 cursor-pointer ${large ? 'w-full h-2' : 'flex-1 h-1'}`}
+      className={`accent-emerald-400 cursor-pointer ${large ? 'w-full h-2' : 'min-w-0 flex-1 h-1'}`}
     />
   );
   return large ? (
