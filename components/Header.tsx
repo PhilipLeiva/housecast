@@ -70,7 +70,7 @@ const Header: React.FC<HeaderProps> = ({ view, home, setView, hasConfirmedInstal
           Housecast
         </h1>
         <p className="mt-2 text-sm sm:text-base text-slate-400">
-          Your music library and private radio, with a safe <span className="font-mono text-slate-300">yt-dlp</span> command builder.
+          Your music library and private radio.
         </p>
       </div>
       <div className="mt-4 lg:mt-0 flex flex-col items-center md:items-start lg:items-end gap-3">

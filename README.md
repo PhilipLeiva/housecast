@@ -2,7 +2,7 @@
   <br />
   <h1 align="center">Housecast 🚀</h1>
   <p align="center">
-    Your own music library and private radio in one self-hosted container, with a safe <code>yt-dlp</code> command builder.
+    Your own music library and private radio in one self-hosted container.
   </p>
   <br />
 </div>
