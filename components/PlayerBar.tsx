@@ -480,14 +480,17 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
                 <IconButton label="Next" onClick={() => goTo(next)} disabled={next === null}>
                   <HiForward className="w-4 h-4" />
                 </IconButton>
-                <IconButton
-                  label={`Shuffle: ${queue.unshuffled ? 'on' : 'off'}`}
-                  on={Boolean(queue.unshuffled)}
-                  aria-pressed={Boolean(queue.unshuffled)}
-                  onClick={player.toggleShuffle}
-                >
-                  <HiArrowsRightLeft className="w-4 h-4" />
-                </IconButton>
+                {/* Set apart: the buttons before it move between tracks, these two set how. */}
+                <span className="ml-3 flex">
+                  <IconButton
+                    label={`Shuffle: ${queue.unshuffled ? 'on' : 'off'}`}
+                    on={Boolean(queue.unshuffled)}
+                    aria-pressed={Boolean(queue.unshuffled)}
+                    onClick={player.toggleShuffle}
+                  >
+                    <HiArrowsRightLeft className="w-4 h-4" />
+                  </IconButton>
+                </span>
                 <IconButton label={`Repeat: ${repeat}`} on={repeat !== 'off'} onClick={player.cycleRepeat}>
                   <HiArrowPath className="w-4 h-4" />
                   {repeat === 'one' && (
