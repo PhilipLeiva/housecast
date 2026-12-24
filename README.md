@@ -32,7 +32,7 @@ Housecast writes a `yt-dlp` command for you to review and run in your own termin
 
 * **Library:** play and search your files in the browser, edit tags and cover art, find lyrics, keep playlists and export them as M3U8.
 * **Radio:** go live from a playlist and share a secret listen link. Listeners need no account and get chat, reactions, song requests (which you approve) and a choice of sound quality. It runs from your own machine and is for people you invite.
-* **Command builder:** visually configure a download and get a safely quoted `yt-dlp` command to review and run. In the Docker container a **Run here** button runs it for you.
+* **Downloads (becoming an add-on):** configure a download and get a safely quoted `yt-dlp` command to review and run, or run it in the Docker container. This is moving out of the core into a plugin of its own; for now it is still built in.
 
 Built with React and Vite, with a small Node server in the container. No accounts and no telemetry; the optional lookups (lyrics, tags) only run when you press their button.
 
@@ -51,7 +51,7 @@ Built with React and Vite, with a small Node server in the container. No account
 * **For friends listening together:** nicknames, chat, emoji reactions, likes and dislikes for each track, what is playing, recently played and up next, lyrics, and cover-art colours. Listeners can suggest a song, but nothing downloads or plays until you approve it.
 * **Works on a phone:** play and pause from the lock screen, automatic reconnect, and a choice of High, Medium, Low or Automatic sound quality that steps down on a slow connection.
 
-**Command builder and downloads**
+**Downloads** (becoming a separate add-on plugin)
 
 * **Intuitive command generation:** visually choose audio or video, quality, playlist handling, subtitles, SponsorBlock, speed limit, proxy and more to build a safely quoted `yt-dlp` command for **macOS**, **Windows (CMD, PowerShell, WSL)** or **Linux**, with output paths and filename templates.
 * **Run here (container):** run the command inside the container with a live log, a progress bar, cancel, a playlist warning, retries and saved history. Check a link's title and length before downloading.

@@ -9,7 +9,7 @@ First written 2026-12-15 as Download Commander; updated 2026-12-18 after the ren
 - Since 15 December: renamed to Housecast (#90, #107); listener chat, reactions, nicknames, song requests the host approves, countdown, recently played and up next; stream quality levels with Opus and automatic step-down; a self-restarting stream that resumes after an app restart; LRCLIB lyrics, timed lyrics and right-to-left text; delete to a trash folder; link check with history; notes as a retry list; the server split into modules.
 
 ## Narrative
-- **Now:** your own music library and private radio in one self-hosted container, with a safe yt-dlp command builder. Proof points: shell-safe quoting, one-command container, localhost by default, no accounts, no telemetry, a stream that restarts itself.
+- **Now:** your own music library and private radio in one self-hosted container. The yt-dlp command builder is becoming an add-on plugin, not part of the pitch for the core (#163 to #165). Proof points: shell-safe quoting (add-on), one-command container, localhost by default, no accounts, no telemetry, a stream that restarts itself.
 - **Next:** the easiest way to run a private radio for your friends from home. Prove it on real phones (#83), ship and go public (#85, #86), then let stars and issues decide whether a paid layer is worth designing (#87, #89).
 - Lead with legitimate sources (own uploads, Creative Commons, lectures, archives), as in [POSITIONING.md](POSITIONING.md). The radio is for invited listeners and is not a public directory.
 - Name: Housecast is shared with small home-audio projects and podcasts, and its PyPI, Docker Hub and .com names are taken (#90). A trademark register search is still to do before going public.
@@ -51,8 +51,8 @@ Sources are third-party guides and forums; confirm against each project before a
 | Download UI | Youtarr | Channel watching, Plex integration, no built-in player, basic auth only. | Another subscription tool, not a direct rival. |
 
 Takeaways:
-- No rival bundles a command builder, a tag-aware player and a no-account radio link. That bundle is the claim to test, not any single feature.
-- The command builder is the least contested piece; every other download UI runs yt-dlp for you.
+- No rival bundles a tag-aware player and a no-account radio link, with downloading as an add-on. That bundle is the claim to test, not any single feature.
+- The command builder (now an add-on) is the least contested piece; every other download UI runs yt-dlp for you.
 - Subscriptions are the most common feature in the download tools and Housecast has none. Decide if that gap matters before launch (#86).
 - Not found: Koito, Airsonic 2026 releases, Plex music listen-together, official AzuraCast 2026 notes.
 
