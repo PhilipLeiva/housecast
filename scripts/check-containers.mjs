@@ -34,8 +34,20 @@ await check('server', async () => {
   need(health.ok, 'not ok');
   return health.authRequired ? 'sign-in required' : `plugins: ${Object.keys(health.plugins).join(', ') || 'none'}`;
 });
-await check('yt-dlp', () => inside('yt-dlp', '--version'));
-await check('deno', () => inside('deno', '--version').split('\n')[0]);
+// A plugin is its folder. PLUGINS, when set (also to nothing), says which there have to be.
+const plugins = inside('sh', '-c', 'cd plugins && for d in */; do [ -d "$d" ] && echo "${d%/}"; done; true').split('\n').filter(Boolean);
+await check('plugins', () => {
+  const wanted = process.env.PLUGINS;
+  need(wanted === undefined || wanted === plugins.join(), `"${plugins}" instead of "${wanted}"`);
+  return plugins.join(', ') || 'none';
+});
+for (const tool of ['yt-dlp', 'deno'])
+  await check(tool, () => {
+    if (plugins.includes('download')) return inside(tool, '--version').split('\n')[0];
+    const found = inside('sh', '-c', `command -v ${tool} || true`);
+    need(!found, `${found} is there without the download plugin`);
+    return 'not there, as it should be';
+  });
 for (const tool of ['ffmpeg', 'ffprobe']) await check(tool, () => inside(tool, '-version').split('\n')[0]);
 await check('encoders', () => {
   const list = inside('ffmpeg', '-hide_banner', '-encoders');

@@ -98,6 +98,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
                     update={update}
                     onReset={reset}
                     exportText={exportText}
+                    plugins={plugins.map((p) => p.id)}
                     importFrom={importFrom}
                     backup={health?.backup ? { folder: health.hostBackupDir ?? null } : null}
                   />

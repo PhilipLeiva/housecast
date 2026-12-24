@@ -154,4 +154,5 @@ const useDownloadPage = ({ health, reloadHealth, player, show, showFiles, settin
   };
 };
 
-export const downloadPage: PagePlugin = { id: ID, name: 'Download', usePage: useDownloadPage };
+const downloadPage: PagePlugin = { id: ID, name: 'Download', usePage: useDownloadPage };
+export default downloadPage;

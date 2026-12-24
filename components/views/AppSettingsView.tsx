@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { IS_DEMO } from '../../constants';
 import type { AppSettings, Theme } from '../../types';
+import AddPlugins from '../AddPlugins';
 import BackupPanel from '../BackupPanel';
 import Group from '../Group';
 import Message from '../Message';
@@ -20,6 +21,8 @@ const HINT = 'mt-1 text-xs text-slate-400';
 
 interface Props {
   container: boolean;
+  /** The ids of those installed. */
+  plugins: string[];
   settings: AppSettings;
   update: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
   onReset: () => void;
@@ -30,7 +33,7 @@ interface Props {
 }
 
 /** The Housecast menu of Settings. Each plugin has a menu of its own. */
-const AppSettingsView: React.FC<Props> = ({ container, settings, update, onReset, exportText, importFrom, backup }) => {
+const AppSettingsView: React.FC<Props> = ({ container, plugins, settings, update, onReset, exportText, importFrom, backup }) => {
   const [shareMessage, setShareMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const download = () => {
@@ -108,6 +111,8 @@ const AppSettingsView: React.FC<Props> = ({ container, settings, update, onReset
           {backup && <BackupPanel folder={backup.folder} exportText={exportText} />}
         </Group>
       )}
+
+      <AddPlugins installed={plugins} />
 
       <ResetButton what="Housecast" onReset={onReset} />
     </>

@@ -109,11 +109,26 @@ describe('the page without a plugin', () => {
     for (const tab of ['Settings', 'Help', 'Party']) {
       await userEvent.click(button(tab));
       expect(screen.queryByRole('navigation', { name: `${tab} menu` })).toBeNull();
-      if (tab !== 'Party') expect(screen.getByText(/No plugins are installed/)).toBeTruthy();
+      if (tab === 'Help') expect(screen.getByText(/No plugins are installed/)).toBeTruthy();
+      // Only the offer to add it names it.
+      if (tab === 'Settings') screen.getByRole('region', { name: 'Plugins' }).remove();
       seen.push(container.textContent);
     }
     expect(seen.join(' ')).not.toMatch(/yt-dlp|download|youtube|setup required/i);
     expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).not.toContainEqual(expect.stringMatching(/api\/(jobs|history|cookies)/));
+  });
+
+  it('says in Settings how to add it, and no longer once it is there', async () => {
+    const { unmount } = render(<AppAlone />);
+    await userEvent.click(button('Settings'));
+    const offer = within(screen.getByRole('region', { name: 'Plugins' }));
+    expect(offer.getByRole('heading', { name: /Download.*not installed/ })).toBeTruthy();
+    expect(offer.getByText('PLUGINS=download')).toBeTruthy();
+    expect(offer.getByText('docker compose up --build -d')).toBeTruthy();
+    unmount();
+    render(<App />);
+    await userEvent.click(button('Settings'));
+    expect(screen.queryByText('PLUGINS=download')).toBeNull();
   });
 
   it('has a history of the uploads alone', async () => {

@@ -2,6 +2,7 @@
 # Open:  http://localhost:8080
 # Files are saved to ./downloads next to this file (change with DOWNLOADS_DIR=/some/folder).
 # Optional: AUTH_TOKEN=... requires a sign-in; put a cookies.txt in ./cookies (or COOKIES_DIR) for sites that need a login.
+# Downloads are a plugin: put PLUGINS=download in .env next to this file, then build again.
 # Update yt-dlp: npm run docker:update
 services:
   app:
@@ -12,6 +13,8 @@ services:
       args:
         # Pin a yt-dlp release (e.g. 2025.01.15) for reproducible builds.
         YTDLP_VERSION: ${YTDLP_VERSION:-latest}
+        # Plugins to build in. PLUGINS=download in .env adds the Download tab, with yt-dlp and deno.
+        PLUGINS: ${PLUGINS:-}
     # Bound to localhost only: the server can start downloads, so do not expose it to your network.
     ports:
       - '127.0.0.1:8080:8080'

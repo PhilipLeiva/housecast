@@ -2,7 +2,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import type { Plugin, PluginParts } from '../../../server/plugin.ts';
-import type { DownloadConfig, DownloadSettings } from './config.ts';
+import { downloadConfigFromEnv, type DownloadConfig, type DownloadSettings } from './config.ts';
 import { createCookieRefresh } from './cookie-refresh.ts';
 import { createCookieView } from './cookie-view.ts';
 import { createHistory } from './history.ts';
@@ -62,3 +62,6 @@ export const downloadPlugin = (settings: DownloadSettings): Plugin => ({
     };
   },
 });
+
+/** For plugins/index.ts. */
+export const pluginFromEnv = (env: NodeJS.ProcessEnv): Plugin => downloadPlugin(downloadConfigFromEnv(env));

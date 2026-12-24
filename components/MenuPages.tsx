@@ -41,9 +41,11 @@ const MenuPages: React.FC<Props> = ({ title, app, plugins, open, onOpen }) => {
     return (
       <div className="space-y-8 view-enter">
         {app.content}
-        <Group title="Plugins">
-          <p className={`${CELL} text-sm text-slate-400`}>No plugins are installed. A plugin adds a tab of its own, and a page here.</p>
-        </Group>
+        {title !== 'Settings' && (
+          <Group title="Plugins">
+            <p className={`${CELL} text-sm text-slate-400`}>No plugins are installed. Settings shows how to add one.</p>
+          </Group>
+        )}
       </div>
     );
 

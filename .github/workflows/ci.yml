@@ -32,9 +32,16 @@ jobs:
       - run: npm run format:check
       - run: npm test
 
+  # With and without the download plugin: both are ways to install the app.
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        plugins: ['', download]
+    env:
+      PLUGINS: ${{ matrix.plugins }}
     steps:
       - uses: actions/checkout@v7
       - run: docker compose build

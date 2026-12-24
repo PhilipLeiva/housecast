@@ -4,7 +4,7 @@ import { installedPlugins } from '../plugins/index.ts';
 import { configFromEnv, createApp } from './app.ts';
 
 const cfg = configFromEnv(process.env);
-const app = createApp(cfg, installedPlugins(process.env));
+const app = createApp(cfg, await installedPlugins(process.env));
 app.server.listen(cfg.port, cfg.host, () => {
   console.log(`housecast listening on http://${cfg.host}:${cfg.port}, downloads in ${cfg.downloadDir}`);
   if (cfg.authToken) console.log('Sign-in is required (AUTH_TOKEN is set).');
