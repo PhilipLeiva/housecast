@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Changed
+- The normal-size player has the app's own seek bar and round buttons instead of the browser's gray bar and worded pills, and takes much less of a phone screen. Video keeps the browser's controls on the picture. The volume slider is gone: there is a mute button, and the device's volume keys.
 - One look for the same things on every tab: icon buttons, folded rows, titles, cards, cover squares, and the colors of warnings, errors and successes. Keyboard focus shows on every button.
 - On the Download tab, **Check link** is now **Show title and length** and **Preview** is **Play preview**, each with a line saying what it does. Keyboard focus stays with them, and screen readers hear the result.
 - What the link check finds is shown as a card: the picture the container kept (with history on), the title, the uploader, and the length or item count.

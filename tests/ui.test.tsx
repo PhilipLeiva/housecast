@@ -331,6 +331,20 @@ describe('PlayerBar', () => {
     expect(screen.getByRole('button', { name: 'Queue (3/3)' })).toBeTruthy();
     expect(media().getAttribute('src')).toBe(src);
   });
+  it('has controls of its own in the normal size, and leaves a video its picture controls', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByText('start'));
+    expect(media().controls).toBe(false);
+    for (const name of ['Shuffle: off', 'Previous', 'Play', 'Next', 'Repeat: off', 'Mute']) {
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    }
+    expect(screen.getByRole('slider', { name: 'Seek' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(media().tagName).toBe('VIDEO');
+    expect(media().controls).toBe(true);
+    expect(screen.queryByRole('slider', { name: 'Seek' })).toBeNull();
+  });
   it('minimizes and maximizes without restarting playback', async () => {
     const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
     render(<Harness />);

@@ -6,6 +6,7 @@ import {
   HiArrowsRightLeft,
   HiArrowsPointingOut,
   HiBackward,
+  HiChatBubbleBottomCenterText,
   HiChevronDown,
   HiChevronUp,
   HiForward,
@@ -76,7 +77,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   const convert = useConvert(current?.file);
   const [speed, setSpeed] = useState(1);
   const [size, setSize] = useState<Size>('bar');
-  /** What our own controls show (minimized and full window); the bar uses the browser's. */
+  /** What our own controls show. Only a video's picture keeps the browser's controls, outside the minimized size. */
   const [status, setStatus] = useState({ paused: true, muted: false, time: 0, duration: 0 });
   const [panel, setPanel] = useState<Panel | null>(null);
   const [closing, setClosing] = useState(false);
@@ -263,7 +264,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
       mediaRef.current = el;
     },
     src,
-    controls: size === 'bar' || (full && current.video),
+    controls: current.video && size !== 'mini',
     autoPlay: true,
     preload: 'metadata' as const,
     'aria-label': `Playing ${title}`,
@@ -325,9 +326,10 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
   // The visible pill matches the other buttons; the real select lies invisibly over it, so the whole pill opens it.
   const speedSelect = (
     <label
-      className={`relative flex items-center gap-1.5 rounded-full bg-white/10 text-slate-200 hover:bg-white/20 cursor-pointer transition active:scale-95 focus-within:outline-2 focus-within:outline-emerald-300 ${full ? 'px-3.5 py-2' : 'px-3 py-1.5'}`}
+      className={`relative flex items-center gap-1.5 rounded-full bg-white/10 text-slate-200 hover:bg-white/20 cursor-pointer transition active:scale-95 focus-within:outline-2 focus-within:outline-emerald-300 ${full ? 'px-3.5 py-2' : 'px-2.5 sm:px-3 py-1.5'}`}
     >
-      Speed
+      {/* The normal size has no room for the word on a phone. */}
+      <span className={full ? undefined : 'hidden sm:inline'}>Speed</span>
       <span aria-hidden="true" className="tabular-nums">
         {speed}×
       </span>
@@ -361,6 +363,57 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
     el.autoplay = !el.paused;
     el.load();
   };
+
+  // The buttons the minimized and the normal player share.
+  const previousButton = (
+    <IconButton label="Previous" onClick={() => goTo(previous)} disabled={previous === null}>
+      <HiBackward className="w-4 h-4" />
+    </IconButton>
+  );
+  const nextButton = (
+    <IconButton label="Next" onClick={() => goTo(next)} disabled={next === null}>
+      <HiForward className="w-4 h-4" />
+    </IconButton>
+  );
+  const shuffleButton = (
+    <IconButton
+      label={`Shuffle: ${queue.unshuffled ? 'on' : 'off'}`}
+      on={Boolean(queue.unshuffled)}
+      aria-pressed={Boolean(queue.unshuffled)}
+      onClick={player.toggleShuffle}
+    >
+      <HiArrowsRightLeft className="w-4 h-4" />
+    </IconButton>
+  );
+  const repeatButton = (
+    <IconButton label={`Repeat: ${repeat}`} on={repeat !== 'off'} onClick={player.cycleRepeat}>
+      <HiArrowPath className="w-4 h-4" />
+      {repeat === 'one' && (
+        <span aria-hidden="true" className="absolute bottom-0 right-0.5 text-[9px] font-bold">
+          1
+        </span>
+      )}
+    </IconButton>
+  );
+  const muteButton = (
+    <IconButton label={status.muted ? 'Unmute' : 'Mute'} onClick={mute}>
+      {status.muted ? <HiSpeakerXMark className="w-4 h-4" /> : <HiSpeakerWave className="w-4 h-4" />}
+    </IconButton>
+  );
+  const detailsButton = file && (
+    <IconButton label="Details" aria-expanded={openPanel === 'details'} onClick={() => togglePanel('details')}>
+      <HiInformationCircle className="w-4 h-4" />
+    </IconButton>
+  );
+  const queueButton = (
+    <IconButton
+      label={`Queue (${queue.index + 1}/${queue.tracks.length})`}
+      aria-expanded={openPanel === 'queue'}
+      onClick={() => togglePanel('queue')}
+    >
+      <HiQueueList className="w-4 h-4" />
+    </IconButton>
+  );
 
   return (
     <section
@@ -469,49 +522,17 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
             {mini && (
               // On a phone a row of their own, under the title.
               <div className="order-last flex w-full items-center justify-between sm:order-none sm:w-auto sm:justify-start">
-                <IconButton label="Previous" onClick={() => goTo(previous)} disabled={previous === null}>
-                  <HiBackward className="w-4 h-4" />
-                </IconButton>
+                {previousButton}
                 <IconButton label={status.paused ? 'Play' : 'Pause'} onClick={playPause}>
                   {status.paused ? <HiPlay className="w-5 h-5" /> : <HiPause className="w-5 h-5" />}
                 </IconButton>
-                <IconButton label="Next" onClick={() => goTo(next)} disabled={next === null}>
-                  <HiForward className="w-4 h-4" />
-                </IconButton>
+                {nextButton}
                 {/* Set apart: the buttons before it move between tracks, these two set how. */}
-                <span className="ml-3 flex">
-                  <IconButton
-                    label={`Shuffle: ${queue.unshuffled ? 'on' : 'off'}`}
-                    on={Boolean(queue.unshuffled)}
-                    aria-pressed={Boolean(queue.unshuffled)}
-                    onClick={player.toggleShuffle}
-                  >
-                    <HiArrowsRightLeft className="w-4 h-4" />
-                  </IconButton>
-                </span>
-                <IconButton label={`Repeat: ${repeat}`} on={repeat !== 'off'} onClick={player.cycleRepeat}>
-                  <HiArrowPath className="w-4 h-4" />
-                  {repeat === 'one' && (
-                    <span aria-hidden="true" className="absolute bottom-0 right-0.5 text-[9px] font-bold">
-                      1
-                    </span>
-                  )}
-                </IconButton>
-                <IconButton label={status.muted ? 'Unmute' : 'Mute'} onClick={mute}>
-                  {status.muted ? <HiSpeakerXMark className="w-4 h-4" /> : <HiSpeakerWave className="w-4 h-4" />}
-                </IconButton>
-                {file && (
-                  <IconButton label="Details" aria-expanded={openPanel === 'details'} onClick={() => togglePanel('details')}>
-                    <HiInformationCircle className="w-4 h-4" />
-                  </IconButton>
-                )}
-                <IconButton
-                  label={`Queue (${queue.index + 1}/${queue.tracks.length})`}
-                  aria-expanded={openPanel === 'queue'}
-                  onClick={() => togglePanel('queue')}
-                >
-                  <HiQueueList className="w-4 h-4" />
-                </IconButton>
+                <span className="ml-3 flex">{shuffleButton}</span>
+                {repeatButton}
+                {muteButton}
+                {detailsButton}
+                {queueButton}
               </div>
             )}
             <div className={full ? 'absolute top-3 right-3 flex items-center gap-1' : `flex items-center ${mini ? '' : 'self-start'}`}>
@@ -549,7 +570,7 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
               className={`w-full rounded ${mini ? 'hidden' : full ? 'aspect-square mb-5' : 'aspect-video max-h-64 bg-black'}`}
             />
           ) : (
-            <audio {...mediaProps} className={size === 'bar' ? 'w-full' : 'hidden'} />
+            <audio {...mediaProps} className="hidden" />
           )}
           {failedSrc === src && (
             <div role="alert" className="mt-2 text-amber-300">
@@ -586,41 +607,46 @@ const PlayerBar: React.FC<{ player: Player }> = ({ player }) => {
             </div>
           )}
           {size === 'bar' && (
-            <div className="mt-2 flex flex-wrap items-center gap-2 select-none">
-              <button onClick={() => goTo(previous)} disabled={previous === null} className={BUTTON}>
-                Previous
-              </button>
-              <button onClick={() => goTo(next)} disabled={next === null} className={BUTTON}>
-                Next
-              </button>
-              <button onClick={player.toggleShuffle} aria-pressed={Boolean(queue.unshuffled)} className={BUTTON}>
-                Shuffle: {queue.unshuffled ? 'on' : 'off'}
-              </button>
-              <button onClick={player.cycleRepeat} className={BUTTON}>
-                Repeat: {repeat}
-              </button>
-              {speedSelect}
-              {lyrics && (
-                <button onClick={() => togglePanel('lyrics')} aria-expanded={openPanel === 'lyrics'} className={`${BUTTON} ml-auto`}>
-                  Lyrics
-                </button>
-              )}
-              {file && (
-                <button
-                  onClick={() => togglePanel('details')}
-                  aria-expanded={openPanel === 'details'}
-                  className={`${BUTTON} ${lyrics ? '' : 'ml-auto'}`}
-                >
-                  Details
-                </button>
-              )}
-              <button
-                onClick={() => togglePanel('queue')}
-                aria-expanded={openPanel === 'queue'}
-                className={`${BUTTON} ${file ? '' : 'ml-auto'}`}
-              >
-                Queue ({queue.index + 1}/{queue.tracks.length})
-              </button>
+            <div className="mt-2 select-none">
+              <div className="flex items-center justify-end gap-2">
+                {/* A video has its seek bar and volume on the picture. */}
+                {!current.video && (
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <SeekBar time={status.time} duration={status.duration} onSeek={seek} />
+                    </div>
+                    {/* A phone has keys for the volume; a muted player must still offer the way back. */}
+                    <span className={status.muted ? 'flex' : 'hidden sm:flex'}>{muteButton}</span>
+                  </>
+                )}
+                {speedSelect}
+              </div>
+              <div className="mt-1 flex items-center justify-between">
+                <div className="flex items-center sm:gap-2">
+                  {shuffleButton}
+                  {previousButton}
+                  <button
+                    type="button"
+                    aria-label={status.paused ? 'Play' : 'Pause'}
+                    title={status.paused ? 'Play' : 'Pause'}
+                    onClick={playPause}
+                    className="shrink-0 grid place-items-center w-10 h-10 rounded-full bg-white text-slate-900 cursor-pointer transition hover:scale-105 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                  >
+                    {status.paused ? <HiPlay className="w-5 h-5 ml-0.5" /> : <HiPause className="w-5 h-5" />}
+                  </button>
+                  {nextButton}
+                  {repeatButton}
+                </div>
+                <div className="flex items-center sm:gap-2">
+                  {lyrics && (
+                    <IconButton label="Lyrics" aria-expanded={openPanel === 'lyrics'} onClick={() => togglePanel('lyrics')}>
+                      <HiChatBubbleBottomCenterText className="w-4 h-4" />
+                    </IconButton>
+                  )}
+                  {detailsButton}
+                  {queueButton}
+                </div>
+              </div>
             </div>
           )}
           {full && (

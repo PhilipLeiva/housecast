@@ -167,5 +167,4 @@ How to run these checks is in [ARCHITECTURE.md](ARCHITECTURE.md#testing-and-chec
 
 ## Known exceptions
 
-- The normal-size player uses the browser's own audio controls and worded pills, while the small and full-window players use our own icons (backlog #177).
 - The switch in the player's panel marks its choice in solid white, like the pressed buttons that open it, not like `Segmented`.
