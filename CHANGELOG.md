@@ -14,6 +14,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 - The player has the colors of its cover, or of the open tab when there is no cover, instead of a dark blue background.
 
 ### Added
+- More tags in **Details**: disc, BPM, label, copyright, description, grouping, compilation, sort names, and work and movement. Only what the file type can keep is offered. Track and disc are a number of a total.
 - **Refresh cookies** button on the Download and History tabs and in Settings: your PC writes `cookies.txt` anew from Firefox, without a terminal. Run `scripts/schedule-refresh-cookies.ps1` once to turn it on. A download that fails because the cookies expired now says so.
 - **Add to Home Screen** on a phone now opens Housecast as an app of its own, without the browser's bars, under the house icon. The live radio's listener page does the same, and no longer shows a letter for its icon.
 - **Search** in the Library, in an open playlist, in the player's queue and in Choose track, by file name, artist or title, and in History by title or link. A searched playlist plays what it shows.

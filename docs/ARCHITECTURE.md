@@ -25,7 +25,7 @@ Housecast is a React 19 + Vite 6 + Tailwind 4 single-page app that builds `yt-dl
 | `hooks/useHealth.ts`, `components/ModeNotice.tsx` | One `GET /api/health` check at the top of `App`. Its result (`undefined` checking, `null` no container, else health) drives the header badge ("Container connected"), the copy-versus-Run-here explanation under the options, the Settings banner and the "(copied command only)" tags, and the Help text. |
 | `lib/media.ts` | Allow-list of playable extensions with fixed MIME types, shared by the server and the UI. |
 | `components/PlayerBar.tsx`, `hooks/usePlayer.ts` | Mini-player pinned to the bottom of the page and its queue state. State lives in `App` so playback survives tab changes; also Media Session (hardware keys), speed and resume. |
-| `server/tags.ts`, `lib/tags.ts`, `components/TrackDetails.tsx` | Read tags and cover art (ffprobe/ffmpeg) and rewrite tags; the editable field list shared with the UI; the Details panel. |
+| `server/tags.ts`, `lib/tags.ts`, `components/TrackDetails.tsx` | Read tags and cover art (ffprobe/ffmpeg) and rewrite tags (`server/id3.ts`, `server/mp4.ts` for what ffmpeg cannot); the editable field list shared with the UI; the Details panel. |
 | `components/LyricsView.tsx`, `lib/lyricsPref.ts` | The Lyrics tab of the player panel (shown only when the file's `lyrics` tag is set) and the "open lyrics automatically" choice, kept in `localStorage` key `dlc.lyrics.auto`. Lyrics are rendered as text, never HTML, one element per line with `dir="auto"` so right-to-left lines align right (plain lyrics are split on any line-break style). Timed lines scroll to the current line; a wheel, touch, key or pointer press inside the list pauses that for 6 s so the listener can read ahead, and clicking a line resumes it. `lib/lyrics.ts` parses `.lrc` and `.srt`/`.vtt` and chooses what to show (a timed sidecar, else the tag, else an untimed sidecar); `GET /api/lyrics?path=` (`handleSidecar` in `server/app.ts`) finds the sidecar beside a track: same stem, `.lrc` first, then `.srt`/`.vtt` (including `name.en.vtt`), at most 512 KB, each candidate checked with `resolveInside`. |
 | `server/lookup.ts`, `lib/lookup.ts` | Tag lookup: asks Apple and MusicBrainz, then orders and flags the matches. |
 | `server/lyricsLookup.ts`, `lib/lyricsLookup.ts` | Lyrics lookup: asks LRCLIB (`lrclib.net/api/search`), drops instrumentals, empty and oversized answers, and ranks by recording length, title, artist and timed lyrics. |
@@ -323,6 +323,24 @@ Gotchas: the yt-dlp standalone binary unpacks itself into `/tmp`, so the tmpfs m
 Downloads live in a bind mount (`${DOWNLOADS_DIR:-./downloads}:/downloads`), not a named volume, so files are visible on the host. `HOST_DOWNLOAD_HINT` is display-only text for the UI.
 
 Env vars: `PORT` (8080), `HOST`, `DOWNLOAD_DIR`, `STATIC_DIR`, `YTDLP_BIN`, `MAX_RUNNING_JOBS` (2), `HOST_DOWNLOAD_HINT`, `UPLOAD_MAX_MB` (2048), `ALLOWED_HOSTS` (comma-separated host names, default localhost; compose passes it through), `AUTH_TOKEN`. Local development: `npm run dev:server` (API on 8080, needs yt-dlp on PATH) next to `npm run dev` (Vite proxies `/api`).
+
+**Which file keeps which tag (#159).** The ten common tags work everywhere ffmpeg can write. The others are listed per extension in `tagNames` (`lib/tags.ts`): the name to write first, then names to read. A tag that is not listed for a kind of file is not shown, and "Look up tags" drops it.
+
+| Tag | mp3 | m4a, mp4, m4v, mov | flac, ogg, opus |
+|---|---|---|---|
+| disc, compilation, copyright, grouping | yes | yes | yes |
+| BPM | `TBPM` | `tmpo` | `BPM` |
+| label | `TPUB` | no | `LABEL` |
+| description | `TDES` | yes | no (ffmpeg takes `DESCRIPTION` for the comment) |
+| sort names, work, movement | yes | no | yes |
+
+Other types (wav, webm, mkv, aac) keep only the common ten. Found by testing with ffmpeg 5.1 (container) and 8:
+
+- ffmpeg writes frames it has no name for as `TXXX`, which Apple's apps ignore. `promoteFrames` (`server/id3.ts`) turns those into `TCMP`, `TSOT`, `TSOP`, `TSOA`, `TSO2`, `TSOC`, `TDES`, `GRP1`, `MVNM` and `MVIN` after every mp3 save, rewriting the tag only.
+- It does not read `GRP1`, `MVNM` or `MVIN`, and reads `TIT1` as `grouping` without writing it back as `TIT1`. `readUnreadFrames` reads these, and each save passes them in again. As in iTunes, `GRP1` is the grouping and `TIT1` the work, so a grouping an old tagger put in `TIT1` shows as the work.
+- It writes `tmpo` but does not read it; `server/mp4.ts` does. Its mp4 writer has no label, sort names, work or movement, and drops any a file already had (known limit, as before).
+- `track`, `disc` and `movement` are `number/total`; a separate `TRACKTOTAL` or `DISCTOTAL` is read into that and cleared on save.
+- Not yet checked in Apple's own apps (Music, iTunes).
 
 ### Adding an API route
 

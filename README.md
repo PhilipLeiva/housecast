@@ -42,7 +42,7 @@ Built with React and Vite, with a small Node server in the container. No account
 
 * **Add your own files:** upload from your computer or phone on the Library tab, with a button or drag and drop, progress and a history. Copies are not added twice and nothing is overwritten. Needs the container.
 * **Play your files:** a player that keeps going while you move between tabs, with queue, shuffle, repeat, speed, lock-screen controls and a remembered position. Files the browser cannot play (such as `.mkv`) are converted in the container on request.
-* **Tags, cover art and lyrics:** edit title, artist, album and more, change the cover, look up tags (Apple, MusicBrainz) and lyrics (LRCLIB) and review them before saving, and keep timed lyrics as `.lrc` files that follow the song, including right-to-left languages. Saving never overwrites a file until the copy has been checked.
+* **Tags, cover art and lyrics:** edit title, artist, album, disc, BPM, sort names and more (as far as the file type can keep them), change the cover, look up tags (Apple, MusicBrainz) and lyrics (LRCLIB) and review them before saving, and keep timed lyrics as `.lrc` files that follow the song, including right-to-left languages. Saving never overwrites a file until the copy has been checked.
 * **Playlists:** named playlists you can reorder, export and import as M3U8. Deleting a downloaded file moves it to a `.trash` folder instead of erasing it.
 
 **Private radio**
