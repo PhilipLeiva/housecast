@@ -350,7 +350,11 @@ describe('listener page, screens', () => {
 
     it('ignores small, upward and slanted movements', async () => {
       await start();
-      for (const [dx, dy] of [[-8, 0], [-60, 200], [-100, 90]]) {
+      for (const [dx, dy] of [
+        [-8, 0],
+        [-60, 200],
+        [-100, 90],
+      ]) {
         swipe(dx, dy, 150);
         expect(at()).toEqual([0, 0]);
       }
