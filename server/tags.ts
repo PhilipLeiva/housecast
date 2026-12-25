@@ -235,12 +235,13 @@ const oggArgs = async (
   before: Probe,
   changes: Tags,
   metaFile: string,
-  cover?: { type: string; data: Buffer },
+  /** A new picture, null to leave none, left out to keep the one there is. */
+  cover?: { type: string; data: Buffer } | null,
 ): Promise<string[]> => {
   const tags = allTags(before);
   delete tags.encoder;
   const picture = pictureStream(before);
-  if (picture) {
+  if (picture && cover !== null) {
     const image = await run(
       tools.ffmpeg,
       ['-v', 'error', ...LOCAL_ONLY, '-i', file, '-map', `0:${picture.index}`, '-c', 'copy', '-f', 'image2pipe', 'pipe:1'],
@@ -250,6 +251,7 @@ const oggArgs = async (
     if (type) tags.metadata_block_picture = pictureBlock(type, image);
   }
   if (cover) tags.metadata_block_picture = pictureBlock(cover.type, cover.data);
+  if (cover === null) delete tags.metadata_block_picture;
   Object.assign(tags, fileChanges(file, before, changes));
   const escape = (s: string) => s.replace(/[=;#\\\n]/g, '\\$&');
   const lines = Object.entries(tags)
@@ -373,23 +375,28 @@ const prepareCover = async (tools: Tools, image: Buffer, scratch: string): Promi
 };
 
 /**
- * Put a new cover in an audio file. Same care as `writeTags`: work on a copy, check it kept every stream and tag and now
- * has a picture, then replace the original; the original is untouched if anything fails.
+ * Put a new cover in an audio file, or with `null` take its cover out. Same care as `writeTags`: work on a copy, check it
+ * kept the audio and every tag and has a picture (or none), then replace the original; the original is untouched if
+ * anything fails.
  */
-export const writeArtwork = async (tools: Tools, file: string, image: Buffer): Promise<MediaInfo> => {
+export const writeArtwork = async (tools: Tools, file: string, image: Buffer | null): Promise<MediaInfo> => {
   const ext = extname(file).toLowerCase();
   if (!COVER_EXTENSIONS.includes(ext)) throw new TagError('A cover can be replaced in audio files: mp3, m4a, flac, ogg and opus.');
   const tmp = join(dirname(file), `${EDIT_PREFIX}${randomUUID()}${ext}`);
   const metaFile = `${tmp}.txt`;
   const coverFile = `${tmp}.cover.jpg`;
   try {
-    const cover = await prepareCover(tools, image, tmp);
+    const cover = image && (await prepareCover(tools, image, tmp));
     const before = await probe(tools, file);
     const was = (await readInfo(tools, file)).tags;
     const times = await stat(file);
     let args: string[];
     if (STREAM_TAGGED.includes(ext)) {
-      args = await oggArgs(tools, file, before, {}, metaFile, { type: 'image/jpeg', data: cover });
+      args = await oggArgs(tools, file, before, {}, metaFile, cover && { type: 'image/jpeg', data: cover });
+    } else if (!cover) {
+      // The audio alone: every picture stream stays behind.
+      args = ['-map', '0:a', '-c', 'copy', '-map_metadata', '0', ...metadataArgs(await unseenTags(file))];
+      if (ext === '.mp3') args.push('-id3v2_version', String(await id3Version(file)));
     } else {
       await writeFile(coverFile, cover);
       args = ['-i', coverFile, '-map', '0:a', '-map', '1:v', '-c', 'copy', '-map_metadata', '0'];
@@ -405,7 +412,7 @@ export const writeArtwork = async (tools: Tools, file: string, image: Buffer): P
     const info = await readInfo(tools, tmp);
     const audio = (p: Probe) => p.streams.filter((s) => s.codec_type === 'audio').length;
     const kept = Object.entries(was).every(([k, v]) => info.tags[k as TagKey] === v);
-    if (!info.hasArtwork || audio(after) !== audio(before) || !kept) {
+    if (info.hasArtwork !== Boolean(cover) || audio(after) !== audio(before) || !kept) {
       throw new TagError('Saving would lose part of the file, so it was left unchanged.');
     }
     await utimes(tmp, times.atime, times.mtime);

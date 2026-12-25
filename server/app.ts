@@ -191,7 +191,7 @@ export const createApp = (cfg: ServerConfig, plugins: readonly Plugin[] = []): A
     }
     if (
       (path === '/api/tags' && (method === 'GET' || method === 'POST')) ||
-      (path === '/api/artwork' && (method === 'GET' || method === 'POST'))
+      (path === '/api/artwork' && (method === 'GET' || method === 'POST' || method === 'DELETE'))
     ) {
       return await tagApi.handle(req, res, path, new URL(req.url ?? '', 'http://x').searchParams.get('path') ?? '');
     }

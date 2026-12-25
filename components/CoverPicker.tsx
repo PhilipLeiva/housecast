@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { HiMagnifyingGlass, HiPhoto } from 'react-icons/hi2';
+import { HiMagnifyingGlass, HiPhoto, HiTrash } from 'react-icons/hi2';
 import {
   compareCover,
   COVER_PIXELS,
@@ -10,7 +10,7 @@ import {
   type CoverSize,
 } from '../lib/coverLookup';
 import { canReplaceCover } from '../lib/media';
-import { COVER_MAX_BYTES, coverSize, fetchCover, lookupCovers, replaceCover } from '../lib/runner';
+import { COVER_MAX_BYTES, coverSize, fetchCover, lookupCovers, removeCover, replaceCover } from '../lib/runner';
 import type { MediaInfo } from '../lib/tags';
 import Message from './Message';
 import { button, TEXT } from './ui';
@@ -52,6 +52,7 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, current, onS
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<CoverLookupResult | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
   /** Results without a picture after all: not every release has one in the archive. */
   const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -73,16 +74,17 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, current, onS
     setOpen(false);
     setResults(null);
     setChosen(null);
+    setRemoving(false);
   };
 
-  const save = async (picture: () => Promise<Blob>) => {
+  const save = async (write: () => Promise<MediaInfo>, done = 'Cover saved to the file.') => {
     setMessage(null);
     setBusy(true);
     try {
-      onSaved(await replaceCover(file, await picture()));
+      onSaved(await write());
       close();
       toggle.current?.focus();
-      setMessage({ text: 'Cover saved to the file.', ok: true });
+      setMessage({ text: done, ok: true });
     } catch (e) {
       setMessage({ text: e instanceof Error ? e.message : 'Could not save the cover', ok: false });
     } finally {
@@ -96,7 +98,7 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, current, onS
     if (picture.type !== 'image/jpeg' && picture.type !== 'image/png')
       return setMessage({ text: 'Choose a JPEG or PNG picture.', ok: false });
     if (picture.size > COVER_MAX_BYTES) return setMessage({ text: 'That picture is larger than 8 MB.', ok: false });
-    void save(async () => picture);
+    void save(() => replaceCover(file, picture));
   };
 
   const search = async () => {
@@ -170,7 +172,30 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, current, onS
               <HiMagnifyingGlass aria-hidden="true" className={`w-4 h-4 ${searching ? 'animate-pulse' : ''}`} />
               {searching ? 'Searching…' : 'Search online'}
             </button>
+            {current !== null && !removing && (
+              <button type="button" disabled={busy} onClick={() => setRemoving(true)} className={button('quietDanger')}>
+                <HiTrash aria-hidden="true" className="w-4 h-4" /> Remove cover
+              </button>
+            )}
           </div>
+          {current !== null && removing && (
+            <div className="mt-2">
+              <p className="text-slate-300">This takes the picture out of the file. It cannot be undone.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void save(() => removeCover(file), 'Cover removed from the file.')}
+                  className={button('danger')}
+                >
+                  {busy ? 'Removing…' : 'Remove cover'}
+                </button>
+                <button type="button" autoFocus disabled={busy} onClick={() => setRemoving(false)} className={button('quiet')}>
+                  Keep it
+                </button>
+              </div>
+            </div>
+          )}
           <p className="mt-2 text-slate-400">
             Searching sends the title and artist to Apple, Deezer and MusicBrainz. Covers belong to their owners.
           </p>
@@ -240,7 +265,12 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, current, onS
           {picked && (
             // Stays in view while the results scroll, so choosing a cover on a phone needs no scroll to confirm it.
             <div className="sticky bottom-0 mt-3 rounded-xl bg-black/30 p-2 backdrop-blur-md">
-              <button type="button" disabled={busy} onClick={() => void save(() => fetchCover(picked.id))} className={button('primary')}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void save(async () => replaceCover(file, await fetchCover(picked.id)))}
+                className={button('primary')}
+              >
                 {busy ? 'Saving…' : 'Use this cover'}
               </button>
             </div>

@@ -162,6 +162,19 @@ describe.skipIf(!hasFfmpeg)('tag endpoints with real ffmpeg', () => {
     60_000,
   );
 
+  it.each(['art.mp3', 'art.m4a', 'art.flac', 'art.opus'])(
+    'takes the cover out of %s and keeps its tags',
+    async (file) => {
+      const before = (await read(file)).tags;
+      const res = await fetch(`${base}/api/artwork?path=${file}`, { method: 'DELETE' });
+      expect(await res.json()).toEqual({ tags: before, hasArtwork: false });
+      expect((await fetch(`${base}/api/artwork?path=${file}`)).status).toBe(404);
+      expect(await read(file)).toEqual({ tags: before, hasArtwork: false });
+      expect(readdirSync(dir).filter((f) => f.startsWith('.dlc-edit-'))).toEqual([]);
+    },
+    60_000,
+  );
+
   it('refuses a cover that is not a picture, too large, or for a file that cannot have one, and changes nothing', async () => {
     const size = statSync(join(dir, 'bare.mp3')).size;
     expect((await replaceCover('bare.mp3', '<svg xmlns="http://www.w3.org/2000/svg"/>', 'image/svg+xml')).status).toBe(415);

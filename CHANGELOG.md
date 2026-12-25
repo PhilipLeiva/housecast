@@ -6,6 +6,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ### Added
 - **Change cover** can search for artwork online (Apple, Deezer and the Cover Art Archive), as well as take a picture from your device.
+- **Remove cover**, under **Change cover**, takes the artwork out of an audio file, after asking.
 - Settings, Library: **Hide .lrc files** leaves lyric files out of the Library list. Off unless you turn it on; the files stay, and lyrics still show while a song plays.
 - Library: look up tags for many tracks at once, with the **Tags** button beside **Add files**. It runs over the files the list shows, then lists what each match would fill in; you untick what you do not want and save.
 - **Look up tags** also asks Deezer (no account or key), which fills genre, track and disc number, BPM and label.

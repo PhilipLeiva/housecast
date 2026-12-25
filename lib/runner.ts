@@ -310,6 +310,13 @@ export const replaceCover = async (path: string, picture: Blob): Promise<MediaIn
   return data;
 };
 
+/** Take the cover out of a file. Answers with the file's tags. */
+export const removeCover = async (path: string): Promise<MediaInfo> => {
+  const info = await asInfo(await fetch(artworkUrl(path), { method: 'DELETE' }));
+  coverChanged(artworkUrl(path));
+  return info;
+};
+
 export interface ConvertStatus {
   state: 'none' | 'running' | 'done' | 'failed';
   percent: number;

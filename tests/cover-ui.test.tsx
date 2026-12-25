@@ -130,3 +130,26 @@ describe('a replaced cover', () => {
     expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/artwork?path=a%2Fbare.mp3&v=1');
   });
 });
+
+describe('removing a cover', () => {
+  it('asks first, then takes it out of the file', async () => {
+    const user = userEvent.setup();
+    const onSaved = vi.fn();
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ tags: {}, hasArtwork: false })));
+    vi.stubGlobal('fetch', fetchMock);
+    const { rerender } = render(<CoverPicker {...SONG} file="a/song.mp3" onSaved={onSaved} />);
+    await user.click(screen.getByRole('button', { name: /Change cover/ }));
+    await user.click(screen.getByRole('button', { name: /Remove cover/ }));
+    await user.click(screen.getByRole('button', { name: 'Keep it' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /Remove cover/ }));
+    await user.click(screen.getByRole('button', { name: 'Remove cover' }));
+    expect((await screen.findByRole('status')).textContent).toMatch(/Cover removed/);
+    expect(fetchMock.mock.calls[0]).toEqual(['/api/artwork?path=a%2Fsong.mp3', { method: 'DELETE' }]);
+    expect(onSaved).toHaveBeenCalledWith({ tags: {}, hasArtwork: false });
+    // A file with no cover has nothing to remove.
+    rerender(<CoverPicker {...SONG} current={null} file="a/song.mp3" onSaved={onSaved} />);
+    await user.click(screen.getByRole('button', { name: /Change cover/ }));
+    expect(screen.queryByRole('button', { name: /Remove cover/ })).toBeNull();
+  });
+});

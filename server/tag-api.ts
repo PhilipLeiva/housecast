@@ -23,7 +23,7 @@ export const createTagApi = ({
   /** A file was saved, by its path in the downloads folder. */
   onEdited?: (rel: string) => void;
 }) => {
-  /** GET/POST /api/tags and GET /api/artwork for one media file inside the download directory. */
+  /** GET/POST /api/tags and GET/POST/DELETE /api/artwork for one media file inside the download directory. */
   const handleTags = async (req: IncomingMessage, res: ServerResponse, path: string, rel: string) => {
     if (!mediaType(rel)) return send(res, 415, { error: 'Not a playable media file' });
     const found = await resolveInside(rel);
@@ -46,6 +46,17 @@ export const createTagApi = ({
           'Content-Security-Policy': 'sandbox',
         });
         return res.end(art.data);
+      }
+      if (path === '/api/artwork' && req.method === 'DELETE') {
+        if (editing.has(found.real)) return send(res, 409, { error: 'This file is already being saved' });
+        editing.add(found.real);
+        try {
+          const saved = await writeArtwork(tools, found.real, null);
+          onEdited?.(rel);
+          return send(res, 200, saved);
+        } finally {
+          editing.delete(found.real);
+        }
       }
       if (path === '/api/artwork') {
         // POST: a new cover, sent as the picture itself.

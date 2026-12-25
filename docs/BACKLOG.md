@@ -512,7 +512,7 @@ Planned 2026-12-25 after a test on ten library tracks: words and times for songs
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
 | 204 | ✅ Hide .lrc files in the library | S | sonnet | Done 2026-12-25: a switch in Settings, Library (container only), off by default, saved as `hideLrc` with the app's settings. The list, its count and its search leave the files out; the files are not touched and lyrics still load from them. |
-| 205 | ✅ Change cover: find artwork online | M | — | Done 2026-12-25: asked for by the owner. **Change cover** offers a picture from the device or a search of Apple, Deezer and the Cover Art Archive; the pick is saved only after **Use this cover**. Pictures go through the server ([ARCHITECTURE.md](ARCHITECTURE.md)). Apple's and Deezer's artwork is licensed, which #118 has to cover. |
+| 205 | ✅ Change cover: find artwork online | M | — | Done 2026-12-25: asked for by the owner. **Change cover** offers a picture from the device or a search of Apple, Deezer and the Cover Art Archive; the pick is saved only after **Use this cover**. **Remove cover** takes the artwork out, after asking. Pictures go through the server ([ARCHITECTURE.md](ARCHITECTURE.md)). Apple's and Deezer's artwork is licensed, which #118 has to cover. |
 
 ## P2: subscriptions
 

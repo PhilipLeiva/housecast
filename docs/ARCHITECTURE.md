@@ -322,6 +322,7 @@ API (all JSON except the event stream):
 | `GET /api/lyrics?path=` | `{ kind: 'lrc' \| 'captions', name, text }` for the lyrics file beside a media file, else 404. |
 | `GET /api/tags?path=` | `{ tags, hasArtwork }` for a media file. |
 | `POST /api/tags?path=` | `{ "tags": { ... } }`: rewrite those tags in the file (empty string removes one). JSON only; only the names in `lib/tags.ts`; 409 while that file is already being saved, 422 (file untouched) if it cannot be done safely. |
+| `DELETE /api/artwork?path=` | Take the cover out of an audio file (same files and checks as replacing it). Returns `{ tags, hasArtwork: false }`. |
 | `GET /api/artwork?path=` | Embedded cover art as JPEG or PNG (type decided from the bytes); 404 if none. |
 | `POST /api/lyrics-lookup` | `{ "artist", "title", "duration"? }` returns `{ candidates, unavailable }` with `plain` and `synced` (.lrc) text per candidate. JSON only; shares the 15-a-minute limit with `/api/lookup`. |
 | `POST /api/lyrics?path=` | `{ "lrc" }`: writes `<name>.lrc` beside the track (201). Timed text only, 512 KB at most, never replaces a file (409). |
