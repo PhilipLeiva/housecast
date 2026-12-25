@@ -327,6 +327,7 @@ API (all JSON except the event stream):
 | `POST /api/lyrics?path=` | `{ "lrc" }`: writes `<name>.lrc` beside the track (201). Timed text only, 512 KB at most, never replaces a file (409). |
 | `POST /api/lookup` | `{ "artist", "title" }` returns `{ candidates, unavailable }`. JSON only; 15 a minute (429). |
 | `POST /api/cover-lookup` | `{ "artist", "title", "album"? }` returns `{ candidates, unavailable }`; each candidate has an `id`, never an address. JSON only; shares the 15-a-minute limit. |
+| `GET /api/cover-size?id=` | `{ width, height }` of a result's full picture, read from its first bytes. The picker shows it in each cover's tooltip. 404 if it cannot be told. |
 | `GET /api/cover-image?id=&size=thumb\|full` | One picture of an earlier cover search, fetched by the server. 404 if the id is unknown or there is no picture. |
 | `GET /api/file?path=<relative path>` | Download one file as an attachment. The path is resolved with `realpath` and must stay inside the download directory. |
 

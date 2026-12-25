@@ -1,7 +1,7 @@
 // Browser-side client for the container API (server/index.ts).
 import type { Sidecar } from './lyrics';
 import type { LyricsLookupResult } from './lyricsLookup';
-import { coverImageUrl, type CoverLookupResult } from './coverLookup';
+import { coverImageUrl, type CoverLookupResult, type CoverSize } from './coverLookup';
 import type { LookupResult } from './lookup';
 import type { PartyCommand, PartyStatus } from './party';
 import type { Playlists } from './playlists';
@@ -164,6 +164,16 @@ export const fetchCover = async (id: string): Promise<Blob> => {
   const res = await fetch(coverImageUrl(id, 'full'));
   if (!res.ok) throw new Error('Could not get that picture. Choose another, or search again.');
   return res.blob();
+};
+
+/** How large a search result's picture is, or null if that cannot be told. */
+export const coverSize = async (id: string): Promise<CoverSize | null> => {
+  try {
+    const res = await fetch(`/api/cover-size?id=${encodeURIComponent(id)}`);
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
 };
 
 /** Copy notes, job history, downloads and these settings to the backup folder; the server verifies the copy. */

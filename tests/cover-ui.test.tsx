@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CoverPicker from '../components/CoverPicker';
@@ -58,6 +58,7 @@ describe('change cover', () => {
     const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
       if (url === '/api/cover-lookup')
         return new Response(JSON.stringify({ candidates: [found('a1', 'LP'), found('b2', 'Gone')], unavailable: ['Deezer'] }));
+      if (url.startsWith('/api/cover-size')) return new Response(JSON.stringify({ width: 1200, height: 1200 }));
       if (url.startsWith('/api/cover-image')) return new Response(new Blob(['x'], { type: 'image/jpeg' }));
       return new Response(JSON.stringify({ tags: {}, hasArtwork: true }));
     });
@@ -70,12 +71,14 @@ describe('change cover', () => {
     // A release with no picture after all drops out.
     fireEvent.error(screen.getByRole('button', { name: /Cover of Gone/ }).querySelector('img')!);
     expect(screen.queryByRole('button', { name: /Cover of Gone/ })).toBeNull();
+    await waitFor(() => expect(screen.getByRole('button', { name: /Cover of LP/ }).title).toMatch(/^1200 × 1200 · LP by Band/));
     await user.click(screen.getByRole('button', { name: /Cover of LP/ }));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // Only the search and the two sizes so far: nothing is written before it is confirmed.
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     await user.click(screen.getByRole('button', { name: 'Use this cover' }));
     expect((await screen.findByRole('status')).textContent).toMatch(/Cover saved/);
-    expect(fetchMock.mock.calls[1][0]).toBe('/api/cover-image?id=a1&size=full');
-    expect(fetchMock.mock.calls[2][0]).toBe('/api/artwork?path=a%2Fsong.mp3');
+    expect(fetchMock.mock.calls[3][0]).toBe('/api/cover-image?id=a1&size=full');
+    expect(fetchMock.mock.calls[4][0]).toBe('/api/artwork?path=a%2Fsong.mp3');
     expect(onSaved).toHaveBeenCalledOnce();
   });
 });

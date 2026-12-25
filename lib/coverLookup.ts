@@ -17,4 +17,10 @@ export interface CoverLookupResult {
   unavailable: string[];
 }
 
+/** Width and height in pixels of a result's full picture. */
+export interface CoverSize {
+  width: number;
+  height: number;
+}
+
 export const coverImageUrl = (id: string, size: 'thumb' | 'full') => `/api/cover-image?id=${encodeURIComponent(id)}&size=${size}`;

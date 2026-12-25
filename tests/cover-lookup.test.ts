@@ -2,10 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { configFromEnv, createApp, type App } from '../server/app';
+import { imageSize } from '../server/coverLookup';
 
 const port = (s: Server) => (s.address() as AddressInfo).port;
 const listen = (s: Server) => new Promise<void>((ok) => s.listen(0, '127.0.0.1', ok));
-const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+// An APP0 segment, then the start of a frame 600 high and 800 wide.
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 1, 2, 0xff, 0xc0, 0, 11, 8, 2, 88, 3, 32, 1, 1, 0x11, 0]);
 
 describe('cover lookup', () => {
   let fake: Server;
@@ -79,10 +81,19 @@ describe('cover lookup', () => {
     expect(Buffer.from(await got.arrayBuffer())).toEqual(JPEG);
     expect((await image(archive.id)).status).toBe(200);
     expect((await image(archive.id, 'full')).status).toBe(404);
+    expect(await (await fetch(`${base}/api/cover-size?id=${apple.id}`)).json()).toEqual({ width: 800, height: 600 });
+    expect((await fetch(`${base}/api/cover-size?id=${away.id}`)).status).toBe(404);
     // Neither a host that is no store, nor something that is no picture.
     expect((await image(away.id)).status).toBe(404);
     expect((await image(page.id)).status).toBe(404);
     expect((await image('nothing')).status).toBe(404);
+  });
+
+  it('reads the size of a PNG, and says nothing of a picture cut short', () => {
+    const png = Buffer.from('89504e470d0a1a0a0000000d49484452000004b0000003e8', 'hex');
+    expect(imageSize(png)).toEqual({ width: 1200, height: 1000 });
+    expect(imageSize(png.subarray(0, 20))).toBeUndefined();
+    expect(imageSize(JPEG.subarray(0, 12))).toBeUndefined();
   });
 
   it('takes only a JSON request with a title', async () => {

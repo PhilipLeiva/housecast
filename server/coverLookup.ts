@@ -1,7 +1,7 @@
 // Find cover artwork for one song: Apple's iTunes Search, Deezer and the Cover Art Archive (through MusicBrainz).
 // Only the artist and title are sent. The pictures are fetched by this server, so the browser never talks to a store.
 import { createHash } from 'node:crypto';
-import type { CoverCandidate, CoverLookupResult } from '../lib/coverLookup.ts';
+import type { CoverCandidate, CoverLookupResult, CoverSize } from '../lib/coverLookup.ts';
 import { normalize, rank, searchTitle, type Candidate } from '../lib/lookup.ts';
 import { askAgain, askDeezer, getJson, USER_AGENT, type LookupSources } from './lookup.ts';
 import { ARTWORK_MAX_BYTES, imageType } from './tags.ts';
@@ -17,6 +17,8 @@ const PER_SOURCE = 4;
 /** How many pictures are remembered: enough for many searches, and it cannot grow without end. */
 const REMEMBERED = 300;
 const MAX_REDIRECTS = 4;
+/** A picture's size is named near its start, after at most some camera and color data. */
+const HEADER_MAX_BYTES = 512 * 1024;
 /** Where the stores keep their pictures. The Cover Art Archive redirects to archive.org. */
 const PICTURE_HOSTS = ['mzstatic.com', 'dzcdn.net', 'coverartarchive.org', 'archive.org'];
 
@@ -81,8 +83,29 @@ const fromMusicBrainz = async (base: string, archive: string, artist: string, ti
   });
 };
 
+/** Width and height from the start of a JPEG or PNG, or undefined while (or if) the bytes do not say. */
+export const imageSize = (b: Buffer): CoverSize | undefined => {
+  if (imageType(b) === 'image/png') {
+    return b.length >= 24 ? { width: b.readUInt32BE(16), height: b.readUInt32BE(20) } : undefined;
+  }
+  if (imageType(b) !== 'image/jpeg') return undefined;
+  // A chain of segments; the one that starts the frame (SOF) holds the size.
+  for (let at = 2; at + 9 <= b.length && b[at] === 0xff;) {
+    const marker = b[at + 1];
+    if (marker === 0xff) {
+      at += 1;
+      continue;
+    }
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { width: b.readUInt16BE(at + 7), height: b.readUInt16BE(at + 5) };
+    }
+    at += 2 + b.readUInt16BE(at + 2);
+  }
+  return undefined;
+};
+
 export const createCoverSearch = (sources: LookupSources) => {
-  const remembered = new Map<string, { thumb: string; full: string }>();
+  const remembered = new Map<string, { thumb: string; full: string; size?: CoverSize }>();
 
   const remember = ({ thumb, full }: Found) => {
     const id = createHash('sha256').update(full).digest('hex').slice(0, 24);
@@ -133,9 +156,9 @@ export const createCoverSearch = (sources: LookupSources) => {
     Object.values(sources).some((s) => new URL(s).origin === url.origin) ||
     (url.protocol === 'https:' && PICTURE_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`)));
 
-  /** The bytes of a picture from an earlier search, or undefined when there is none to be had. */
-  const picture = async (id: string, size: 'thumb' | 'full'): Promise<{ type: string; data: Buffer } | undefined> => {
-    let next = remembered.get(id)?.[size];
+  /** The store's answer for a picture, after its redirects, or undefined when there is none to be had. */
+  const open = async (address: string | undefined): Promise<Response | undefined> => {
+    let next = address;
     for (let hop = 0; next && hop <= MAX_REDIRECTS; hop++) {
       const url = new URL(next);
       if (!allowed(url)) return undefined;
@@ -151,19 +174,43 @@ export const createCoverSearch = (sources: LookupSources) => {
         await res.body?.cancel();
         return undefined;
       }
-      const chunks: Uint8Array[] = [];
-      let length = 0;
-      for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
-        length += chunk.length;
-        if (length > ARTWORK_MAX_BYTES) return undefined;
-        chunks.push(chunk);
-      }
-      const data = Buffer.concat(chunks);
-      const type = imageType(data);
-      return type ? { type, data } : undefined;
+      return res;
     }
     return undefined;
   };
 
-  return { search, picture };
+  /** The bytes of a picture from an earlier search, or undefined when there is none to be had. */
+  const picture = async (id: string, size: 'thumb' | 'full'): Promise<{ type: string; data: Buffer } | undefined> => {
+    const res = await open(remembered.get(id)?.[size]);
+    if (!res) return undefined;
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+      length += chunk.length;
+      if (length > ARTWORK_MAX_BYTES) return undefined;
+      chunks.push(chunk);
+    }
+    const data = Buffer.concat(chunks);
+    const type = imageType(data);
+    return type ? { type, data } : undefined;
+  };
+
+  /** How large the full picture is. Only as much of it is read as it takes to tell. */
+  const dimensions = async (id: string): Promise<CoverSize | undefined> => {
+    const entry = remembered.get(id);
+    if (!entry) return undefined;
+    if (entry.size) return entry.size;
+    const res = await open(entry.full);
+    if (!res) return undefined;
+    let head = Buffer.alloc(0);
+    // Leaving the loop early cancels the rest of the download.
+    for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+      head = Buffer.concat([head, chunk]);
+      entry.size = imageSize(head);
+      if (entry.size || head.length > HEADER_MAX_BYTES) break;
+    }
+    return entry.size;
+  };
+
+  return { search, picture, dimensions };
 };

@@ -84,5 +84,18 @@ export const createLookups = (cfg: ServerConfig) => {
     res.end(art.data);
   };
 
-  return { lyrics: handleLyricsLookup, tags: handleLookup, covers: handleCoverLookup, coverImage: handleCoverImage };
+  /** GET /api/cover-size?id=: width and height of the full picture of an earlier search. */
+  const handleCoverSize = async (req: IncomingMessage, res: ServerResponse) => {
+    const id = new URL(req.url ?? '', 'http://x').searchParams.get('id') ?? '';
+    const size = await covers.dimensions(id).catch(() => undefined);
+    return size ? send(res, 200, size) : send(res, 404, { error: 'No picture' });
+  };
+
+  return {
+    lyrics: handleLyricsLookup,
+    tags: handleLookup,
+    covers: handleCoverLookup,
+    coverImage: handleCoverImage,
+    coverSize: handleCoverSize,
+  };
 };

@@ -166,6 +166,7 @@ export const createApp = (cfg: ServerConfig, plugins: readonly Plugin[] = []): A
     if (path === '/api/lookup' && method === 'POST') return await lookups.tags(req, res);
     if (path === '/api/cover-lookup' && method === 'POST') return await lookups.covers(req, res);
     if (path === '/api/cover-image' && method === 'GET') return await lookups.coverImage(req, res);
+    if (path === '/api/cover-size' && method === 'GET') return await lookups.coverSize(req, res);
     if (path === '/api/library' && method === 'GET') return await library.handle(res);
     if (path === '/api/files' && method === 'GET') {
       const { files: listed, total } = await files.list();

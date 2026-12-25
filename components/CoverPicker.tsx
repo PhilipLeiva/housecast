@@ -1,8 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { HiMagnifyingGlass, HiPhoto } from 'react-icons/hi2';
-import { coverImageUrl, type CoverCandidate, type CoverLookupResult } from '../lib/coverLookup';
+import { coverImageUrl, type CoverCandidate, type CoverLookupResult, type CoverSize } from '../lib/coverLookup';
 import { canReplaceCover } from '../lib/media';
-import { COVER_MAX_BYTES, fetchCover, lookupCovers, replaceCover } from '../lib/runner';
+import { COVER_MAX_BYTES, coverSize, fetchCover, lookupCovers, replaceCover } from '../lib/runner';
 import type { MediaInfo } from '../lib/tags';
 import Message from './Message';
 import { button } from './ui';
@@ -39,6 +39,18 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, onSaved }) =
   /** Results without a picture after all: not every release has one in the archive. */
   const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  /** Width and height of each result's full picture, asked for once the results are shown; null if not to be had. */
+  const [sizes, setSizes] = useState<Readonly<Record<string, CoverSize | null>>>({});
+
+  useEffect(() => {
+    let live = true;
+    for (const { id } of results?.candidates ?? []) {
+      void coverSize(id).then((size) => live && setSizes((prev) => ({ ...prev, [id]: size })));
+    }
+    return () => {
+      live = false;
+    };
+  }, [results]);
   if (!canReplaceCover(file)) return null;
 
   const close = () => {
@@ -76,6 +88,7 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, onSaved }) =
     setResults(null);
     setChosen(null);
     setMissing(new Set());
+    setSizes({});
     setMessage(null);
     try {
       setResults(await lookupCovers(artist, title, album));
@@ -90,6 +103,11 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, onSaved }) =
   const picked = shown.find((c) => c.id === chosen);
   const differs = (c: CoverCandidate) => !(c.titleMatches && c.artistMatches);
   const about = (c: CoverCandidate) => `${c.album || 'Unknown album'} by ${c.artist || 'unknown artist'} (${SOURCE_NAME[c.source]})`;
+  const resolution = (id: string) => {
+    const size = sizes[id];
+    if (size === undefined) return 'Checking size…';
+    return size ? `${size.width} × ${size.height}` : 'Size unknown';
+  };
 
   return (
     <div className="mb-3">
@@ -150,7 +168,7 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, onSaved }) =
                     disabled={busy}
                     aria-pressed={c.id === chosen}
                     aria-label={`Cover of ${about(c)}${differs(c) ? ', may be another song or version' : ''}`}
-                    title={about(c)}
+                    title={`${resolution(c.id)} · ${about(c)}`}
                     onClick={() => setChosen(c.id)}
                     className={`block w-full rounded-xl border-2 p-0.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${c.id === chosen ? 'border-emerald-500 bg-white/15' : 'border-transparent hover:border-white/20'}`}
                   >
@@ -177,13 +195,8 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, onSaved }) =
           )}
           {picked && (
             // Stays in view while the results scroll, so choosing a cover on a phone needs no scroll to confirm it.
-            <div className="sticky bottom-1 mt-3">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void save(() => fetchCover(picked.id))}
-                className={`${button('primary')} shadow-lg shadow-black/50`}
-              >
+            <div className="sticky bottom-0 mt-3 rounded-xl bg-black/30 p-2 backdrop-blur-md">
+              <button type="button" disabled={busy} onClick={() => void save(() => fetchCover(picked.id))} className={button('primary')}>
                 {busy ? 'Saving…' : 'Use this cover'}
               </button>
             </div>
