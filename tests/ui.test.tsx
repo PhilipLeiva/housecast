@@ -625,10 +625,14 @@ describe('copied command', () => {
 });
 
 describe('responsible-use notice', () => {
-  it('is on the page and the URL hint is not tied to one site', () => {
+  it('is on the Download tab only, and the URL hint is not tied to one site', async () => {
+    const user = userEvent.setup();
     render(<App />);
-    expect(screen.getByText(/only builds/i).textContent).toMatch(/right to download/);
+    expect(screen.getByRole('note', { name: 'Responsible use' }).textContent).toMatch(/you have the right to/);
     expect(document.body.textContent).not.toMatch(/YouTube URL here/);
+    await user.click(screen.getByRole('button', { name: /Library/ }));
+    expect(screen.queryByRole('note', { name: 'Responsible use' })).toBeNull();
+    expect(screen.getByRole('contentinfo').textContent).toBe('An independent project. Provided as is, with no warranty.');
   });
 });
 

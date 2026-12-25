@@ -80,8 +80,6 @@ export interface PluginPage {
   library?: { hint: string; label: string; changes: string | null };
   /** Whether where a file came from may be remembered. */
   keepSource?: boolean;
-  /** For the foot of every page. */
-  notice?: ReactNode;
 }
 
 export interface PagePlugin {

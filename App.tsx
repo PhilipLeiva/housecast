@@ -146,7 +146,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
             </div>
           )}
         </main>
-        <Footer plugins={plugins} />
+        <Footer />
       </div>
       <PlayerBar player={player} />
     </div>

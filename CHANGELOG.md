@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Changed
+- The notice about downloading only what you have the right to is reworded and now at the foot of the Download tab. The other pages keep only the no-warranty line.
 - On a phone, tapping a field no longer zooms the page on an iPhone: field text is 16px on touch screens.
 - Listen page: swiping between Player, Playlist and Chat on a phone now takes a clear sideways swipe, and letting go always ends on a screen.
 - **Before you update:** downloading is now a plugin that is left out unless you ask for it. To keep the Download tab, put `PLUGINS=download` in `.env` next to `compose.yaml`, then run `docker compose up --build -d`. Without it the image has neither `yt-dlp` nor `deno`. Your files, history and settings stay either way, and Settings shows the line to add.

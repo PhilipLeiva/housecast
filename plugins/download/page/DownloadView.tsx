@@ -13,6 +13,7 @@ import { isMusicLink } from '../lib/args';
 import { buildYtDlpCommand } from '../lib/commands';
 import { snapshotOf, type LinkInfo } from '../lib/history';
 import ModeNotice from './ModeNotice';
+import Notice from './Notice';
 import RunPanel from './RunPanel';
 import Segmented from '../../../components/Segmented';
 import type { Health } from '../../../lib/runner';
@@ -234,6 +235,8 @@ const GeneratorView: React.FC<GeneratorViewProps> = ({
           />
         )}
       </section>
+
+      <Notice />
     </div>
   );
 };

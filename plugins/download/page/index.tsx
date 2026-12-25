@@ -14,7 +14,6 @@ import DownloadSettings from './DownloadSettings';
 import DownloadView from './DownloadView';
 import { linkSource } from './LinkHistory';
 import type { PreviewSite } from './LinkPreview';
-import Notice from './Notice';
 import RefreshCookies from './RefreshCookies';
 import { useHistory } from './useHistory';
 import { useIncomingUrl } from './useIncomingUrl';
@@ -150,7 +149,6 @@ const useDownloadPage = ({ health, reloadHealth, player, show, showFiles, settin
     setup: { done: config.hasConfirmedInstall, ready: 'yt-dlp ready' },
     library: { hint: 'or download some', label: 'Go to Download', changes: job.status },
     keepSource: config.keepHistory,
-    notice: <Notice />,
   };
 };
 
