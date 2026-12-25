@@ -285,9 +285,9 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
             <div className="truncate text-slate-500" title={file}>
               {fileName}
             </div>
-            <CoverPicker file={file} onSaved={onSaved} />
           </div>
         </div>
+        <CoverPicker file={file} artist={artist} title={title} album={(edits.album ?? info.tags.album ?? '').trim()} onSaved={onSaved} />
         <div className="grid grid-cols-2 gap-2">{shown(MAIN).map(field)}</div>
         <label className="mt-2 flex flex-col gap-1">
           <span className={`transition-colors ${'lyrics' in changes ? 'text-emerald-300' : 'text-slate-400'}`}>Lyrics</span>

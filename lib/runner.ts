@@ -1,6 +1,7 @@
 // Browser-side client for the container API (server/index.ts).
 import type { Sidecar } from './lyrics';
 import type { LyricsLookupResult } from './lyricsLookup';
+import { coverImageUrl, type CoverLookupResult } from './coverLookup';
 import type { LookupResult } from './lookup';
 import type { PartyCommand, PartyStatus } from './party';
 import type { Playlists } from './playlists';
@@ -145,6 +146,24 @@ export const lookupTags = async (artist: string, title: string): Promise<LookupR
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
   return data;
+};
+
+export const lookupCovers = async (artist: string, title: string, album: string): Promise<CoverLookupResult> => {
+  const res = await fetch('/api/cover-lookup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ artist, title, album }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data;
+};
+
+/** The full-size picture of a search result, to be written into a file like one from this device. */
+export const fetchCover = async (id: string): Promise<Blob> => {
+  const res = await fetch(coverImageUrl(id, 'full'));
+  if (!res.ok) throw new Error('Could not get that picture. Choose another, or search again.');
+  return res.blob();
 };
 
 /** Copy notes, job history, downloads and these settings to the backup folder; the server verifies the copy. */

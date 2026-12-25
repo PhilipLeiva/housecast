@@ -1,5 +1,5 @@
 // Ask Apple's iTunes Search, Deezer and MusicBrainz about one song. Only the artist and title are sent.
-// Text fields only: the artwork and previews of these stores are licensed, so they are not used. No keys or accounts.
+// Text fields only here; cover pictures are asked for separately (coverLookup.ts). No keys or accounts.
 import { artistNames, MAX_QUERY_LENGTH, rank, searchTitle, type Candidate, type LookupResult } from '../lib/lookup.ts';
 import { MAX_TAG_LENGTH, type TagKey, type Tags } from '../lib/tags.ts';
 
@@ -7,6 +7,8 @@ export interface LookupSources {
   apple: string;
   musicBrainz: string;
   deezer: string;
+  /** Front covers of the releases MusicBrainz names (see coverLookup.ts). */
+  coverArtArchive: string;
   /** Lyrics (see lyricsLookup.ts). */
   lrclib: string;
 }
@@ -16,9 +18,10 @@ export const DEFAULT_SOURCES: LookupSources = {
   musicBrainz: 'https://musicbrainz.org/ws/2/recording/',
   lrclib: 'https://lrclib.net/api/search',
   deezer: 'https://api.deezer.com',
+  coverArtArchive: 'https://coverartarchive.org',
 };
 
-const USER_AGENT = 'media-tag-lookup/1.0';
+export const USER_AGENT = 'media-tag-lookup/1.0';
 const MAX_RESULTS = 8;
 /** Deezer's search names only title, artist and album; this many of its matches are asked for the rest. */
 const DEEZER_DETAILED = 3;
@@ -36,7 +39,7 @@ const tagsFrom = (values: Partial<Record<TagKey, unknown>>): Tags => {
   return out;
 };
 
-const getJson = async (url: string): Promise<unknown> => {
+export const getJson = async (url: string): Promise<unknown> => {
   const ask = () => fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(10_000) });
   let res = await ask();
   // MusicBrainz often answers "temporarily unavailable" once; wait out its one-request-a-second limit and try again.
@@ -143,7 +146,7 @@ interface DeezerAlbum {
 }
 
 /** Deezer reports its errors inside a 200. */
-const askDeezer = async <T>(url: string): Promise<T> => {
+export const askDeezer = async <T>(url: string): Promise<T> => {
   const data = (await getJson(url)) as T & { error?: unknown };
   if (data.error) throw new Error('Deezer refused the request');
   return data;
@@ -193,7 +196,11 @@ const fromDeezer = async (base: string, artist: string, title: string): Promise<
  * A tag naming several artists ("One, Two, Three") often finds nothing, or only other songs. Then ask once more with the
  * first name alone.
  */
-const askAgain = async (ask: (artist: string) => Promise<Found[]>, artist: string, title: string): Promise<Found[]> => {
+export const askAgain = async <T extends Pick<Candidate, 'source' | 'tags'>>(
+  ask: (artist: string) => Promise<T[]>,
+  artist: string,
+  title: string,
+): Promise<T[]> => {
   const found = await ask(artist);
   const [first, second] = artistNames(artist);
   if (!second || rank(artist, title, found).some((c) => c.titleMatches && c.artistMatches)) return found;

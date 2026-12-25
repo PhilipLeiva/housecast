@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CoverPicker from '../components/CoverPicker';
@@ -9,13 +9,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const SONG = { artist: 'Band', title: 'Song', album: 'LP' };
 const picture = (type = 'image/png', size = 10) => new File([new Uint8Array(size)], 'cover.png', { type });
 
 describe('change cover', () => {
   it('is offered for audio files only', () => {
-    const { container, rerender } = render(<CoverPicker file="a/song.mp3" onSaved={() => undefined} />);
+    const { container, rerender } = render(<CoverPicker {...SONG} file="a/song.mp3" onSaved={() => undefined} />);
     expect(screen.getByRole('button', { name: /Change cover/ })).toBeTruthy();
-    rerender(<CoverPicker file="a/clip.mp4" onSaved={() => undefined} />);
+    rerender(<CoverPicker {...SONG} file="a/clip.mp4" onSaved={() => undefined} />);
     expect(container.textContent).toBe('');
   });
 
@@ -26,7 +27,7 @@ describe('change cover', () => {
       async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ tags: { title: 'T' }, hasArtwork: true })),
     );
     vi.stubGlobal('fetch', fetchMock);
-    render(<CoverPicker file="a/song.mp3" onSaved={onSaved} />);
+    render(<CoverPicker {...SONG} file="a/song.mp3" onSaved={onSaved} />);
     await user.upload(screen.getByLabelText('Cover picture'), picture());
     expect(fetchMock.mock.calls[0][0]).toBe('/api/artwork?path=a%2Fsong.mp3');
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST', headers: { 'Content-Type': 'image/png' } });
@@ -40,7 +41,7 @@ describe('change cover', () => {
       async () => new Response(JSON.stringify({ error: 'That picture could not be read. Try another JPEG or PNG.' }), { status: 422 }),
     );
     vi.stubGlobal('fetch', fetchMock);
-    render(<CoverPicker file="a/song.mp3" onSaved={() => undefined} />);
+    render(<CoverPicker {...SONG} file="a/song.mp3" onSaved={() => undefined} />);
     await user.upload(screen.getByLabelText('Cover picture'), picture('image/gif'));
     expect((await screen.findByRole('alert')).textContent).toMatch(/JPEG or PNG/);
     await user.upload(screen.getByLabelText('Cover picture'), picture('image/png', 9 * 1024 * 1024));
@@ -48,5 +49,33 @@ describe('change cover', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     await user.upload(screen.getByLabelText('Cover picture'), picture());
     expect((await screen.findByRole('alert')).textContent).toMatch(/could not be read/);
+  });
+
+  it('searches online and writes the chosen picture only once confirmed', async () => {
+    const user = userEvent.setup();
+    const onSaved = vi.fn();
+    const found = (id: string, album: string) => ({ id, source: 'Apple', album, artist: 'Band', titleMatches: true, artistMatches: true });
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
+      if (url === '/api/cover-lookup')
+        return new Response(JSON.stringify({ candidates: [found('a1', 'LP'), found('b2', 'Gone')], unavailable: ['Deezer'] }));
+      if (url.startsWith('/api/cover-image')) return new Response(new Blob(['x'], { type: 'image/jpeg' }));
+      return new Response(JSON.stringify({ tags: {}, hasArtwork: true }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<CoverPicker {...SONG} file="a/song.mp3" onSaved={onSaved} />);
+    await user.click(screen.getByRole('button', { name: /Change cover/ }));
+    await user.click(screen.getByRole('button', { name: /Search online/ }));
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual(SONG);
+    expect(await screen.findByText(/Could not reach Deezer/)).toBeTruthy();
+    // A release with no picture after all drops out.
+    fireEvent.error(screen.getByRole('button', { name: /Cover of Gone/ }).querySelector('img')!);
+    expect(screen.queryByRole('button', { name: /Cover of Gone/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Cover of LP/ }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: 'Use this cover' }));
+    expect((await screen.findByRole('status')).textContent).toMatch(/Cover saved/);
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/cover-image?id=a1&size=full');
+    expect(fetchMock.mock.calls[2][0]).toBe('/api/artwork?path=a%2Fsong.mp3');
+    expect(onSaved).toHaveBeenCalledOnce();
   });
 });
