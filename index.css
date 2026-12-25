@@ -196,6 +196,16 @@ select option {
   color: #e2e8f0;
 }
 
+/* iPhones zoom in on a field with text under 16px and do not zoom back out, leaving the page to slide sideways. Outside
+   the layers, so it wins over the text size classes on the fields. */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* Group titles take turns through the two colors of the tab. */
 .accent-heading {
   color: var(--cover-t2);
