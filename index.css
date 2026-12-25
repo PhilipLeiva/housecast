@@ -291,12 +291,6 @@ details[open]::details-content {
     --cover-s 1.6s;
 }
 
-/* A tab answers a click, so it changes faster than one track into the next. */
-:root[data-cover='tab'],
-:root[data-cover='tab'] body {
-  transition-duration: 0.7s;
-}
-
 :root[data-opening],
 :root[data-opening] body {
   transition: none !important;
