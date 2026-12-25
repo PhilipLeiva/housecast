@@ -323,6 +323,74 @@ describe('listener page, screens', () => {
     vi.restoreAllMocks();
   });
 
+  describe('swiping with a finger', () => {
+    const start = async () => {
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(300);
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)' }));
+      await open({ live: true, name: 'Radio', title: 'Song', track: 1, listeners: 1 });
+    };
+    const touch = (type: string, x: number, y: number, time: number, target: Element = screens()) => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'touches', { value: type === 'touchend' ? [] : [{ clientX: x, clientY: y }] });
+      Object.defineProperty(e, 'timeStamp', { value: time });
+      target.dispatchEvent(e);
+      return e;
+    };
+    /** One finger from (200, 200) by dx and dy in even steps, taking `ms`. */
+    const swipe = (dx: number, dy: number, ms: number, target?: Element) => {
+      touch('touchstart', 200, 200, 0, target);
+      for (let i = 1; i <= 10; i++) touch('touchmove', 200 + (dx * i) / 10, 200 + (dy * i) / 10, (ms * i) / 10, target);
+      touch('touchend', 200 + dx, 200 + dy, ms + 5, target);
+    };
+    const at = () => [screens().scrollLeft, current()];
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('ignores small, upward and slanted movements', async () => {
+      await start();
+      for (const [dx, dy] of [[-8, 0], [-60, 200], [-100, 90]]) {
+        swipe(dx, dy, 150);
+        expect(at()).toEqual([0, 0]);
+      }
+    });
+
+    it('goes back after a short slow drag, and one screen on after a long drag or a flick', async () => {
+      await start();
+      swipe(-80, 5, 900);
+      expect(at()).toEqual([0, 0]);
+      swipe(-200, 10, 900);
+      expect(at()).toEqual([300, 1]);
+      swipe(-60, 0, 80);
+      expect(at()).toEqual([600, 2]);
+      swipe(-200, 0, 80); // there is no fourth screen
+      expect(at()).toEqual([600, 2]);
+      swipe(60, 0, 80);
+      expect(at()).toEqual([300, 1]);
+    });
+
+    it('follows the finger, and settles when the system cancels the touch or a second finger lands', async () => {
+      await start();
+      touch('touchstart', 200, 200, 0);
+      touch('touchmove', 180, 200, 20);
+      const move = touch('touchmove', 40, 200, 40);
+      expect([screens().scrollLeft, move.defaultPrevented]).toEqual([140, true]);
+      screens().dispatchEvent(new Event('touchcancel'));
+      expect(at()).toEqual([0, 0]);
+    });
+
+    it('leaves a drag on the volume bar or a text field alone', async () => {
+      await start();
+      for (const id of ['volume', 'line']) {
+        const field = document.getElementById(id)!;
+        expect(screens().contains(field)).toBe(true);
+        swipe(-200, 0, 80, field);
+        expect(at()).toEqual([0, 0]);
+      }
+    });
+  });
+
   it('groups messages by person, sets your own apart, and shows emoji large', async () => {
     const on: Record<string, (e: { data: string }) => void> = {};
     vi.stubGlobal(

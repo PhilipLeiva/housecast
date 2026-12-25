@@ -21,6 +21,8 @@ main{display:flex;flex-direction:column;width:100%;max-width:480px;height:100%;m
 header{flex:none;display:flex;justify-content:center;align-items:center;min-height:44px;padding:0 64px}
 #screens{flex:1 1 0;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-width:none}
 #screens::-webkit-scrollbar{display:none}
+/* A finger moves the screens through the script below, not the browser: it decides what counts as a swipe. */
+@media (pointer:coarse){#screens{overflow-x:hidden;scroll-snap-type:none}#screens,#screens *{touch-action:pan-y pinch-zoom}.zoomed #screens,.zoomed #screens *{touch-action:manipulation}}
 .calm #screens{scroll-behavior:auto}
 .screen{flex:0 0 100%;min-width:0;display:flex;flex-direction:column;padding:8px 24px;overflow-x:hidden;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always}
 #s-player{justify-content:center}
@@ -898,8 +900,8 @@ const refresh = async () => {
 refresh();
 setInterval(refresh, 5000);
 
-// ---- screens: player, playlist and chat side by side. Swiping is the browser's own scrolling with snap points; the tabs
-// below scroll to a screen and show which one is in view. ----
+// ---- screens: player, playlist and chat side by side; the tabs below scroll to a screen and show which one is in view.
+// With a mouse or trackpad the browser scrolls them with snap points; a finger is handled further down. ----
 const CHAT = 2;
 const screens = $('screens'), tabs = [...$('tabs').children];
 let screen = 0, aim = -1, chatSeen = false;
@@ -918,12 +920,62 @@ tabs.forEach((tab, i) => tab.addEventListener('click', () => { aim = i; screens.
 for (const type of ['pointerdown', 'wheel', 'scrollend']) screens.addEventListener(type, () => { aim = -1; }, { passive: true });
 let width = screens.clientWidth;
 screens.addEventListener('scroll', () => {
+  if (drag && drag.locked) return; // the tabs change when the finger lets go
   if (screens.clientWidth !== width) return; // turning the phone: not a swipe
   const i = Math.round(screens.scrollLeft / (width || 1));
   if (aim >= 0 && i !== aim) return;
   aim = -1;
   if (i !== screen && tabs[i]) showTab(i);
 });
+// Swiping with a finger. It moves the screens only once it is clearly sideways, and letting go always ends on a screen:
+// the next one after a long drag or a quick flick, else the one it started on.
+const SLOP = 12, FAR = 0.3, FLICK = 0.4; // px before a direction counts; share of the width; px per ms
+const touching = window.matchMedia ? matchMedia('(pointer: coarse)') : null;
+let drag = null;
+const zoomed = () => Boolean(window.visualViewport && window.visualViewport.scale > 1.01);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => document.body.classList.toggle('zoomed', zoomed()));
+const settle = (i) => {
+  const next = Math.max(0, Math.min(tabs.length - 1, i));
+  screens.style.scrollBehavior = '';
+  aim = next;
+  showTab(next);
+  screens.scrollLeft = next * screens.clientWidth;
+};
+const letGo = () => { const d = drag; drag = null; if (d && d.locked) settle(d.from); };
+screens.addEventListener('touchstart', (e) => {
+  if (e.touches.length > 1) { letGo(); return; }
+  // A slider or a text field keeps its own sideways drag; a zoomed page is panned by the browser.
+  if (!touching || !touching.matches || zoomed() || e.target.closest?.('input,textarea,select')) return;
+  const t = e.touches[0];
+  drag = { x: t.clientX, y: t.clientY, locked: false, from: 0, start: 0, at: 0, trail: [] };
+}, { passive: true });
+screens.addEventListener('touchmove', (e) => {
+  if (!drag) return;
+  const t = e.touches[0], dx = t.clientX - drag.x, dy = t.clientY - drag.y;
+  if (!drag.locked) {
+    if (Math.hypot(dx, dy) < SLOP) return;
+    if (Math.abs(dx) < Math.abs(dy) * 1.5) { drag = null; return; } // up, down or slanted: the screen's own scrolling
+    drag.locked = true;
+    drag.x = t.clientX; // from here, so the screen does not jump by the distance already moved
+    drag.at = screens.scrollLeft;
+    drag.from = Math.round(drag.at / (screens.clientWidth || 1));
+    screens.style.scrollBehavior = 'auto';
+  }
+  if (e.cancelable) e.preventDefault();
+  screens.scrollLeft = drag.at - (t.clientX - drag.x);
+  drag.trail = [...drag.trail.filter((p) => e.timeStamp - p.time < 100), { x: t.clientX, time: e.timeStamp }];
+}, { passive: false });
+screens.addEventListener('touchend', (e) => {
+  const d = drag;
+  drag = null;
+  if (!d || !d.locked) return;
+  const moved = d.at - screens.scrollLeft; // to the right is positive, as a finger moves
+  const first = d.trail[0], last = d.trail[d.trail.length - 1];
+  const speed = first && last && last.time > first.time && e.timeStamp - last.time < 100 ? (last.x - first.x) / (last.time - first.time) : 0;
+  const step = Math.abs(speed) > FLICK ? -Math.sign(speed) : Math.abs(moved) > screens.clientWidth * FAR ? -Math.sign(moved) : 0;
+  settle(d.from + step);
+});
+screens.addEventListener('touchcancel', letGo);
 // Turned or resized: stay on the same screen.
 addEventListener('resize', () => { width = screens.clientWidth; screens.scrollTo?.({ left: screen * width, behavior: 'instant' }); });
 
