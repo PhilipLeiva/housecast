@@ -4,10 +4,11 @@
 # Optional: AUTH_TOKEN=... requires a sign-in; put a cookies.txt in ./cookies (or COOKIES_DIR) for sites that need a login.
 # Downloads are a plugin: put PLUGINS=download in .env next to this file, then build again.
 # Update yt-dlp: npm run docker:update
+name: house-party-site
 services:
   app:
     image: housecast
-    container_name: housecast-app
+    container_name: house-party-app
     build:
       context: .
       args:
@@ -70,7 +71,7 @@ services:
   # Relays the live stream. Reachable only by the app above.
   icecast:
     image: housecast-icecast
-    container_name: housecast-icecast
+    container_name: house-party-icecast
     build: ./icecast
     environment:
       SOURCE_PASSWORD: ${STREAM_SOURCE_PASSWORD:-internal-source}

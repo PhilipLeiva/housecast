@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 
 const base = process.argv[2] ?? 'http://localhost:8080';
-const container = process.argv[3] ?? 'housecast-app';
+const container = process.argv[3] ?? 'house-party-app';
 let failed = 0;
 const check = async (what, run) => {
   try {

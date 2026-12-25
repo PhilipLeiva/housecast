@@ -219,7 +219,19 @@ The app was called Download Commander until December 2026 (backlog #90, #107). T
 | `.dlc-edit-` prefix | Leftover temporary files are still recognised |
 | Extension id `send-to-download-commander@...` and its menu id | Firefox would treat a new id as a different add-on |
 | `dl-commander-backups\dl-commander-*` (weekly script) | Copy jobs outside the repo may match these names |
-| Checkout folder and Compose project name | Compose names the `data` volume after the folder; a new name starts with an empty volume |
+| Checkout folder | Paths in `.env`, scheduled tasks and backups point into it |
+
+### Renaming the Compose project
+
+The project is `house-party-site` (`name:` in `compose.yaml`), with containers `house-party-app` and `house-party-icecast`; before 2026-12-25 it was `dl-commander` with `housecast-*`. Compose names the data volume `<project>_data`, so a new project name starts an **empty** volume: playlists, history, ratings and the listen link seem gone and the radio does not resume, while the files (a bind mount) and the sign-in stay. Nothing is deleted. To move the data, stop the app and copy the old volume into the new one:
+
+```sh
+docker stop house-party-app
+docker run --rm -v OLD_data:/old:ro -v NEW_data:/new alpine:3.22 cp -a /old/. /new/
+docker start house-party-app
+```
+
+The radio resumes if this is done within 10 minutes of the show stopping. The `dl-commander_data` volume is the copy from before the rename.
 
 ## Backup and restore
 
