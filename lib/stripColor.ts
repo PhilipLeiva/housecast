@@ -25,7 +25,35 @@ export const stripColor = (): string => {
   return page.getAttribute('data-cover') === 'tab' && document.querySelector('.cover-dim') ? dim(top) : top;
 };
 
+/** Longer than the slowest color fade in index.css, so iOS looks again after the page has its new color. */
+export const NUDGE_MS = 1800;
+let shown = '';
+let nudge: HTMLElement | undefined;
+let removal: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * An iPhone's Home Screen app keeps the strip it first painted when a tab changes the colors. It looks again when
+ * something appears or goes at the top of the page, so put a line of the new color there for a moment. Not needed
+ * elsewhere (`navigator.standalone` is Apple's own).
+ */
+const repaintStrip = (color: string) => {
+  if (!(navigator as { standalone?: boolean }).standalone || color === shown) return;
+  shown = color;
+  clearTimeout(removal);
+  nudge?.remove();
+  nudge = document.createElement('div');
+  nudge.setAttribute('aria-hidden', 'true');
+  nudge.setAttribute('data-strip', '');
+  nudge.style.cssText = 'position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647';
+  nudge.style.backgroundColor = color;
+  document.body.append(nudge);
+  removal = setTimeout(() => nudge?.remove(), NUDGE_MS);
+};
+
 export const syncStripColor = () => {
-  document.body.style.backgroundColor = playerColor();
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', stripColor());
+  const color = stripColor();
+  // Written on the body itself, not only through the stylesheet's variables, which iOS did not follow.
+  document.body.style.backgroundColor = color;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+  repaintStrip(color);
 };

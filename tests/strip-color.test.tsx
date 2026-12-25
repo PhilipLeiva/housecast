@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
-import { stripColor, syncStripColor } from '../lib/stripColor';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NUDGE_MS, stripColor, syncStripColor } from '../lib/stripColor';
 
 const root = document.documentElement;
 const tinted = (from: '' | 'tab') => {
@@ -38,13 +38,35 @@ describe('the strip behind a phone status bar', () => {
     expect(document.querySelector('meta')!.content).toBe('#64200a');
   });
 
+  it('makes an iPhone Home Screen app look again, with a line at the top that goes away', () => {
+    vi.useFakeTimers();
+    const lines = () => document.querySelectorAll<HTMLElement>('[data-strip]');
+    tinted('tab');
+    syncStripColor();
+    expect(lines()).toHaveLength(0); // any other browser needs none
+
+    Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
+    syncStripColor();
+    expect(lines()).toHaveLength(1);
+    root.style.setProperty('--cover-c1', '#0a2064');
+    syncStripColor();
+    expect(lines()).toHaveLength(1);
+    expect(lines()[0].style.backgroundColor).toBe('rgb(10, 32, 100)');
+    vi.advanceTimersByTime(NUDGE_MS);
+    expect(lines()).toHaveLength(0);
+    syncStripColor(); // the same color again
+    expect(lines()).toHaveLength(0);
+    Reflect.deleteProperty(navigator, 'standalone');
+    vi.useRealTimers();
+  });
+
   it('gives the body the color of a full player with a cover, and takes it back', () => {
     document.body.innerHTML = '<section class="player-full" style="--cover-c1: #0a2064"></section>';
     syncStripColor();
     expect(document.body.style.backgroundColor).toBe('rgb(10, 32, 100)');
     document.body.innerHTML = '';
     syncStripColor();
-    expect(document.body.style.backgroundColor).toBe('');
+    expect(document.body.style.backgroundColor).toBe('rgb(46, 16, 101)');
   });
 
   it('is given to the body, with nothing opaque over it and no fixed color in the manifest', () => {
