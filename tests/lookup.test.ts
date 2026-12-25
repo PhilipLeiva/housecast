@@ -15,6 +15,11 @@ describe('lookup matching', () => {
     expect(searchTitle('Band', 'Band - Song')).toBe('Song');
     expect(searchTitle('Uploader', 'Band - Song')).toBe('Band - Song');
   });
+  it('takes one of several listed artists as the artist', () => {
+    const found = [{ source: 'Apple' as const, tags: { title: 'Song', artist: 'Two' } }];
+    expect(rank('One, Two', 'Song', found)[0].artistMatches).toBe(true);
+    expect(rank('One, Three', 'Song', found)[0].artistMatches).toBe(false);
+  });
   it('flags another version and prefers the album the video title names', () => {
     const c = (title: string, artist: string, album: string) => ({ source: 'Apple' as const, tags: { title, artist, album } });
     const [first] = rank('Gravagerz', 'Band - Move Me (Gravagerz REMIX)', [c('Move Me', 'Band', 'Crash')]);
@@ -39,6 +44,24 @@ describe('POST /api/lookup', () => {
     fake = createServer((req, res) => {
       asked.push(decodeURIComponent((req.url ?? '').replaceAll('+', ' ')));
       if (req.url?.startsWith('/mb')) return res.writeHead(500).end();
+      if (req.url?.startsWith('/dz')) {
+        const reply = (data: unknown) => res.end(JSON.stringify(data));
+        if (req.url === '/dz/track/7')
+          return reply({ contributors: [{ name: 'Two' }, { name: 'Guest' }], track_position: 2, disk_number: 1, bpm: 120.4 });
+        if (req.url === '/dz/album/9')
+          return reply({
+            artist: { name: 'Two' },
+            genres: { data: [{ name: 'Pop' }] },
+            label: 'Some Records',
+            nb_tracks: 8,
+            release_date: '2010-02-05',
+          });
+        // Nothing for the whole list of artists, so the first name is asked alone.
+        if (req.url.includes('Other')) return reply({ data: [] });
+        // Deezer says what is wrong inside a 200.
+        if (!req.url.includes('q=Two+Deep')) return reply({ error: { code: 4 } });
+        return reply({ data: [{ id: 7, title: 'Deep', artist: { name: 'Two' }, album: { id: 9, title: 'Down' } }] });
+      }
       // Busy once, to check that a 503 is retried.
       if (asked.filter((a) => a.startsWith('/apple')).length === 1) return res.writeHead(503).end();
       res.end(
@@ -55,7 +78,7 @@ describe('POST /api/lookup', () => {
       ...configFromEnv({}),
       allowedHosts: ['127.0.0.1'],
       dataDir: '',
-      lookupSources: { ...DEFAULT_SOURCES, apple: `${at}/apple`, musicBrainz: `${at}/mb` },
+      lookupSources: { ...DEFAULT_SOURCES, apple: `${at}/apple`, musicBrainz: `${at}/mb`, deezer: `${at}/dz` },
     });
     await listen(app.server);
     base = `http://127.0.0.1:${port(app.server)}`;
@@ -76,9 +99,31 @@ describe('POST /api/lookup', () => {
           tags: { title: 'Song', artist: 'Band', album: 'LP', album_artist: 'Band', date: '2002', track: '3/9' },
         },
       ],
-      unavailable: ['MusicBrainz'],
+      unavailable: ['Deezer', 'MusicBrainz'],
     });
     expect(asked.join()).toContain('term=Band Song&');
+  });
+  it('asks again with the first of several artists, and fills in what Deezer knows', async () => {
+    const res = await post({ artist: 'Two, Other', title: 'Deep' });
+    const { candidates } = await res.json();
+    expect(candidates[0]).toEqual({
+      source: 'Deezer',
+      titleMatches: true,
+      artistMatches: true,
+      tags: {
+        title: 'Deep',
+        artist: 'Two, Guest',
+        album: 'Down',
+        album_artist: 'Two',
+        genre: 'Pop',
+        date: '2010',
+        track: '2/8',
+        disc: '1',
+        bpm: '120',
+        label: 'Some Records',
+      },
+    });
+    expect(asked).toContain('/apple?term=Two Deep&entity=song&limit=10');
   });
   it('refuses bad input and limits how often it asks', async () => {
     expect((await post({ title: 'x' }, 'text/plain')).status).toBe(415);

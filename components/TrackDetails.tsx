@@ -469,7 +469,7 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
             type="button"
             onClick={search}
             disabled={searching || busy || !title}
-            title="Sends the title and artist above to Apple and MusicBrainz"
+            title="Sends the title and artist above to Apple, Deezer and MusicBrainz"
             className={SECONDARY}
           >
             <HiMagnifyingGlass aria-hidden="true" className={`w-4 h-4 ${searching ? 'animate-pulse' : ''}`} />

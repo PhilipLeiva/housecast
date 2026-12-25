@@ -1,11 +1,12 @@
-// Ask Apple's iTunes Search and MusicBrainz about one song. Only the artist and title are sent.
-// Text fields only: Apple's artwork and previews are licensed for promoting its store, so they are not used.
-import { MAX_QUERY_LENGTH, rank, searchTitle, type Candidate, type LookupResult } from '../lib/lookup.ts';
+// Ask Apple's iTunes Search, Deezer and MusicBrainz about one song. Only the artist and title are sent.
+// Text fields only: the artwork and previews of these stores are licensed, so they are not used. No keys or accounts.
+import { artistNames, MAX_QUERY_LENGTH, rank, searchTitle, type Candidate, type LookupResult } from '../lib/lookup.ts';
 import { MAX_TAG_LENGTH, type TagKey, type Tags } from '../lib/tags.ts';
 
 export interface LookupSources {
   apple: string;
   musicBrainz: string;
+  deezer: string;
   /** Lyrics (see lyricsLookup.ts). */
   lrclib: string;
 }
@@ -14,10 +15,13 @@ export const DEFAULT_SOURCES: LookupSources = {
   apple: 'https://itunes.apple.com/search',
   musicBrainz: 'https://musicbrainz.org/ws/2/recording/',
   lrclib: 'https://lrclib.net/api/search',
+  deezer: 'https://api.deezer.com',
 };
 
 const USER_AGENT = 'media-tag-lookup/1.0';
 const MAX_RESULTS = 8;
+/** Deezer's search names only title, artist and album; this many of its matches are asked for the rest. */
+const DEEZER_DETAILED = 3;
 
 type Found = Pick<Candidate, 'source' | 'tags'>;
 
@@ -118,6 +122,84 @@ const fromMusicBrainz = async (base: string, artist: string, title: string): Pro
   });
 };
 
+interface DeezerHit {
+  id?: unknown;
+  title?: unknown;
+  artist?: { name?: unknown };
+  album?: { id?: unknown; title?: unknown };
+}
+interface DeezerTrack {
+  contributors?: { name?: unknown }[];
+  track_position?: unknown;
+  disk_number?: unknown;
+  bpm?: unknown;
+}
+interface DeezerAlbum {
+  artist?: { name?: unknown };
+  genres?: { data?: { name?: unknown }[] };
+  label?: unknown;
+  nb_tracks?: unknown;
+  release_date?: unknown;
+}
+
+/** Deezer reports its errors inside a 200. */
+const askDeezer = async <T>(url: string): Promise<T> => {
+  const data = (await getJson(url)) as T & { error?: unknown };
+  if (data.error) throw new Error('Deezer refused the request');
+  return data;
+};
+
+const count = (n: unknown): number => (typeof n === 'number' && n > 0 ? Math.round(n) : 0);
+
+const fromDeezer = async (base: string, artist: string, title: string): Promise<Found[]> => {
+  const query = new URLSearchParams({ q: `${artist} ${title}`.trim(), limit: '10' });
+  const { data = [] } = await askDeezer<{ data?: DeezerHit[] }>(`${base}/search?${query}`);
+  const hits = data.map((hit) => ({
+    source: 'Deezer' as const,
+    tags: tagsFrom({ title: hit.title, artist: hit.artist?.name, album: hit.album?.title }),
+    hit,
+  }));
+  // Ask for details of the best fits only. One that cannot be had leaves that match with what the search said.
+  const best = rank(artist, title, hits).slice(0, DEEZER_DETAILED) as unknown as typeof hits;
+  return Promise.all(
+    best.map(async ({ tags, hit }) => {
+      const [track, album] = await Promise.all([
+        typeof hit.id === 'number' ? askDeezer<DeezerTrack>(`${base}/track/${hit.id}`).catch(() => null) : null,
+        typeof hit.album?.id === 'number' ? askDeezer<DeezerAlbum>(`${base}/album/${hit.album.id}`).catch(() => null) : null,
+      ]);
+      const everyone = (track?.contributors ?? []).map((c) => c.name).filter((name) => typeof name === 'string');
+      const position = count(track?.track_position);
+      return {
+        source: 'Deezer',
+        tags: {
+          ...tags,
+          ...tagsFrom({
+            artist: everyone.join(', '),
+            album_artist: album?.artist?.name,
+            genre: album?.genres?.data?.[0]?.name,
+            date: year(album?.release_date),
+            track: position ? [position, count(album?.nb_tracks)].filter(Boolean).join('/') : undefined,
+            disc: count(track?.disk_number) ? String(count(track?.disk_number)) : undefined,
+            bpm: count(track?.bpm) ? String(count(track?.bpm)) : undefined,
+            label: album?.label,
+          }),
+        },
+      };
+    }),
+  );
+};
+
+/**
+ * A tag naming several artists ("One, Two, Three") often finds nothing, or only other songs. Then ask once more with the
+ * first name alone.
+ */
+const askAgain = async (ask: (artist: string) => Promise<Found[]>, artist: string, title: string): Promise<Found[]> => {
+  const found = await ask(artist);
+  const [first, second] = artistNames(artist);
+  if (!second || rank(artist, title, found).some((c) => c.titleMatches && c.artistMatches)) return found;
+  return [...(await ask(first).catch(() => [])), ...found];
+};
+
 export const parseLookup = (body: unknown): { artist: string; title: string } => {
   const { artist = '', title } = (body ?? {}) as { artist?: unknown; title?: unknown };
   if (typeof title !== 'string' || !title.trim()) throw new Error('Enter a title to look up');
@@ -129,9 +211,15 @@ export const parseLookup = (body: unknown): { artist: string; title: string } =>
 
 export const lookup = async (sources: LookupSources, artist: string, title: string): Promise<LookupResult> => {
   const wanted = searchTitle(artist, title);
-  const asked = await Promise.allSettled([fromApple(sources.apple, artist, wanted), fromMusicBrainz(sources.musicBrainz, artist, wanted)]);
-  const names = ['Apple', 'MusicBrainz'];
-  const found = asked.flatMap((a) => (a.status === 'fulfilled' ? a.value : []));
+  const asked = await Promise.allSettled([
+    askAgain((who) => fromApple(sources.apple, who, wanted), artist, title),
+    askAgain((who) => fromDeezer(sources.deezer, who, wanted), artist, title),
+    fromMusicBrainz(sources.musicBrainz, artist, wanted),
+  ]);
+  const names = ['Apple', 'Deezer', 'MusicBrainz'];
+  // Taken in turns, so that one database's ten answers do not push the others off the list.
+  const lists = asked.map((a) => (a.status === 'fulfilled' ? a.value : []));
+  const found = Array.from({ length: Math.max(...lists.map((l) => l.length)) }, (_, i) => lists.flatMap((l) => l.slice(i, i + 1))).flat();
   // The same release often appears several times; show it once.
   const unique = new Map(found.filter((c) => c.tags.title).map((c) => [JSON.stringify(c), c]));
   return {

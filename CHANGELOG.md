@@ -4,6 +4,10 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+- **Look up tags** also asks Deezer (no account or key), which fills genre, track and disc number, BPM and label.
+- A track tagged with several artists is found more often, and is no longer flagged "Different artist" when a match names one of them.
+
 ### Changed
 - The notice about downloading only what you have the right to is reworded and now at the foot of the Download tab. The other pages keep only the no-warranty line.
 - On a phone, tapping a field no longer zooms the page on an iPhone: field text is 16px on touch screens.
