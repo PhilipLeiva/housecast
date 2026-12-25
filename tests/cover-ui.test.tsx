@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CoverPicker from '../components/CoverPicker';
+import Thumb from '../components/Thumb';
+import { artworkUrl, replaceCover } from '../lib/runner';
 import { compareCover, largestCovers } from '../lib/coverLookup';
 
 afterEach(() => {
@@ -112,5 +114,19 @@ describe('comparing covers', () => {
         ['b', size(1000)],
       ]).size,
     ).toBe(0);
+  });
+});
+
+describe('a replaced cover', () => {
+  it('is fetched again by a list thumbnail, also one that had none', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ tags: {}, hasArtwork: true }))),
+    );
+    const { container } = render(<Thumb src={artworkUrl('a/bare.mp3')} />);
+    fireEvent.error(container.querySelector('img')!);
+    expect(container.querySelector('img')).toBeNull();
+    await act(async () => void (await replaceCover('a/bare.mp3', picture())));
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/artwork?path=a%2Fbare.mp3&v=1');
   });
 });

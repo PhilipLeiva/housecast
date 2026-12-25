@@ -9,6 +9,7 @@ import { IS_DEMO } from '../constants';
 import type { MediaInfo, Tags } from './tags';
 import type { UploadEntry, UploadInfo, UploadResult } from './uploads';
 import { forgetTrackTags } from './trackInfo';
+import { coverChanged } from './coverChanges';
 
 export interface Health {
   ok: boolean;
@@ -305,6 +306,7 @@ export const replaceCover = async (path: string, picture: Blob): Promise<MediaIn
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  coverChanged(artworkUrl(path));
   return data;
 };
 
