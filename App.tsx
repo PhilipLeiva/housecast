@@ -8,6 +8,7 @@ import AppSettingsView from './components/views/AppSettingsView';
 import HistoryView from './components/views/HistoryView';
 import LibraryView from './components/views/LibraryView';
 import PartyView from './components/views/PartyView';
+import { useBatchLookup } from './hooks/useBatchLookup';
 import { useTabTint } from './hooks/useCoverTint';
 import { useFiles } from './hooks/useFiles';
 import { useHealth } from './hooks/useHealth';
@@ -56,6 +57,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
   const localFiles = useLocalFiles();
   const files = useFiles();
   const uploads = useUploads(settings.keepUploads);
+  const batch = useBatchLookup();
   const host = { health, reloadHealth, player, show, showFiles };
   // eslint-disable-next-line react-hooks/rules-of-hooks -- always the same plugins, in the same order
   const plugins = installed.map((plugin) => usePluginPage(plugin, host, pluginSettings, updatePlugin));
@@ -127,6 +129,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
               files={files}
               localFiles={localFiles}
               uploads={uploads}
+              batch={batch}
               changes={plugins.map((p) => p.library?.changes).join()}
               shown={shownFiles}
               filler={filler?.library && { ...filler.library, open: () => show(pluginView(filler.id)) }}

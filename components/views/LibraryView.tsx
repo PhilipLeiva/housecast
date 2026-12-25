@@ -1,15 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { HiPlus } from 'react-icons/hi2';
+import { HiMagnifyingGlass, HiPlus } from 'react-icons/hi2';
+import type { BatchLookup } from '../../hooks/useBatchLookup';
 import type { Files } from '../../hooks/useFiles';
 import type { LocalFiles } from '../../hooks/useLocalFiles';
 import type { Player } from '../../hooks/usePlayer';
 import { usePlaylists } from '../../hooks/usePlaylists';
 import type { Uploads } from '../../hooks/useUploads';
-import { MEDIA_TYPES, mediaType } from '../../lib/media';
+import { isVideo, MEDIA_TYPES, mediaType } from '../../lib/media';
 import { serverStorage } from '../../lib/playlistStore';
 import { deleteFile, type Health } from '../../lib/runner';
 import { useTrackSearch } from '../../hooks/useTrackSearch';
 import { searchNote } from '../../lib/search';
+import BatchLookupPanel from '../BatchLookupPanel';
 import FileList from '../FileList';
 import LocalLibrary from '../LocalLibrary';
 import SearchField from '../SearchField';
@@ -25,6 +27,7 @@ interface Props {
   files: Files;
   localFiles: LocalFiles;
   uploads: Uploads;
+  batch: BatchLookup;
   /** Changes when a plugin may have put files here. */
   changes: string;
   /** Files another tab asked to be shown: they come first and are marked. */
@@ -38,10 +41,11 @@ const TYPES = Object.keys(MEDIA_TYPES).join(',');
 const SETTLE_MS = 800;
 
 /** The files in the container: play them, queue them, put them in playlists, save them or move them to the trash. */
-const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'changes' | 'shown' | 'filler'>> = ({
+const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | 'changes' | 'shown' | 'filler'>> = ({
   player,
   files: library,
   uploads,
+  batch,
   changes,
   shown,
   filler,
@@ -98,6 +102,9 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'changes' |
   );
   const listed = search.active ? ordered.filter((f) => search.matches(f.path)) : ordered;
   const note = search.active ? searchNote(listed.length, files.length, 'file', search.reading) : '';
+  // A run that is under way, or waiting to be reviewed, is shown again on coming back to this tab.
+  const [tagging, setTagging] = useState(false);
+  const songs = listed.map((f) => f.path).filter((path) => mediaType(path) && !isVideo(path));
 
   return (
     <section
@@ -178,6 +185,17 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'changes' |
               note={note && listed.length > 1 ? `${note} Playing one plays these.` : note}
             />
           </div>
+          {tagging || batch.phase !== 'idle' ? (
+            <BatchLookupPanel batch={batch} paths={songs} onClose={() => setTagging(false)} />
+          ) : (
+            songs.length > 0 && (
+              <div className="mb-3 flex justify-end px-1">
+                <button type="button" onClick={() => setTagging(true)} className={button()}>
+                  <HiMagnifyingGlass aria-hidden="true" className="w-4 h-4" /> Look up tags
+                </button>
+              </div>
+            )
+          )}
           <FileList files={listed} marked={first} player={player} playlists={playlists} onDelete={trash} />
         </>
       )}
