@@ -22,7 +22,7 @@ export interface Settings {
   plugins: Record<string, unknown>;
 }
 
-export const DEFAULT_APP_SETTINGS: AppSettings = { theme: 'system', keepUploads: true };
+export const DEFAULT_APP_SETTINGS: AppSettings = { theme: 'system', keepUploads: true, hideLrc: false };
 
 export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -51,6 +51,7 @@ const appSettings = (raw: unknown): AppSettings => {
   // Older versions stored a boolean darkMode: keep the look the user had.
   else if (typeof raw.theme !== 'string' && typeof raw.darkMode === 'boolean') out.theme = raw.darkMode ? 'dark' : 'vivid';
   if (typeof raw.keepUploads === 'boolean') out.keepUploads = raw.keepUploads;
+  if (typeof raw.hideLrc === 'boolean') out.hideLrc = raw.hideLrc;
   return out;
 };
 

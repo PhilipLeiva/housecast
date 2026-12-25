@@ -34,6 +34,8 @@ interface Props {
   shown: string[];
   /** A plugin that can fill an empty library. */
   filler?: { hint: string; label: string; open: () => void };
+  /** The setting that leaves .lrc files out of the list. */
+  hideLrc?: boolean;
 }
 
 const TYPES = Object.keys(MEDIA_TYPES).join(',');
@@ -41,7 +43,7 @@ const TYPES = Object.keys(MEDIA_TYPES).join(',');
 const SETTLE_MS = 800;
 
 /** The files in the container: play them, queue them, put them in playlists, save them or move them to the trash. */
-const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | 'changes' | 'shown' | 'filler'>> = ({
+const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | 'changes' | 'shown' | 'filler' | 'hideLrc'>> = ({
   player,
   files: library,
   uploads,
@@ -49,8 +51,11 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
   changes,
   shown,
   filler,
+  hideLrc,
 }) => {
-  const { files, total, ok, reload, forget } = library;
+  const { files: all, total, ok, reload, forget } = library;
+  const files = hideLrc ? all.filter((f) => !/\.lrc$/i.test(f.path)) : all;
+  const hidden = all.length - files.length;
   const playlists = usePlaylists(serverStorage);
   useEffect(reload, [reload, changes]);
   const { arrived, add } = uploads;
@@ -121,7 +126,7 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
     >
       <div className="mb-3 flex items-center justify-between gap-3 px-1">
         <h2 id="library-heading" className={SECTION_TITLE}>
-          Library {ok !== null && <span className="font-normal text-slate-400">{total.toLocaleString()}</span>}
+          Library {ok !== null && <span className="font-normal text-slate-400">{(total - hidden).toLocaleString()}</span>}
         </h2>
         <div className="flex gap-2">
           {songs.length > 0 && (
@@ -169,9 +174,9 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
           </button>
         </p>
       )}
-      {total > files.length && (
+      {total > all.length && (
         <p role="status" className="mb-3 px-1 text-sm text-slate-400">
-          Showing the newest {files.length.toLocaleString()} of {total.toLocaleString()} files.
+          Showing the newest {files.length.toLocaleString()} of {(total - hidden).toLocaleString()} files.
         </p>
       )}
       {ok === null && <div role="status" aria-label="Loading" className={`h-72 ${CARD} motion-safe:animate-pulse`} />}
@@ -179,6 +184,7 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
         <div className={`${CARD} px-5 sm:px-8 py-10 text-center`}>
           <p className="text-slate-100">Your library is empty</p>
           <p className="mt-1 text-sm text-slate-400">Add music and videos from this computer{filler ? `, ${filler.hint}` : ''}.</p>
+          {hidden > 0 && <p className="mt-1 text-xs text-slate-500">Hidden .lrc files: {hidden.toLocaleString()} (see Settings).</p>}
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <button type="button" onClick={() => input.current?.click()} className={button('primary', 'md')}>
               Choose files

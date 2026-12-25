@@ -31,7 +31,7 @@ const store = (init: Record<string, string> = {}): KeyValueStore & { data: Map<s
 const old = (value: unknown, more = {}) => store({ [OLD_STORAGE_KEY]: JSON.stringify(value), ...more });
 /** What the download plugin makes of its part. */
 const download = (s: Settings, os: OS = 'mac') => readSettings(s.plugins.download, os);
-const app = { theme: 'system', keepUploads: true };
+const app = { theme: 'system', keepUploads: true, hideLrc: false };
 
 describe('loading what was stored', () => {
   it('falls back to defaults for empty or corrupt storage', () => {
@@ -74,7 +74,7 @@ describe('settings from before the parts', () => {
     const local = old({ version: 2, os: 'windows', terminal: 'wsl', config, profiles });
     const before = local.data.get(OLD_STORAGE_KEY);
     const s = loadSettings(local);
-    expect(s.app).toEqual({ theme: 'dark', keepUploads: false });
+    expect(s.app).toEqual({ theme: 'dark', keepUploads: false, hideLrc: false });
     const d = download(s);
     expect([d.os, d.terminal, d.config.url, d.config.keepHistory, d.config.videoQuality]).toEqual([
       'windows',
@@ -90,7 +90,7 @@ describe('settings from before the parts', () => {
   });
   it('are not read again once there are new ones', () => {
     const local = old({ version: 2, config: { theme: 'dark' } });
-    saveSettings({ ...loadSettings(local), app: { theme: 'vivid', keepUploads: true } }, local);
+    saveSettings({ ...loadSettings(local), app: { theme: 'vivid', keepUploads: true, hideLrc: false } }, local);
     expect(loadSettings(local).app.theme).toBe('vivid');
   });
   it('can be older still: only the options, with the system beside them', () => {
@@ -182,19 +182,19 @@ describe('export and import', () => {
   const settings = (config: object, more: Partial<Settings> = {}): Settings => {
     const d = readSettings(undefined, 'linux');
     return {
-      app: { theme: 'system', keepUploads: true },
+      app: { theme: 'system', keepUploads: true, hideLrc: false },
       plugins: { download: writeSettings({ ...d, config: { ...d.config, ...config } }) },
       ...more,
     };
   };
   it('round-trips the settings of the app and of every plugin, but never the URL', () => {
     const from = settings({ url: 'https://example.com/v', videoQuality: '720', rateLimit: '1M' });
-    from.app = { theme: 'dark', keepUploads: false };
+    from.app = { theme: 'dark', keepUploads: false, hideLrc: false };
     from.plugins.other = { a: 1, local: { secret: 'here' } };
     const text = exportSettings(from);
     expect(text).not.toMatch(/example\.com|secret/);
     const imported = importSettings(text, settings({ url: 'https://keep.me/' }, {}));
-    expect(imported.app).toEqual({ theme: 'dark', keepUploads: false });
+    expect(imported.app).toEqual({ theme: 'dark', keepUploads: false, hideLrc: false });
     expect(imported.plugins.other).toEqual({ a: 1 });
     const { config } = download(imported);
     expect([config.videoQuality, config.rateLimit, config.url]).toEqual(['720', '1M', 'https://keep.me/']);

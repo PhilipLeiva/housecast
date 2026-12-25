@@ -6,4 +6,6 @@ export interface AppSettings {
   theme: Theme;
   /** Remember the files uploaded into the library, on the container. */
   keepUploads: boolean;
+  /** Leave the .lrc lyric files out of the Library list; lyrics still show while playing. */
+  hideLrc: boolean;
 }

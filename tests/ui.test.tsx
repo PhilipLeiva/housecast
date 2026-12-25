@@ -1082,3 +1082,34 @@ describe('main tabs', () => {
     expect(screen.getByRole('button', { name: 'Go to Library' })).toBeTruthy();
   });
 });
+
+describe('hiding .lrc files', () => {
+  it('leaves them out of the Library once switched on in Settings', async () => {
+    const health = {
+      ok: true,
+      authRequired: false,
+      loggedIn: true,
+      plugins: { download: { ytDlp: '1', cookiesFile: false } },
+      downloadDir: '/downloads',
+    };
+    const files = ['one.mp3', 'one.LRC'].map((path) => ({ path, size: 1, modified: 1 }));
+    const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => (url.startsWith('/api/health') ? json(health) : url.startsWith('/api/files') ? json(files) : json([]))),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Library' }));
+    expect(await screen.findByRole('link', { name: 'Download one.LRC' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(within(screen.getByRole('navigation', { name: 'Settings menu' })).getByRole('button', { name: /^Housecast/ }));
+    await user.click(await screen.findByRole('switch', { name: /Hide \.lrc files/ }));
+    await user.click(screen.getByRole('button', { name: 'Library' }));
+
+    expect(await screen.findByRole('link', { name: 'Download one.mp3' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Download one.LRC' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Library 1' })).toBeTruthy();
+  });
+});

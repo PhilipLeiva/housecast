@@ -68,6 +68,18 @@ const AppSettingsView: React.FC<Props> = ({ container, plugins, settings, update
         <Group title="Library">
           <div className="px-5 sm:px-8 py-1">
             <Toggle
+              checked={settings.hideLrc}
+              onChange={(v) => update('hideLrc', v)}
+              label="Hide .lrc files"
+              description={
+                settings.hideLrc
+                  ? 'Lyric files are not listed in the Library. They stay on your container, and lyrics still show while a song plays.'
+                  : 'Lyric files are listed in the Library with your music and videos.'
+              }
+            />
+          </div>
+          <div className="px-5 sm:px-8 py-1">
+            <Toggle
               checked={settings.keepUploads}
               onChange={(v) => update('keepUploads', v)}
               label="Keep upload history"

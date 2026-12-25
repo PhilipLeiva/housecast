@@ -507,6 +507,12 @@ Planned 2026-12-25 after a test on ten library tracks: words and times for songs
 | 201 | Replace an `.lrc` that is already there | S | sonnet | Today saving is refused (409), also for Find lyrics. Ask first, and move the old file to the trash. |
 | 203 | Transcribe many tracks at once | M | sonnet | Needs #199 and some use of it. Review before saving, as with Look up tags for many tracks (#187). |
 
+## Library view
+
+| # | Item | Size | Model | Notes |
+|---|------|------|-------|-------|
+| 204 | ✅ Hide .lrc files in the library | S | sonnet | Done 2026-12-25: a switch in Settings, Library (container only), off by default, saved as `hideLrc` with the app's settings. The list, its count and its search leave the files out; the files are not touched and lyrics still load from them. |
+
 ## P2: subscriptions
 
 | # | Item | Size | Model | Notes |

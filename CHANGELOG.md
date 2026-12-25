@@ -5,6 +5,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 ## [Unreleased]
 
 ### Added
+- Settings, Library: **Hide .lrc files** leaves lyric files out of the Library list. Off unless you turn it on; the files stay, and lyrics still show while a song plays.
 - Library: look up tags for many tracks at once, with the **Tags** button beside **Add files**. It runs over the files the list shows, then lists what each match would fill in; you untick what you do not want and save.
 - **Look up tags** also asks Deezer (no account or key), which fills genre, track and disc number, BPM and label.
 - A track tagged with several artists is found more often, and is no longer flagged "Different artist" when a match names one of them.

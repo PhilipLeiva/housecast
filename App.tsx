@@ -132,6 +132,7 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
               batch={batch}
               changes={plugins.map((p) => p.library?.changes).join()}
               shown={shownFiles}
+              hideLrc={settings.hideLrc}
               filler={filler?.library && { ...filler.library, open: () => show(pluginView(filler.id)) }}
             />
           )}
