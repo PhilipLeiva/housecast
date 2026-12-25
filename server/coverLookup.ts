@@ -17,10 +17,32 @@ const PER_SOURCE = 4;
 /** How many pictures are remembered: enough for many searches, and it cannot grow without end. */
 const REMEMBERED = 300;
 const MAX_REDIRECTS = 4;
+/** The Cover Art Archive's pictures can take over ten seconds, and a first try may fail where the next one works. */
+const PICTURE_TIMEOUT = 30_000;
+const PICTURE_TRIES = 2;
 /** A picture's size is named near its start, after at most some camera and color data. */
 const HEADER_MAX_BYTES = 512 * 1024;
 /** Where the stores keep their pictures. The Cover Art Archive redirects to archive.org. */
 const PICTURE_HOSTS = ['mzstatic.com', 'dzcdn.net', 'coverartarchive.org', 'archive.org'];
+
+/** One step towards a picture, tried again after a timeout, a dropped connection or a server's own failure. */
+const askForPicture = async (url: URL): Promise<Response> => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      // Redirects are followed by the caller, so that each step is checked.
+      const res = await fetch(url, {
+        headers: { 'User-Agent': USER_AGENT },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(PICTURE_TIMEOUT),
+      });
+      if (res.status < 500 || attempt === PICTURE_TRIES) return res;
+      await res.body?.cancel();
+    } catch (e) {
+      if (attempt === PICTURE_TRIES) throw e;
+    }
+    await new Promise((ok) => setTimeout(ok, 1000));
+  }
+};
 
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
@@ -162,8 +184,7 @@ export const createCoverSearch = (sources: LookupSources) => {
     for (let hop = 0; next && hop <= MAX_REDIRECTS; hop++) {
       const url = new URL(next);
       if (!allowed(url)) return undefined;
-      // Redirects are followed here, so that each step is checked.
-      const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, redirect: 'manual', signal: AbortSignal.timeout(20_000) });
+      const res = await askForPicture(url);
       if (res.status >= 300 && res.status < 400) {
         const to = res.headers.get('location');
         next = to ? new URL(to, url).href : undefined;

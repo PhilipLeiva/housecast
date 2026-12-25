@@ -55,6 +55,8 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, current, onS
   const [removing, setRemoving] = useState(false);
   /** Results without a picture after all: not every release has one in the archive. */
   const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
+  /** Thumbnails asked for a second time: a slow store may fail once. */
+  const [retried, setRetried] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   /** Width and height of each result's full picture, asked for once the results are shown; null if not to be had. */
   const [sizes, setSizes] = useState<Readonly<Record<string, CoverSize | null>>>({});
@@ -106,6 +108,7 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, current, onS
     setResults(null);
     setChosen(null);
     setMissing(new Set());
+    setRetried(new Set());
     setSizes({});
     setMessage(null);
     try {
@@ -236,10 +239,10 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, current, onS
                   >
                     <span className="relative block">
                       <img
-                        src={coverImageUrl(c.id, 'thumb')}
+                        src={`${coverImageUrl(c.id, 'thumb')}${retried.has(c.id) ? '&retry=1' : ''}`}
                         alt=""
                         loading="lazy"
-                        onError={() => setMissing((prev) => new Set(prev).add(c.id))}
+                        onError={() => (retried.has(c.id) ? setMissing : setRetried)((prev) => new Set(prev).add(c.id))}
                         className="aspect-square w-full rounded-lg bg-white/10 object-cover"
                       />
                       {largest.has(c.id) && (

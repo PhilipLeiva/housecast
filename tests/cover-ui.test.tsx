@@ -71,7 +71,14 @@ describe('change cover', () => {
     await user.click(screen.getByRole('button', { name: /Search online/ }));
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual(SONG);
     expect(await screen.findByText(/Could not reach Deezer/)).toBeTruthy();
-    // A release with no picture after all drops out.
+    // A thumbnail is asked for twice; a release with no picture after all then drops out.
+    fireEvent.error(screen.getByRole('button', { name: /Cover of Gone/ }).querySelector('img')!);
+    expect(
+      screen
+        .getByRole('button', { name: /Cover of Gone/ })
+        .querySelector('img')!
+        .getAttribute('src'),
+    ).toMatch(/&retry=1$/);
     fireEvent.error(screen.getByRole('button', { name: /Cover of Gone/ }).querySelector('img')!);
     expect(screen.queryByRole('button', { name: /Cover of Gone/ })).toBeNull();
     await waitFor(() => expect(screen.getByRole('button', { name: /Cover of LP/ }).title).toMatch(/^1200 × 1200 · LP by Band/));

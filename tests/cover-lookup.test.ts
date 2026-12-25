@@ -14,6 +14,8 @@ describe('cover lookup', () => {
   let app: App;
   let base: string;
   let at: string;
+  let busy = 2;
+  let broken = 1;
   const post = (body: unknown, type = 'application/json') =>
     fetch(`${base}/api/cover-lookup`, { method: 'POST', headers: { 'Content-Type': type }, body: JSON.stringify(body) });
   const image = (id: string, size = 'thumb') => fetch(`${base}/api/cover-image?id=${id}&size=${size}`);
@@ -34,14 +36,19 @@ describe('cover lookup', () => {
         });
       }
       if (url.startsWith('/dz')) return res.writeHead(500).end();
-      if (url.startsWith('/mb'))
+      if (url.startsWith('/mb')) {
+        // Busy twice running, which MusicBrainz often is.
+        if (busy-- > 0) return res.writeHead(503, { 'Retry-After': '1' }).end();
         return reply({
           recordings: [
             { title: 'Song', 'artist-credit': [{ name: 'Band' }], releases: [{ title: 'LP', 'release-group': { id: 'ab-1' } }] },
           ],
         });
+      }
       if (url.startsWith('/moved/')) return res.writeHead(307, { Location: url.replace('/moved/', '/art/') }).end();
       if (url.startsWith('/page/')) return res.end('<html>');
+      // The first request for a picture fails.
+      if (url.startsWith('/art/') && broken-- > 0) return res.writeHead(502).end();
       if (url.startsWith('/art/') || url === '/caa/release-group/ab-1/front-250') return res.end(JPEG);
       res.writeHead(404).end();
     });
@@ -61,7 +68,7 @@ describe('cover lookup', () => {
     fake.close();
   });
 
-  it('lists covers without their addresses, the album of the file first, and serves the pictures', async () => {
+  it('lists covers without their addresses, the album of the file first, and serves the pictures', { timeout: 20_000 }, async () => {
     const res = await post({ artist: 'Band', title: 'Song', album: 'LP' });
     const text = await res.text();
     expect(text).not.toContain('http');

@@ -42,9 +42,12 @@ const tagsFrom = (values: Partial<Record<TagKey, unknown>>): Tags => {
 export const getJson = async (url: string): Promise<unknown> => {
   const ask = () => fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(10_000) });
   let res = await ask();
-  // MusicBrainz often answers "temporarily unavailable" once; wait out its one-request-a-second limit and try again.
-  if (res.status === 503) {
-    await new Promise((ok) => setTimeout(ok, 1500));
+  // MusicBrainz is often "temporarily unavailable", even to a first request, and sometimes twice running. Wait out its
+  // one-request-a-second limit (longer if it says so) and try again.
+  for (let again = 0; again < 3 && res.status === 503; again++) {
+    const asked = Number(res.headers.get('retry-after')) || 0;
+    await res.body?.cancel();
+    await new Promise((ok) => setTimeout(ok, Math.min(Math.max(asked, 1.5), 3) * 1000));
     res = await ask();
   }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
