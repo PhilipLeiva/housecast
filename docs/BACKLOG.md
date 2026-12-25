@@ -495,16 +495,16 @@ Planned 2026-12-25: what the host, the listener and the creator each need to kno
 
 ## P3: transcribing lyrics
 
-Planned 2026-12-25 after a test on ten library tracks: words and times for songs that Find lyrics does not know, made on the owner's own computer. Test results, design, traps and decisions are in [TRANSCRIPTION.md](TRANSCRIPTION.md). Order: #197 to #199 are the feature; the rest after some use.
+Planned 2026-12-25 after a test on ten library tracks: words and times for songs that Find lyrics does not know, made on the owner's own computer. Test results, design, traps and decisions are in [TRANSCRIPTION.md](TRANSCRIPTION.md). Order: #202 first (changed by the owner 2026-12-25), then #197 to #199, which together are the feature; the rest after some use.
 
 | # | Item | Size | Model | Notes |
 |---|------|------|-------|-------|
-| 197 | Transcriber: words and times from a song | L | opus | Demucs, Whisper and WhisperX in one program with pinned versions. Split long lines, drop made-up ones, spot instrumentals. Measure time per song and GPU memory. No worse than the test: 12% of words, 0.12 s. |
+| 202 | Time words that are already known | M | opus | First. For tracks with lyrics in the tags but no times, or an `.lrc` made for another version. Demucs and WhisperX in one program with pinned versions, tested against the `.lrc` files; its button comes with #199. |
+| 197 | Transcriber: words and times from a song | L | opus | Needs #202: adds Whisper to its program. Split long lines, drop made-up ones, spot instrumentals. Measure time per song and GPU memory. No worse than the test: 12% of words, 0.12 s. |
 | 198 | Transcriber container, and the app's side | L | sonnet | Needs #197. Off by default (Compose profile), no internet, no access to the library. `/api/transcribe` with progress, cancel and a kept draft. Must not disturb a show. |
-| 199 | Transcribe button, and a card to correct and save | M | sonnet | Needs #198. Beside Find lyrics in Details, only when set up. Nothing is saved before the host has read it. |
+| 199 | Transcribe and Time these lyrics buttons, and a card to correct and save | M | sonnet | Needs #198. Beside Find lyrics in Details, only when set up. Nothing is saved before the host has read it. |
 | 200 | Transcribe languages other than English | M | sonnet | Needs #197. Only English was tested; WhisperX needs a model for each language. |
 | 201 | Replace an `.lrc` that is already there | S | sonnet | Today saving is refused (409), also for Find lyrics. Ask first, and move the old file to the trash. |
-| 202 | Time words that are already known | M | opus | Needs #198. For tracks with lyrics in the tags but no times, or an `.lrc` made for another version. Test first. |
 | 203 | Transcribe many tracks at once | M | sonnet | Needs #199 and some use of it. Review before saving, as with Look up tags for many tracks (#187). |
 
 ## P2: subscriptions
