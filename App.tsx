@@ -66,9 +66,9 @@ const App = ({ plugins: installed = [] }: { plugins?: readonly PagePlugin[] }) =
   useEffect(syncStripColor, [resolvedTheme]); // the Dark theme dims the colors, so the strip changes too
 
   return (
-    <div
-      className={`min-h-screen flex flex-col bg-zinc-900 ${resolvedTheme === 'dark' ? 'bg-gradient-to-br from-violet-950/25 via-violet-950/25 to-violet-600/25' : 'bg-gradient-to-br from-violet-950 via-violet-950 to-violet-600'} text-violet-100 font-sans selection:bg-blue-500/30`}
-    >
+    // No background of its own: the body's color must be what shows at the top, or an iPhone's status bar strip is
+    // painted from whatever covers it and never changes (index.css).
+    <div className="min-h-screen flex flex-col text-violet-100 font-sans selection:bg-blue-500/30">
       {/* The colors of the open tab, or of the cover on air while the Party tab shows a live show (hooks/useCoverTint.ts). */}
       <div aria-hidden="true" className={`cover-backdrop ${resolvedTheme === 'dark' ? 'cover-dim' : ''}`} />
       <div className="relative w-full flex-1 max-w-4xl mx-auto px-4 py-6 sm:py-12 md:py-20">

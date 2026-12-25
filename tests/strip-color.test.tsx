@@ -47,10 +47,11 @@ describe('the strip behind a phone status bar', () => {
     expect(document.body.style.backgroundColor).toBe('');
   });
 
-  it('is given to the body too, which the page covers with a color of its own', () => {
+  it('is given to the body, with nothing opaque over it and no fixed color in the manifest', () => {
     const css = readFileSync('index.css', 'utf8');
     expect(css).toMatch(/:root\[data-cover\] body \{\s*background-color: var\(--cover-c1\);/);
-    expect(readFileSync('App.tsx', 'utf8')).toContain('min-h-screen flex flex-col bg-zinc-900');
+    expect(readFileSync('App.tsx', 'utf8')).toContain('"min-h-screen flex flex-col text-violet-100');
+    expect(readFileSync('public/manifest.webmanifest', 'utf8')).not.toContain('theme_color');
     expect(readFileSync('index.html', 'utf8')).toContain('<meta name="color-scheme" content="dark" />');
   });
 });

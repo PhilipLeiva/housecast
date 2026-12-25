@@ -12,7 +12,8 @@ body {
 
 /*
  * The body's color is what a phone paints behind its status bar (and past the ends of the page), so it is the color the
- * page has at its top. The page itself is opaque over it (App.tsx). lib/stripColor.ts says the same to `theme-color`.
+ * page has at its top. Nothing opaque lies between it and the page (App.tsx has no background, as on the listener page).
+ * lib/stripColor.ts says the same to `theme-color`.
  */
 :root[data-cover] body {
   background-color: var(--cover-c1);
@@ -308,7 +309,12 @@ details[open]::details-content {
 
 /* The Dark theme keeps the tab's hue but little of its light. A cover is shown as it is in both themes. */
 :root[data-cover='tab'] .cover-dim {
-  opacity: 0.4;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--cover-c1) 40%, #1e152e),
+    color-mix(in srgb, var(--cover-c2) 40%, #1e152e) 55%,
+    color-mix(in srgb, var(--cover-c3) 40%, #1e152e)
+  );
 }
 
 :root[data-cover=''] .cover-tab {
