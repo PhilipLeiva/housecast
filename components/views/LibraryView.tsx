@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { HiMagnifyingGlass, HiPlus } from 'react-icons/hi2';
+import { HiPlus, HiTag } from 'react-icons/hi2';
 import type { BatchLookup } from '../../hooks/useBatchLookup';
 import type { Files } from '../../hooks/useFiles';
 import type { LocalFiles } from '../../hooks/useLocalFiles';
@@ -105,6 +105,7 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
   // A run that is under way, or waiting to be reviewed, is shown again on coming back to this tab.
   const [tagging, setTagging] = useState(false);
   const songs = listed.map((f) => f.path).filter((path) => mediaType(path) && !isVideo(path));
+  const showTagging = tagging || batch.phase !== 'idle';
 
   return (
     <section
@@ -122,9 +123,24 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
         <h2 id="library-heading" className={SECTION_TITLE}>
           Library {ok !== null && <span className="font-normal text-slate-400">{total.toLocaleString()}</span>}
         </h2>
-        <button type="button" onClick={() => input.current?.click()} className={button('secondary', 'md')}>
-          <HiPlus aria-hidden="true" className="w-4 h-4" /> {over ? 'Drop to add' : 'Add files'}
-        </button>
+        <div className="flex gap-2">
+          {songs.length > 0 && (
+            <button
+              type="button"
+              // A run that has started is ended from its own panel.
+              onClick={() => batch.phase === 'idle' && setTagging(!tagging)}
+              aria-expanded={showTagging}
+              aria-label="Look up tags"
+              title="Look up tags for the tracks listed"
+              className={button('secondary', 'md')}
+            >
+              <HiTag aria-hidden="true" className="w-4 h-4" /> <span className="hidden sm:inline">Tags</span>
+            </button>
+          )}
+          <button type="button" onClick={() => input.current?.click()} className={button('secondary', 'md')}>
+            <HiPlus aria-hidden="true" className="w-4 h-4" /> {over ? 'Drop to add' : 'Add files'}
+          </button>
+        </div>
         <input
           ref={input}
           type="file"
@@ -185,17 +201,7 @@ const Library: React.FC<Pick<Props, 'player' | 'files' | 'uploads' | 'batch' | '
               note={note && listed.length > 1 ? `${note} Playing one plays these.` : note}
             />
           </div>
-          {tagging || batch.phase !== 'idle' ? (
-            <BatchLookupPanel batch={batch} paths={songs} onClose={() => setTagging(false)} />
-          ) : (
-            songs.length > 0 && (
-              <div className="mb-3 flex justify-end px-1">
-                <button type="button" onClick={() => setTagging(true)} className={button()}>
-                  <HiMagnifyingGlass aria-hidden="true" className="w-4 h-4" /> Look up tags
-                </button>
-              </div>
-            )
-          )}
+          {showTagging && <BatchLookupPanel batch={batch} paths={songs} onClose={() => setTagging(false)} />}
           <FileList files={listed} marked={first} player={player} playlists={playlists} onDelete={trash} />
         </>
       )}
