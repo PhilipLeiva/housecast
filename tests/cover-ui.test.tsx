@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import CoverPicker from '../components/CoverPicker';
+import { compareCover, largestCovers } from '../lib/coverLookup';
 
 afterEach(() => {
   cleanup();
@@ -63,7 +64,7 @@ describe('change cover', () => {
       return new Response(JSON.stringify({ tags: {}, hasArtwork: true }));
     });
     vi.stubGlobal('fetch', fetchMock);
-    render(<CoverPicker {...SONG} file="a/song.mp3" onSaved={onSaved} />);
+    render(<CoverPicker {...SONG} current={{ width: 600, height: 600 }} file="a/song.mp3" onSaved={onSaved} />);
     await user.click(screen.getByRole('button', { name: /Change cover/ }));
     await user.click(screen.getByRole('button', { name: /Search online/ }));
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual(SONG);
@@ -73,6 +74,8 @@ describe('change cover', () => {
     expect(screen.queryByRole('button', { name: /Cover of Gone/ })).toBeNull();
     await waitFor(() => expect(screen.getByRole('button', { name: /Cover of LP/ }).title).toMatch(/^1200 × 1200 · LP by Band/));
     await user.click(screen.getByRole('button', { name: /Cover of LP/ }));
+    expect(screen.getByText(/Current cover: 600 × 600/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Cover of LP.*1200 × 1200, Higher res/ })).toBeTruthy();
     // Only the search and the two sizes so far: nothing is written before it is confirmed.
     expect(fetchMock).toHaveBeenCalledTimes(3);
     await user.click(screen.getByRole('button', { name: 'Use this cover' }));
@@ -80,5 +83,34 @@ describe('change cover', () => {
     expect(fetchMock.mock.calls[3][0]).toBe('/api/cover-image?id=a1&size=full');
     expect(fetchMock.mock.calls[4][0]).toBe('/api/artwork?path=a%2Fsong.mp3');
     expect(onSaved).toHaveBeenCalledOnce();
+  });
+});
+
+describe('comparing covers', () => {
+  const size = (width: number, height = width) => ({ width, height });
+
+  it('judges a result by what would be saved', () => {
+    expect(compareCover(size(1000), size(600))).toBe('higher');
+    expect(compareCover(size(600, 595), size(600))).toBe('same');
+    expect(compareCover(size(500), size(600))).toBe('lower');
+    // Saved at 1200 at most, so no gain over that.
+    expect(compareCover(size(3000), size(1200))).toBe('same');
+    expect(compareCover(size(3000), size(1500))).toBe('lower');
+  });
+
+  it('marks the largest results only when some are smaller', () => {
+    expect([
+      ...largestCovers([
+        ['a', size(1200)],
+        ['b', size(1000)],
+        ['c', size(3000)],
+      ]),
+    ]).toEqual(['a', 'c']);
+    expect(
+      largestCovers([
+        ['a', size(1000)],
+        ['b', size(1000)],
+      ]).size,
+    ).toBe(0);
   });
 });

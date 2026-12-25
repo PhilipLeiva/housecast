@@ -47,6 +47,8 @@ const reason = (err: unknown) => (err instanceof Error ? err.message : 'Could no
 const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, duration, onLrcSaved }) => {
   const [edits, setEdits] = useState<Tags>({});
   const [busy, setBusy] = useState(false);
+  /** The size of the cover shown, kept with its address so that a new picture is not given the old size. */
+  const [art, setArt] = useState<{ url: string; width: number; height: number } | null>(null);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const changes = Object.fromEntries(Object.entries(edits).filter(([k, v]) => v.trim() !== (info.tags[k as keyof Tags] ?? ''))) as Tags;
   const dirty = Object.keys(changes).length > 0;
@@ -274,7 +276,12 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
         <div className="mb-3 flex items-center gap-3">
           <span className="grid place-items-center w-16 h-16 shrink-0 overflow-hidden rounded-xl bg-white/10 shadow-lg shadow-black/40">
             {info.hasArtwork && artworkUrl ? (
-              <img src={artworkUrl} alt="Cover art" className="w-full h-full object-cover" />
+              <img
+                src={artworkUrl}
+                alt="Cover art"
+                onLoad={(e) => setArt({ url: artworkUrl, width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
+                className="w-full h-full object-cover"
+              />
             ) : (
               <HiMusicalNote aria-hidden="true" className="w-6 h-6 text-slate-500" />
             )}
@@ -287,7 +294,14 @@ const TrackDetails: React.FC<Props> = ({ file, info, artworkUrl, onSaved, durati
             </div>
           </div>
         </div>
-        <CoverPicker file={file} artist={artist} title={title} album={(edits.album ?? info.tags.album ?? '').trim()} onSaved={onSaved} />
+        <CoverPicker
+          file={file}
+          artist={artist}
+          title={title}
+          album={(edits.album ?? info.tags.album ?? '').trim()}
+          current={info.hasArtwork ? (art && art.url === artworkUrl ? art : undefined) : null}
+          onSaved={onSaved}
+        />
         <div className="grid grid-cols-2 gap-2">{shown(MAIN).map(field)}</div>
         <label className="mt-2 flex flex-col gap-1">
           <span className={`transition-colors ${'lyrics' in changes ? 'text-emerald-300' : 'text-slate-400'}`}>Lyrics</span>

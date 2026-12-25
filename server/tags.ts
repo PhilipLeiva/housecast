@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { canKeep, MAX_BPM, maxLength, TAG_FIELDS, tagNames, type MediaInfo, type TagKey, type Tags } from '../lib/tags.ts';
+import { COVER_PIXELS } from '../lib/coverLookup.ts';
 import { id3Version, promoteFrames, readUnreadFrames } from './id3.ts';
 import { readTempo } from './mp4.ts';
 
@@ -328,8 +329,6 @@ export const writeTags = async (tools: Tools, file: string, changes: Tags): Prom
 export const ARTWORK_MAX_BYTES = 8 * 1024 * 1024;
 /** Where a new picture can be put: audio files. Video files keep theirs. */
 const COVER_EXTENSIONS = ['.mp3', '.m4a', '.flac', ...STREAM_TAGGED];
-/** The longest side of a stored cover, so a huge photo does not bloat every file. */
-const COVER_PIXELS = 1200;
 
 /** Check the bytes are a JPEG or PNG, and re-draw it as a JPEG of a sensible size. */
 const prepareCover = async (tools: Tools, image: Buffer, scratch: string): Promise<Buffer> => {

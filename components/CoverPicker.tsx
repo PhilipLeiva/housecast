@@ -1,11 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { HiMagnifyingGlass, HiPhoto } from 'react-icons/hi2';
-import { coverImageUrl, type CoverCandidate, type CoverLookupResult, type CoverSize } from '../lib/coverLookup';
+import {
+  compareCover,
+  COVER_PIXELS,
+  coverImageUrl,
+  largestCovers,
+  type CoverCandidate,
+  type CoverLookupResult,
+  type CoverSize,
+} from '../lib/coverLookup';
 import { canReplaceCover } from '../lib/media';
 import { COVER_MAX_BYTES, coverSize, fetchCover, lookupCovers, replaceCover } from '../lib/runner';
 import type { MediaInfo } from '../lib/tags';
 import Message from './Message';
-import { button } from './ui';
+import { button, TEXT } from './ui';
 
 interface Props {
   file: string;
@@ -14,9 +22,17 @@ interface Props {
   title: string;
   /** Its releases are listed first. */
   album: string;
+  /** Size of the cover in the file now: null if it has none, left out while not known. */
+  current?: CoverSize | null;
   /** Called with the file's tags once the new cover is in it. */
   onSaved: (info: MediaInfo) => void;
 }
+
+const VERSUS = {
+  higher: { words: 'Higher res', color: TEXT.ok },
+  same: { words: 'Same res', color: 'text-slate-400' },
+  lower: { words: 'Lower res', color: TEXT.warn },
+} as const;
 
 const SOURCE_NAME: Record<CoverCandidate['source'], string> = {
   Apple: 'Apple',
@@ -28,7 +44,7 @@ const SOURCE_NAME: Record<CoverCandidate['source'], string> = {
  * "Change cover": pick a JPEG or PNG from this device, or one found online, and it is written into the audio file (video
  * files keep theirs).
  */
-const CoverPicker: React.FC<Props> = ({ file, artist, title, album, onSaved }) => {
+const CoverPicker: React.FC<Props> = ({ file, artist, title, album, current, onSaved }) => {
   const input = useRef<HTMLInputElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -108,6 +124,13 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, onSaved }) =
     if (size === undefined) return 'Checking size…';
     return size ? `${size.width} × ${size.height}` : 'Size unknown';
   };
+  const versus = (id: string) => (sizes[id] && current ? VERSUS[compareCover(sizes[id], current)] : null);
+  const largest = largestCovers(
+    shown.flatMap((c) => {
+      const size = sizes[c.id];
+      return size ? [[c.id, size] as const] : [];
+    }),
+  );
 
   return (
     <div className="mb-3">
@@ -159,6 +182,12 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, onSaved }) =
               No artwork found. Try a shorter title or a different artist.
             </p>
           )}
+          {shown.length > 0 && current !== undefined && (
+            <p className="mt-2 text-slate-300">
+              {current ? `Current cover: ${current.width} × ${current.height}.` : 'This track has no cover yet.'} Covers are saved at up to{' '}
+              {COVER_PIXELS} × {COVER_PIXELS}.
+            </p>
+          )}
           {shown.length > 0 && (
             <ul aria-label="Artwork results" className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2">
               {shown.map((c) => (
@@ -167,18 +196,31 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, onSaved }) =
                     type="button"
                     disabled={busy}
                     aria-pressed={c.id === chosen}
-                    aria-label={`Cover of ${about(c)}${differs(c) ? ', may be another song or version' : ''}`}
+                    aria-label={[
+                      `Cover of ${about(c)}`,
+                      resolution(c.id),
+                      versus(c.id)?.words,
+                      largest.has(c.id) && 'largest found',
+                      differs(c) && 'may be another song or version',
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
                     title={`${resolution(c.id)} · ${about(c)}`}
                     onClick={() => setChosen(c.id)}
                     className={`block w-full rounded-xl border-2 p-0.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${c.id === chosen ? 'border-emerald-500 bg-white/15' : 'border-transparent hover:border-white/20'}`}
                   >
-                    <img
-                      src={coverImageUrl(c.id, 'thumb')}
-                      alt=""
-                      loading="lazy"
-                      onError={() => setMissing((prev) => new Set(prev).add(c.id))}
-                      className="aspect-square w-full rounded-lg bg-white/10 object-cover"
-                    />
+                    <span className="relative block">
+                      <img
+                        src={coverImageUrl(c.id, 'thumb')}
+                        alt=""
+                        loading="lazy"
+                        onError={() => setMissing((prev) => new Set(prev).add(c.id))}
+                        className="aspect-square w-full rounded-lg bg-white/10 object-cover"
+                      />
+                      {largest.has(c.id) && (
+                        <span className="absolute left-1 top-1 rounded-full bg-black/70 px-2 py-0.5 font-semibold text-white">Largest</span>
+                      )}
+                    </span>
                     <span dir="auto" className="mt-1 block truncate text-slate-200">
                       {c.album || 'Unknown album'}
                     </span>
@@ -188,6 +230,8 @@ const CoverPicker: React.FC<Props> = ({ file, artist, title, album, onSaved }) =
                     <span className={`block truncate ${differs(c) ? 'text-amber-300' : 'text-slate-500'}`}>
                       {differs(c) ? 'Check: other song?' : SOURCE_NAME[c.source]}
                     </span>
+                    <span className="block truncate text-slate-300">{resolution(c.id)}</span>
+                    {versus(c.id) && <span className={`block truncate ${versus(c.id)!.color}`}>{versus(c.id)!.words}</span>}
                   </button>
                 </li>
               ))}
