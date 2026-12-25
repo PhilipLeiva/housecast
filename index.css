@@ -8,19 +8,27 @@ html {
 body {
   background-color: #18181b; /* zinc-900 */
   color: #f8fafc;
+  transition: background-color 1.6s;
 }
 
 /*
- * The body's color is what a phone paints behind its status bar (and past the ends of the page), so it is the color the
- * page has at its top. Nothing opaque lies between it and the page (App.tsx has no background, as on the listener page).
- * lib/stripColor.ts says the same to `theme-color`.
+ * The body draws the page's colors itself, as on the listener page: nothing lies between it and the page, so a phone's
+ * status bar strip follows them. The gradient runs downward and is as tall as the screen, so a long page does not
+ * stretch it and the top edge is one color, the same as the strip. lib/stripColor.ts says it to `theme-color`.
  */
 :root[data-cover] body {
-  background-color: var(--cover-c1);
+  --page-c1: var(--cover-c1);
+  --page-c2: var(--cover-c2);
+  --page-c3: var(--cover-c3);
+  background-image: linear-gradient(180deg, var(--page-c1), var(--page-c2) 55vh, var(--page-c3) 100vh);
+  background-color: var(--page-c1);
 }
 
+/* The Dark theme keeps the tab's hue but little of its light. A cover is shown as it is in both themes. */
 :root[data-cover='tab']:has(.cover-dim) body {
-  background-color: color-mix(in srgb, var(--cover-c1) 40%, #1e152e);
+  --page-c1: color-mix(in srgb, var(--cover-c1) 40%, #1e152e);
+  --page-c2: color-mix(in srgb, var(--cover-c2) 40%, #1e152e);
+  --page-c3: color-mix(in srgb, var(--cover-c3) 40%, #1e152e);
 }
 
 /* The full-window player and its panel cover everything, so no room is kept beside them for a scrollbar. */
@@ -285,36 +293,13 @@ details[open]::details-content {
 
 /* A tab answers a click, so it changes faster than one track into the next. */
 :root[data-cover='tab'],
-:root[data-cover='tab'] .cover-backdrop {
+:root[data-cover='tab'] body {
   transition-duration: 0.7s;
 }
 
 :root[data-opening],
-:root[data-opening] .cover-backdrop {
+:root[data-opening] body {
   transition: none !important;
-}
-
-.cover-backdrop {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  background: linear-gradient(135deg, var(--cover-c1), var(--cover-c2) 55%, var(--cover-c3));
-  transition: opacity 1.6s;
-}
-
-:root[data-cover] .cover-backdrop {
-  opacity: 1;
-}
-
-/* The Dark theme keeps the tab's hue but little of its light. A cover is shown as it is in both themes. */
-:root[data-cover='tab'] .cover-dim {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--cover-c1) 40%, #1e152e),
-    color-mix(in srgb, var(--cover-c2) 40%, #1e152e) 55%,
-    color-mix(in srgb, var(--cover-c3) 40%, #1e152e)
-  );
 }
 
 :root[data-cover=''] .cover-tab {
